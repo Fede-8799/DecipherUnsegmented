@@ -1,1 +1,1 @@
-Run bounded preflight only. No scientific training until data provenance and environment gates pass.
+Preflight attempt 2: typeguard 2.13.3 added. No training until data and environment gates pass.
