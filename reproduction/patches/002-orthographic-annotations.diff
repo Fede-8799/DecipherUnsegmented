@@ -1,0 +1,19 @@
+diff --git a/xib/aligned_corpus/corpus.py b/xib/aligned_corpus/corpus.py
+index 355fbb4..3f73a77 100644
+--- a/xib/aligned_corpus/corpus.py
++++ b/xib/aligned_corpus/corpus.py
+@@ -342,8 +342,12 @@ class AlignedSentence:
+             for word in self.words:
+                 words_or_stems = word.known_stems if g.use_stem else (word.known_tokens | word.known_lemmas)
+                 full_length = word.lost_token.ipa_length if is_lost_ipa else word.lost_token.form_length
+-                aligned_contents = {wos.ipa if is_known_ipa else {wos.form} for wos in words_or_stems}
+-                aligned_contents = union_sets(aligned_contents)
++                if is_known_ipa:
++                    aligned_contents = union_sets([wos.ipa for wos in words_or_stems])
++                elif g.use_stem:
++                    aligned_contents = {stem.form for word in words_or_stems for stem in word.single_stems}
++                else:
++                    aligned_contents = {word.form for word in words_or_stems}
+                 aligned_contents = {ac for ac in aligned_contents if g.min_word_length <= len(ac) <= g.max_word_length}
+                 if aligned_contents:
+                     if g.use_stem:

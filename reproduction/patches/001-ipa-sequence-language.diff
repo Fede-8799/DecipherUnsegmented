@@ -1,0 +1,13 @@
+diff --git a/xib/aligned_corpus/ipa_sequence.py b/xib/aligned_corpus/ipa_sequence.py
+index f2363ec..3aa24bb 100644
+--- a/xib/aligned_corpus/ipa_sequence.py
++++ b/xib/aligned_corpus/ipa_sequence.py
+@@ -306,7 +306,7 @@ class IpaSequence(SequenceABC):
+             units = [self.units[idx]]
+         else:
+             units = self.units[idx]
+-        return IpaSequence(lang, units=units)
++        return IpaSequence(self.lang, units=units)
+ 
+     def __str__(self):
+         return ''.join(map(str, self.units))
