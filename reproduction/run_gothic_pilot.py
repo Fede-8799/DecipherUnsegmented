@@ -4,6 +4,9 @@ import json
 import math
 import os
 import sys
+import time
+import threading
+import resource
 from pathlib import Path
 from unittest.mock import patch
 
@@ -62,6 +65,7 @@ def main(args):
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
     sys.argv[1:] = ["--cfg", "FinalPgm", "--data_path", str(corpus), "--vocab_path", str(args.vocab),
                     "--log_dir", str(args.out)]
+    sys.argv.extend(["--char_per_batch", "100", "--accum_gradients", "4"])
     initiate(reg, logger=True, log_dir=True, log_level=True, gpus=True, random_seed=True, commit_id=True)
     patch_named_tensors()
     register_tensor_cls(LogTensor)
@@ -71,6 +75,8 @@ def main(args):
     assert not (g.use_oracle or g.use_full_oracle or g.use_vc_oracle or g.segmented)
     assert g.num_steps == 3000 and g.num_rounds == 1 and g.inference_mode == "old"
     assert not g.save_model_ret and g.span_candidates == "all"
+    assert g.char_per_batch == 100 and g.accum_gradients == 4, "Low-memory override did not take effect"
+    print("LOW MEMORY PILOT: char_per_batch=100, accum_gradients=4; not an exact large-batch reproduction", flush=True)
     manager = ExtractManager()
     groups = len(manager.evaluator.dl.dataset)
     assert groups == manifest["train_sentences"]
@@ -82,6 +88,8 @@ def main(args):
                    evaluation_scope="same_10pct_transductive", configuration=g.as_dict(),
                    completed_steps=0, evaluations={})
     summary["configuration"] = json.loads(json.dumps(summary["configuration"], default=str))
+    summary["variant"] = "low_memory_100x4_native_accumulation"
+    summary["note"] = "Nonlinear per-batch reductions and sampling can change gradients relative to 400x1."
     status_path = g.log_dir / "pilot-status.json"
     atomic_json(status_path, summary)
 
@@ -91,6 +99,18 @@ def main(args):
     top_k = (1, 5, 10)
     counts = dict()
 
+    started = time.monotonic()
+    stop_heartbeat = threading.Event()
+    def memory_heartbeat():
+        while not stop_heartbeat.wait(30):
+            values = []
+            for name in ("memory.current", "memory.max", "memory.events"):
+                try:
+                    values.append(name + "=" + Path("/sys/fs/cgroup", name).read_text().strip().replace("\n", ";"))
+                except OSError:
+                    pass
+            print(f"HEARTBEAT elapsed={time.monotonic()-started:.1f}s last_reported_step={summary['completed_steps']} peak_rss_mib={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024:.1f} cpu_s={time.process_time():.1f} " + " ".join(values), flush=True)
+
     def observe_step(loader):
         metrics = train_step(loader)
         step = manager.trainer.global_step + 1
@@ -98,11 +118,12 @@ def main(args):
             observed = float(getattr(metrics, name).mean)
             if not math.isfinite(observed):
                 raise RuntimeError(f"Nonfinite {name} at step {step}: {observed}")
-        if step == 1 or step % g.check_interval == 0:
+        if step == 1 or step % 10 == 0:
             summary["completed_steps"] = step
             summary["training"] = {name: float(getattr(metrics, name).mean) for name in
                                    ("total_loss", "grad_norm", "posterior_spans", "avg_log_probs", "bij_reg")}
             atomic_json(status_path, summary)
+            print(f"PROGRESS step={step}/{g.num_steps} elapsed={time.monotonic()-started:.1f}s peak_rss_mib={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024:.1f} metrics={summary['training']}", flush=True)
         return metrics
 
     def observe_annotations(model_ret, batch):
@@ -130,7 +151,11 @@ def main(args):
     with patch.object(manager.trainer, "train_one_step", observe_step), \
          patch.object(manager.evaluator, "evaluate", observe_evaluation), \
          patch.object(manager.evaluator, "_get_annotations_for_batch", observe_annotations):
-        manager.run()
+        threading.Thread(target=memory_heartbeat, daemon=True).start()
+        try:
+            manager.run()
+        finally:
+            stop_heartbeat.set()
     assert summary["completed_steps"] == 3000
     assert "0_3000" in summary["evaluations"]
     manager.trainer.metric_writer.close()
