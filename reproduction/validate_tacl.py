@@ -72,6 +72,9 @@ def main(work, out):
         patches = record(["-m", "pytest", "-q", str(HERE / "test_tacl_patches.py")],
                          source, env, out / "patch-regressions.log")
         assert patches.returncode == 0 and "3 passed" in patches.stdout, patches.stdout
+        pilot_metric = record(["-m", "pytest", "-q", str(HERE / "test_gothic_pilot_metric.py")],
+                              source, env, out / "pilot-metric-regression.log")
+        assert pilot_metric.returncode == 0 and "1 passed" in pilot_metric.stdout, pilot_metric.stdout
         for name, extra in (("smoke", []), ("smoke-permuted", ["--permute-gold"])):
             smoke = record([str(HERE / "smoke_final_pgm.py"), str(out / name), *extra],
                            source, env, out / f"{name}.log")
@@ -100,6 +103,7 @@ def main(work, out):
               "original_suite": {"passed": 13, "failed": 24, "collection_errors": 1,
                                  "same_failures_before_and_after": True},
               "independent_api_checks_passed": 5, "patch_regression_checks_passed": 3,
+              "pilot_metric_regression_checks_passed": 1,
               "gold_permutation_bitwise_identical_model_tensors": validate_isolation(),
               "changed_upstream_paths": sorted(original_test_hashes)}
     serialized = json.dumps(report, indent=2, sort_keys=True) + "\n"

@@ -11,6 +11,8 @@ on:
       - reproduction/validate_tacl.py
       - reproduction/test_tacl_patches.py
       - reproduction/smoke_final_pgm.py
+      - reproduction/run_gothic_pilot.py
+      - reproduction/test_gothic_pilot_metric.py
   workflow_dispatch:
 
 permissions:
@@ -24,12 +26,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.8.20'
+          python-version: '3.12'
+      - name: Install the pinned CPython 3.8.20 runtime
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          echo "PYTHON38=$(uv python find 3.8.20)" >> "$GITHUB_ENV"
       - name: Install exact CPU environment and apply reviewed patches
         run: |
           set -euo pipefail
           mkdir -p evidence
-          PYTHON38=python bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
           cp "$RUNNER_TEMP/tacl/installed.txt" evidence/
       - name: Run original suite, regression checks and two FinalPgm cycles
         run: |

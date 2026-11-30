@@ -36,6 +36,27 @@ def load_pilot_inputs(args):
     return corpus, manifest
 
 
+def count_prefix_hits(records, raw_scores, vocab, min_word_length, top_k, counts):
+    """Rank known stems within native decoded spans and score strict gold prefixes."""
+    for i, record in enumerate(records):
+        candidates = {}
+        for prediction in record.pred.segments:
+            span, = prediction.single_segments
+            idx = span.end - span.start + 1 - min_word_length
+            scores = raw_scores[i, span.start, idx].rename(None)
+            order = torch.argsort(scores, descending=True, stable=True)[:max(top_k)]
+            candidates[span.start] = (span.end, [vocab[j] for j in order.tolist()
+                                               if scores[j] > -9999.0])
+        for gold in record.gold.segments:
+            counts["gold"] += 1
+            for k in top_k:
+                if any(span.start in candidates
+                       and candidates[span.start][0] <= span.end
+                       and gold.aligned_contents.intersection(candidates[span.start][1][:k])
+                       for span in gold.single_segments):
+                    counts[k] += 1
+
+
 def main(args):
     corpus, manifest = load_pilot_inputs(args)
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
@@ -86,24 +107,8 @@ def main(args):
 
     def observe_annotations(model_ret, batch):
         records = annotate(model_ret, batch)
-        raw_scores = model_ret.extracted.matches.raw_ll
-        for i, record in enumerate(records):
-            candidates = {}
-            for prediction in record.pred.segments:
-                span, = prediction.single_segments
-                idx = span.end - span.start + 1 - g.min_word_length
-                scores = raw_scores[i, span.start, idx].rename(None)
-                order = torch.argsort(scores, descending=True, stable=True)[:max(top_k)]
-                candidates[span.start] = (span.end, [manager.evaluator.vocab[j]
-                                                   for j in order.tolist() if scores[j] > -9999.0])
-            for gold in record.gold.segments:
-                counts["gold"] += 1
-                for k in top_k:
-                    if any(span.start in candidates
-                           and candidates[span.start][0] <= span.end
-                           and gold.aligned_contents.intersection(candidates[span.start][1][:k])
-                           for span in gold.single_segments):
-                        counts[k] += 1
+        count_prefix_hits(records, model_ret.extracted.matches.raw_ll,
+                          manager.evaluator.vocab, g.min_word_length, top_k, counts)
         return records
 
     def observe_evaluation(stage):
