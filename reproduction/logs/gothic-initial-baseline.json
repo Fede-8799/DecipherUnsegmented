@@ -1,0 +1,34 @@
+{
+  "completed_sgd_steps_in_checkpoint": 0,
+  "initial_checkpoint_sha256": "3c2ade2b0f8a85eeef86f84bfdc18d476a06b1167eebdb05caebda4285983097",
+  "original_evaluator": {
+    "f1": 0.0,
+    "matches": 0.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "total_correct": 645.0,
+    "total_pred": 181.0
+  },
+  "prefix_top_k_diagnostic": {
+    "A@1": {
+      "accuracy": 0.0,
+      "eligible_gold": 645,
+      "matches": 0
+    },
+    "A@10": {
+      "accuracy": 0.0,
+      "eligible_gold": 645,
+      "matches": 0
+    },
+    "A@5": {
+      "accuracy": 0.0,
+      "eligible_gold": 645,
+      "matches": 0
+    }
+  },
+  "reference_vocab_size": 633,
+  "sample_sha256": "e538694854573d7b2e28c71042a707cad096cf53e1a933502c372dbbd28b3843",
+  "segments": 388,
+  "stage": "0_0",
+  "vocabulary_sha256": "cd4c004c6e48086d5696a52f4ddc68d47502978d8d023ff2408c689a6e83fc4d"
+}

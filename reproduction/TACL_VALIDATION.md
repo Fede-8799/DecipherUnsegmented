@@ -69,3 +69,12 @@ python "$base/reproduction/run_gothic_pilot.py" \
 ```
 
 The metric adapter regression checks strict span matching, the fixed gold denominator and vocabulary rank across top-K cut-offs. The pilot writes `pilot-status.json` after the first successful SGD step, at the original 250-step check interval and after each real evaluation. It uses the upstream checkpoint schedule. The upstream restore path loads model weights only. An interrupted run cannot be described as a bitwise continuation without also restoring the optimizer, RNGs, sampler and annealing/tracker states.
+
+## Verified run evidence
+
+- The [clean GitHub validation](https://github.com/Fede-8799/DecipherUnsegmented/actions/runs/46498207156) completed successfully. Its artifact includes the original test outcomes, both synthetic checkpoints and the compatibility lock as installed on the runner.
+- The first local training attempt produced 77 alignment snapshots and exited after SIGKILL, before the first full trained checkpoint or trained evaluation. The cause of the signal was not established. The [local pilot log](logs/gothic-local-pilot.log) and [progress record](logs/gothic-pilot-progress.json) preserve this result.
+- The [GitHub Gothic pilot](https://github.com/Fede-8799/DecipherUnsegmented/actions/runs/46498802338) passed the acceptance gate and reproduced the input and sample hashes. Training started from the pinned seed and its status and metrics are archived by the workflow. The local alignment snapshot alone lacks the state necessary to resume a run.
+- An evaluation of the initial checkpoint on the real 10% sample completed. The original evaluator produced 181 predicted spans and counted 645 eligible gold tokens. There were zero exact-content matches, and the independent prefix A@1, A@5 and A@10 each had zero hits. These values are the untrained baseline at step zero. [Initial evaluation](logs/gothic-initial-baseline.json) · [Run log](logs/gothic-initial-baseline.log)
+
+The initial baseline runner accepts `--sample`, `--vocab`, `--checkpoint` pointing to `saved.init`, and a new `--out`. Use the same pinned environment and working directory as for training.
