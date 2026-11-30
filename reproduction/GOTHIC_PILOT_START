@@ -1,1 +1,1 @@
-Run one 3000-step FinalPgm base-variant pilot on the SHA-256-verified independent Gothic 10% sample and complete Proto-Germanic vocabulary.
+Retry independent Gothic pilot: 3000 native optimizer steps, character budget 100, 4 native gradient accumulation microbatches; same corpus, vocabulary, objective and annealing. Live progress every 10 steps, heartbeat every 30 seconds. Previous run failed, cause unconfirmed. No recovered checkpoint. Existing workflow concurrency group prevents parallel duplicate execution.
