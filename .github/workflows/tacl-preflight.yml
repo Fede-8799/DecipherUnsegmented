@@ -72,6 +72,12 @@ jobs:
           git -C upstream/xib diff --exit-code || rc=1
           git -C upstream/xib/dev_misc diff --exit-code || rc=1
           exit "$rc"
+      - name: Independent API audit (original failures retained)
+        if: always()
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          python reproduction/audit_api.py 2>&1 | tee preflight-output/api-audit.log
       - name: Preserve diagnostic evidence
         if: always()
         uses: actions/upload-artifact@v4
