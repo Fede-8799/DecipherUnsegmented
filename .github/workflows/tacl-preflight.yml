@@ -55,8 +55,8 @@ jobs:
           set -euxo pipefail
           python -m pip install 'pip<25' 'setuptools<70' wheel
           python -m pip install torch==1.13.1+cpu --extra-index-url https://download.pytorch.org/whl/cpu 2>&1 | tee preflight-output/torch-install.log
-          printf '%s\n' 'numpy==1.23.5' 'pandas==1.5.3' 'protobuf<4' 'ipapy==0.0.9' 'cltk==0.1.121' > preflight-output/constraints.txt
-          python -m pip install -c preflight-output/constraints.txt -r upstream/xib/requirements.txt cltk==0.1.121 'tensorboard<2.15' 'pytest<9' 2>&1 | tee preflight-output/dependencies.log
+          printf '%s\n' 'numpy==1.23.5' 'pandas==1.5.3' 'protobuf<4' 'ipapy==0.0.9' 'cltk==0.1.121' 'typeguard==2.13.3' > preflight-output/constraints.txt
+          python -m pip install -c preflight-output/constraints.txt -r upstream/xib/requirements.txt cltk==0.1.121 typeguard==2.13.3 'tensorboard<2.15' 'pytest<9' 2>&1 | tee preflight-output/dependencies.log
           python -m pip freeze > preflight-output/pip-freeze.txt
           python -m pip check
           # tacl setup.py references absent legacy Cython files. Import its pure Python
