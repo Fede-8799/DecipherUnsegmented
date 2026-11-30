@@ -1,1 +1,3 @@
 V3: bounded 100-step resumable native-objective pilot; persistent private checkpoint every 25 steps, pre/post evaluation, detached reporting, explicit CPU threads, no per-step diagnostic alignment files. Same independent sample, 633-stem vocabulary, 100x4 microbatches and 3000-step annealing schedule. No surviving v2 weights; restart once. First chunk only, subsequent runs resume checkpoint; exact full-model resume equivalence remains to be tested.
+
+Retry V3 after correcting two invalid Python line continuations detected by py_compile; no previous V3 checkpoint exists.
