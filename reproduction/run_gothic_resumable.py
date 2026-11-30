@@ -129,7 +129,7 @@ def main(args):
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
     sys.argv[1:] = ["--cfg", "FinalPgm", "--data_path", str(corpus), "--vocab_path", str(args.vocab),
                     "--log_dir", str(args.out)]
-    sys.argv.extend(["--char_per_batch", "100", "--accum_gradients", "4", "--eval_interval", "100", "--check_interval", "100", "--save_alignment", "false"])
+    sys.argv.extend(["--char_per_batch", "100", "--accum_gradients", "4", "--eval_interval", "100", "--check_interval", "100", "--no_save_alignment"])
     initiate(reg, logger=True, log_dir=True, log_level=True, gpus=True, random_seed=True, commit_id=True)
     patch_named_tensors()
     register_tensor_cls(LogTensor)
