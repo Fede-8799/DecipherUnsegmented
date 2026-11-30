@@ -1,0 +1,81 @@
+name: TACL 2021 - bounded source and environment preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['reproduction/PREFLIGHT_START']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 18
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+      CUDA_VISIBLE_DEVICES: ''
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+      - name: Fetch exact authors' training source and dependency
+        run: |
+          set -euxo pipefail
+          mkdir -p preflight-output upstream
+          git init upstream/xib
+          git -C upstream/xib fetch --depth 1 https://github.com/j-luo93/xib.git 50dd1d4133ad154d89f37c476ad7a4adff06e970
+          git -C upstream/xib checkout --detach FETCH_HEAD
+          test "$(git -C upstream/xib rev-parse HEAD)" = 50dd1d4133ad154d89f37c476ad7a4adff06e970
+          test "$(git -C upstream/xib ls-tree HEAD dev_misc | awk '{print $3}')" = 8cb3c73bebe444dd22da25e44a3fe05d13aff8c5
+          git init upstream/xib/dev_misc
+          git -C upstream/xib/dev_misc fetch --depth 1 https://github.com/j-luo93/dev_misc.git 8cb3c73bebe444dd22da25e44a3fe05d13aff8c5
+          git -C upstream/xib/dev_misc checkout --detach FETCH_HEAD
+          test "$(git -C upstream/xib/dev_misc rev-parse HEAD)" = 8cb3c73bebe444dd22da25e44a3fe05d13aff8c5
+          git -C upstream/xib ls-tree -r HEAD > preflight-output/xib-tree.txt
+          git -C upstream/xib/dev_misc ls-tree -r HEAD > preflight-output/dev-misc-tree.txt
+          echo "PYTHONPATH=$GITHUB_WORKSPACE/upstream/xib:$GITHUB_WORKSPACE/upstream/xib/dev_misc" >> "$GITHUB_ENV"
+          python -m py_compile reproduction/prepare_gothic_10pct.py
+      - name: Inventory available primary data (not aligned benchmark data)
+        run: |
+          set -euxo pipefail
+          mkdir -p preflight-output/data
+          base=https://raw.githubusercontent.com/Nacryos/ancient-scripts-datasets/e1c4602ab6943532a778d427b3266c45d3a5941c/data/gothic
+          curl --fail --location --retry 2 "$base/gotica.txt" -o preflight-output/data/gotica.txt
+          curl --fail --location --retry 2 "$base/gotica.xml.zip" -o preflight-output/data/gotica.xml.zip
+          unzip -t preflight-output/data/gotica.xml.zip
+          sha256sum preflight-output/data/* > preflight-output/raw-data.sha256
+          wc -l -w -c preflight-output/data/gotica.txt > preflight-output/raw-data-counts.txt
+          printf '%s\n' 'MISSING: data/wulfila/processed/corpus.got-germ.trunc.tsv' 'MISSING: data/wulfila/processed/germ.matched.trunc.stems' 'Raw Wulfila is not the aligned benchmark. No training authorized until verified data exist.' | tee preflight-output/data-gate.txt
+      - name: Install candidate compatibility environment
+        timeout-minutes: 12
+        run: |
+          set -euxo pipefail
+          python -m pip install 'pip<25' 'setuptools<70' wheel
+          python -m pip install torch==1.13.1+cpu --extra-index-url https://download.pytorch.org/whl/cpu 2>&1 | tee preflight-output/torch-install.log
+          printf '%s\n' 'numpy==1.23.5' 'pandas==1.5.3' 'protobuf<4' 'ipapy==0.0.9' 'cltk==0.1.121' > preflight-output/constraints.txt
+          python -m pip install -c preflight-output/constraints.txt -r upstream/xib/requirements.txt cltk==0.1.121 'tensorboard<2.15' 'pytest<9' 2>&1 | tee preflight-output/dependencies.log
+          python -m pip freeze > preflight-output/pip-freeze.txt
+          python -m pip check
+          # tacl setup.py references absent legacy Cython files. Import its pure Python
+          # source directly; do not copy extensions from another branch.
+      - name: Import original training entry point and run original focused tests
+        timeout-minutes: 4
+        run: |
+          set -uo pipefail
+          mkdir -p preflight-output
+          rc=0
+          python -c 'import torch; print(torch.__version__); import xib.main; from xib.cfg import FinalPgm; print(FinalPgm())' 2>&1 | tee preflight-output/import.log || rc=1
+          python -m pytest -q upstream/xib/xib/ipa/ipax_test.py upstream/xib/xib/aligned_corpus/ipa_sequence_test.py upstream/xib/xib/aligned_corpus/corpus_test.py upstream/xib/xib/model/modules_test.py 2>&1 | tee preflight-output/tests.log || rc=1
+          git -C upstream/xib diff --exit-code || rc=1
+          git -C upstream/xib/dev_misc diff --exit-code || rc=1
+          exit "$rc"
+      - name: Preserve diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tacl-preflight-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: preflight-output/
