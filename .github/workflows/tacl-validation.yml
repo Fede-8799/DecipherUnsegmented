@@ -1,0 +1,44 @@
+name: TACL 2021 pinned CPU validation
+
+on:
+  push:
+    branches: [reproduction/tacl2021-validation]
+    paths:
+      - .github/workflows/tacl-validation.yml
+      - reproduction/install_tacl.sh
+      - reproduction/requirements-linux-py38.txt
+      - reproduction/patches/**
+      - reproduction/validate_tacl.py
+      - reproduction/test_tacl_patches.py
+      - reproduction/smoke_final_pgm.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8.20'
+      - name: Install exact CPU environment and apply reviewed patches
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          PYTHON38=python bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          cp "$RUNNER_TEMP/tacl/installed.txt" evidence/
+      - name: Run original suite, regression checks and two FinalPgm cycles
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tacl-validation-${{ github.run_id }}
+          path: evidence/
+          retention-days: 30
