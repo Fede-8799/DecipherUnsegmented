@@ -290,8 +290,8 @@ def main(args):
             if step % 25 == 0 or step == target:
                 persist(accum, "post_step")
 
-    with patch.object(trainer, "train", resumable_train), \\
-         patch.object(loader, "get_next_batch", sampler.next_batch), \\
+    with patch.object(trainer, "train", resumable_train), \
+         patch.object(loader, "get_next_batch", sampler.next_batch), \
          patch.object(manager.trainer, "train_one_step", observe_step), \
          patch.object(manager.evaluator, "evaluate", observe_evaluation), \
          patch.object(manager.evaluator, "_get_annotations_for_batch", observe_annotations):
