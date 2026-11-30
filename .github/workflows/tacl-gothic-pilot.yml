@@ -1,4 +1,4 @@
-name: TACL 2021 independent Gothic pilot
+name: TACL 2021 Gothic resumable pilot
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: tacl-gothic-independent-pilot
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   gothic-pilot:
     runs-on: ubuntu-22.04
-    timeout-minutes: 360
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,17 +41,39 @@ jobs:
           bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic" 2>&1 | tee evidence/data.log
           cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
           cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+      - name: Prepare persistent checkpoint worktree
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ref=refs/heads/reproduction/gothic-checkpoints-v3
+          store="$RUNNER_TEMP/gothic-checkpoints"
+          if git ls-remote --exit-code origin "$ref"; then
+            git fetch --depth 1 origin "$ref"
+            git worktree add --detach "$store" FETCH_HEAD
+          else
+            rc=$?
+            test "$rc" = 2
+            git worktree add --detach "$store" HEAD
+          fi
+          nproc
+          lscpu
+          free -m
+          cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max 2>/dev/null || true
+          cat /sys/fs/cgroup/cpu/cpu.cfs_quota_us /sys/fs/cgroup/cpu/cpu.cfs_period_us 2>/dev/null || true
       - name: Train and evaluate FinalPgm on the Gothic sample
-        timeout-minutes: 340
+        timeout-minutes: 105
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/tacl/activate-tacl.sh"
           base=$PWD
           cd "$RUNNER_TEMP/tacl/xib"
-          PYTHONUNBUFFERED=1 python "$base/reproduction/run_gothic_pilot.py" \
+          python -m py_compile "$base/reproduction/run_gothic_resumable.py"
+          PYTHONUNBUFFERED=1 python "$base/reproduction/run_gothic_resumable.py" \
             --sample "$RUNNER_TEMP/gothic/sample" \
             --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
-            --out "$RUNNER_TEMP/gothic-pilot" 2>&1 | tee "$base/evidence/pilot.log"
+            --out "$RUNNER_TEMP/gothic-pilot" \
+            --store "$RUNNER_TEMP/gothic-checkpoints" --threads 2 --chunk-steps 100 2>&1 | tee "$base/evidence/pilot.log"
       - name: Collect status, metrics and the latest native checkpoint
         if: always()
         run: |
