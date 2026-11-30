@@ -1,0 +1,154 @@
+<work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function Trainer deprecated.
+  warnings.warn(message, warning_cls)
+<work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataset deprecated.
+  warnings.warn(message, warning_cls)
+<work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataLoader deprecated.
+  warnings.warn(message, warning_cls)
+<work>/fresh-tacl/venv/lib/python3.8/site-packages/ipapy/ipastring.py:10: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+  from collections import MutableSequence
+<work>/fresh-tacl/venv/lib/python3.8/site-packages/cltk/__init__.py:9: DeprecationWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html
+  from pkg_resources import get_distribution
+<work>/fresh-tacl/venv/lib/python3.8/site-packages/pkg_resources/__init__.py:2832: DeprecationWarning: Deprecated call to `pkg_resources.declare_namespace('mpl_toolkits')`.
+Implementing implicit namespace packages (as specified in PEP 420) is preferred to `pkg_resources.declare_namespace`. See https://setuptools.pypa.io/en/latest/references/keywords.html#keyword-namespace-packages
+  declare_namespace(pkg)
+<work>/fresh-tacl/venv/lib/python3.8/site-packages/pkg_resources/__init__.py:2832: DeprecationWarning: Deprecated call to `pkg_resources.declare_namespace('google')`.
+Implementing implicit namespace packages (as specified in PEP 420) is preferred to `pkg_resources.declare_namespace`. See https://setuptools.pypa.io/en/latest/references/keywords.html#keyword-namespace-packages
+  declare_namespace(pkg)
+<work>/fresh-tacl/venv/lib/python3.8/site-packages/torch/utils/tensorboard/__init__.py:4: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+  if not hasattr(tensorboard, "__version__") or LooseVersion(
+INFO - 11/30/26 19:42:28 - 0:00:00 at manager.py:82 - Preparing training data loader.
+INFO - 11/30/26 19:42:28 - 0:00:00 at data_loader.py:141 - Preparing dataset first.
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Language got does not have a language-specific set of digraphs to remove.
+<work>/fresh-tacl/xib/xib/aligned_corpus/corpus.py:483: FutureWarning: Indexing with multiple keys (implicitly converted to a tuple of keys) will be deprecated, use a list instead.
+  for sentence_idx, group in df.groupby('sentence_idx', sort=True)['word_idx', 'aligned_word']:
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Getting the char set for ('got', False).
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Char set for got is ['<DELETE>', 'a', 'b', 'i', 'k', 'm', 'n', 'p', 's', 't'].
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Getting the char set for ('pgm', False).
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Char set for pgm is ['<DELETE>', 'a', 'b', 'd', 'g', 'i', 'm', 'n', 'z'].
+INFO - 11/30/26 19:42:28 - 0:00:00 at dataset.py:81 - There are 36 characters in total.
+INFO - 11/30/26 19:42:28 - 0:00:00 at data_loader.py:143 - Preparing the loader now.
+INFO - 11/30/26 19:42:28 - 0:00:00 at vocabulary.py:49 - Preparing the vocab.
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Vocab size: 4
+<work>/fresh-tacl/venv/lib/python3.8/site-packages/torch/_tensor.py:1106: UserWarning: Named tensors and all their associated APIs are an experimental feature and subject to change. Please do not use them for anything important until they are released as stable. (Triggered internally at ../c10/core/TensorImpl.h:1758.)
+  return super(Tensor, self).refine_names(names)
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Getting the char set for ('pgm', True).
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Char set for pgm is ['<DELETE>', IpaUnit("a"), IpaUnit("b"), IpaUnit("d"), IpaUnit("i"), IpaUnit("m"), IpaUnit("n"), IpaUnit("z"), IpaUnit("ɡ")].
+INFO - 11/30/26 19:42:28 - 0:00:00 at manager.py:84 - Preparing dev data loader.
+INFO - 11/30/26 19:42:28 - 0:00:00 at data_loader.py:141 - Preparing dataset first.
+INFO - 11/30/26 19:42:28 - 0:00:00 at data_loader.py:143 - Preparing the loader now.
+INFO - 11/30/26 19:42:28 - 0:00:00 at batch.py:298 - Partitioning the data into batches.
+INFO - 11/30/26 19:42:28 - 0:00:00 at vocabulary.py:49 - Preparing the vocab.
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Vocab size: 4
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Reusing the char set for ('pgm', True).
+INFO - 11/30/26 19:42:28 - 0:00:00 at manager.py:96 - Initializing model.
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Unit aligner initialized uniformly.
+WARNING - 11/30/26 19:42:28 - 0:00:00 at modules.py:143 - dense feature embedding init
+WARNING - 11/30/26 19:42:28 - 0:00:00 at modules.py:143 - dense feature embedding init
+WARNING - 11/30/26 19:42:28 - 0:00:00 at modules.py:143 - dense feature embedding init
+WARNING - 11/30/26 19:42:28 - 0:00:00 at modules.py:143 - dense feature embedding init
+WARNING - 11/30/26 19:42:28 - 0:00:00 at modules.py:143 - dense feature embedding init
+WARNING - 11/30/26 19:42:28 - 0:00:00 at modules.py:143 - dense feature embedding init
+WARNING - 11/30/26 19:42:28 - 0:00:00 at modules.py:143 - dense feature embedding init
+WARNING - 11/30/26 19:42:28 - 0:00:00 at extract_model.py:176 - Using softmin.
+INFO - 11/30/26 19:42:28 - 0:00:00 at manager.py:358 - ExtractModelV2(
+                                                         (unit_aligner): Embedding(10, 9)
+                                                         (conv): Conv1d(700, 700, kernel_size=(3,), stride=(1,), padding=(1,))
+                                                         (ins_conv): Conv1d(700, 700, kernel_size=(3,), stride=(1,), padding=(1,))
+                                                         (dropout): Dropout(p=0.5, inplace=False)
+                                                         (span_proposer): AllSpanProposer()
+                                                         (base_embeddings): DenseFeatEmbedding(
+                                                           (embed_layer): ParameterDict(
+                                                               (C_MANNER): Parameter containing: [torch.FloatTensor of size 21x100]
+                                                               (C_PLACE): Parameter containing: [torch.FloatTensor of size 17x100]
+                                                               (C_VOICING): Parameter containing: [torch.FloatTensor of size 3x100]
+                                                               (PTYPE): Parameter containing: [torch.FloatTensor of size 2x100]
+                                                               (V_BACKNESS): Parameter containing: [torch.FloatTensor of size 6x100]
+                                                               (V_HEIGHT): Parameter containing: [torch.FloatTensor of size 8x100]
+                                                               (V_ROUNDNESS): Parameter containing: [torch.FloatTensor of size 3x100]
+                                                           )
+                                                         )
+                                                         (span_bias): SpanBias()
+                                                       )
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Model saved to <work>/validation-tacl-release/smoke/run/saved.init.
+<work>/fresh-tacl/venv/lib/python3.8/site-packages/torch/utils/tensorboard/summary.py:386: DeprecationWarning: using `dtype=` in comparisons is only useful for `dtype=object` (and will do nothing for bool). This operation will fail in the future.
+  cum_counts = np.cumsum(np.greater(counts, 0, dtype=np.int32))
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Setting global_baseline to 1e-08 in eval.
+INFO - 11/30/26 19:42:28 - 0:00:00 at base_trainer.py:159 - +----------------------------------------------------------------------+
+                                                            |                                 Eval                                 |
+                                                            +------------------------------------------+---------+--------+--------+
+                                                            | name                                     | value   | weight | mean   |
+                                                            +------------------------------------------+---------+--------+--------+
+                                                            | bij_reg                                  | 2.459   | 36     | 0.068  |
+                                                            | marginal                                 | -95.348 | 36     | -2.649 |
+                                                            | prf_exact_content_f1                     | 0.0     | N/A    | N/A    |
+                                                            | prf_exact_content_matches                | 0       | N/A    | N/A    |
+                                                            | prf_exact_content_precision              | 0.0     | N/A    | N/A    |
+                                                            | prf_exact_content_recall                 | 0.0     | N/A    | N/A    |
+                                                            | prf_exact_content_total_correct          | 9       | N/A    | N/A    |
+                                                            | prf_exact_content_total_pred             | 5       | N/A    | N/A    |
+                                                            | prf_positive_exact_content_f1            | 0.0     | N/A    | N/A    |
+                                                            | prf_positive_exact_content_matches       | 0       | N/A    | N/A    |
+                                                            | prf_positive_exact_content_precision     | 0.0     | N/A    | N/A    |
+                                                            | prf_positive_exact_content_recall        | 0.0     | N/A    | N/A    |
+                                                            | prf_positive_exact_content_total_correct | 9       | N/A    | N/A    |
+                                                            | prf_positive_exact_content_total_pred    | 5       | N/A    | N/A    |
+                                                            +------------------------------------------+---------+--------+--------+
+IMP - 11/30/26 19:42:28 - 0:00:00 at logger.py:65 - Model saved to <work>/validation-tacl-release/smoke/run/saved.0_1.latest.
+{
+  "changed_parameters": [
+    "base_embeddings.embed_layer.C_MANNER",
+    "base_embeddings.embed_layer.C_PLACE",
+    "base_embeddings.embed_layer.C_VOICING",
+    "base_embeddings.embed_layer.PTYPE",
+    "base_embeddings.embed_layer.V_BACKNESS",
+    "base_embeddings.embed_layer.V_HEIGHT",
+    "base_embeddings.embed_layer.V_ROUNDNESS",
+    "unit_aligner.weight"
+  ],
+  "evaluation_stage": "0_1",
+  "exact_content": {
+    "f1": 0.0,
+    "gold": 9,
+    "matches": 0,
+    "precision": 0.0,
+    "predicted": 5,
+    "recall": 0.0
+  },
+  "forward_checks": [
+    "character_normalization",
+    "insertion_cost",
+    "alignment_dp",
+    "segmentation_partition"
+  ],
+  "optimizer_steps": 1,
+  "parameters_with_finite_gradients": [
+    "base_embeddings.embed_layer.C_MANNER",
+    "base_embeddings.embed_layer.C_PLACE",
+    "base_embeddings.embed_layer.C_VOICING",
+    "base_embeddings.embed_layer.PTYPE",
+    "base_embeddings.embed_layer.V_BACKNESS",
+    "base_embeddings.embed_layer.V_HEIGHT",
+    "base_embeddings.embed_layer.V_ROUNDNESS",
+    "conv.bias",
+    "conv.weight",
+    "ins_conv.bias",
+    "ins_conv.weight",
+    "unit_aligner.weight"
+  ],
+  "positive_exact_content": {
+    "f1": 0.0,
+    "gold": 9,
+    "matches": 0,
+    "precision": 0.0,
+    "predicted": 5,
+    "recall": 0.0
+  },
+  "training": {
+    "avg_log_probs": 0.24396498501300812,
+    "bij_reg": 0.0005716431769542396,
+    "grad_norm": 12.874075889587402,
+    "marginal": -2.5767600536346436,
+    "posterior_spans": 0.7076076865196228,
+    "total_loss": 0.5389379262924194
+  }
+}

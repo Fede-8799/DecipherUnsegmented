@@ -1,0 +1,58 @@
+{
+  "changed_parameters": [
+    "base_embeddings.embed_layer.C_MANNER",
+    "base_embeddings.embed_layer.C_PLACE",
+    "base_embeddings.embed_layer.C_VOICING",
+    "base_embeddings.embed_layer.PTYPE",
+    "base_embeddings.embed_layer.V_BACKNESS",
+    "base_embeddings.embed_layer.V_HEIGHT",
+    "base_embeddings.embed_layer.V_ROUNDNESS",
+    "unit_aligner.weight"
+  ],
+  "evaluation_stage": "0_1",
+  "exact_content": {
+    "f1": 0.0,
+    "gold": 9,
+    "matches": 0,
+    "precision": 0.0,
+    "predicted": 5,
+    "recall": 0.0
+  },
+  "forward_checks": [
+    "character_normalization",
+    "insertion_cost",
+    "alignment_dp",
+    "segmentation_partition"
+  ],
+  "optimizer_steps": 1,
+  "parameters_with_finite_gradients": [
+    "base_embeddings.embed_layer.C_MANNER",
+    "base_embeddings.embed_layer.C_PLACE",
+    "base_embeddings.embed_layer.C_VOICING",
+    "base_embeddings.embed_layer.PTYPE",
+    "base_embeddings.embed_layer.V_BACKNESS",
+    "base_embeddings.embed_layer.V_HEIGHT",
+    "base_embeddings.embed_layer.V_ROUNDNESS",
+    "conv.bias",
+    "conv.weight",
+    "ins_conv.bias",
+    "ins_conv.weight",
+    "unit_aligner.weight"
+  ],
+  "positive_exact_content": {
+    "f1": 0.0,
+    "gold": 9,
+    "matches": 0,
+    "precision": 0.0,
+    "predicted": 5,
+    "recall": 0.0
+  },
+  "training": {
+    "avg_log_probs": 0.24396498501300812,
+    "bij_reg": 0.0005716431769542396,
+    "grad_norm": 12.874075889587402,
+    "marginal": -2.5767600536346436,
+    "posterior_spans": 0.7076076865196228,
+    "total_loss": 0.5389379262924194
+  }
+}

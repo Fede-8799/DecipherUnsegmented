@@ -1,0 +1,14 @@
+{
+  "provenance": "independent_replication",
+  "seed": 20261130,
+  "corpus_sha256": "8d24bc4e1c94eef2d94f49fa1b75937ca65477a4ac13b33edbfbc198cea45298",
+  "vocabulary_sha256": "cd4c004c6e48086d5696a52f4ddc68d47502978d8d023ff2408c689a6e83fc4d",
+  "total_sentences": 3879,
+  "train_sentences": 388,
+  "train_fraction": 0.10002577984016499,
+  "total_rows": 47729,
+  "train_rows": 4699,
+  "train_sha256": "e538694854573d7b2e28c71042a707cad096cf53e1a933502c372dbbd28b3843",
+  "heldout_sha256": "1250d2537a9a8c174d66e9f1f86783e178c70fc2a20cefda0a7af042921e7b4a",
+  "note": "Sampling by sentence, not token; heldout evaluation requires separate audited adapter."
+}

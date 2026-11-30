@@ -1,0 +1,400 @@
+....F.F.F.....FFFFFFFFFFFFFFFFFFFF.F.                                    [100%]
+==================================== ERRORS ====================================
+___________________ ERROR collecting xib/data_loader_test.py ___________________
+ImportError while importing test module '<work>/fresh-tacl/xib/xib/data_loader_test.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+<python>/lib/python3.8/importlib/__init__.py:127: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+xib/data_loader_test.py:13: in <module>
+    from .data_loader import (BrokenIpaDataLoader, IpaDataLoader,
+E   ModuleNotFoundError: No module named 'xib.data_loader'
+=================================== FAILURES ===================================
+______________________ TestUnsegmentedSentence.test_basic ______________________
+xib/aligned_corpus/corpus_test.py:63: in test_basic
+    uss = UnsegmentedSentence('abcdefghi', False)
+E   TypeError: __init__() missing 2 required positional arguments: 'is_known_ipa' and 'segmented_content'
+___________________ TestAlignedSentence.test_to_unsegmented ____________________
+xib/aligned_corpus/corpus_test.py:86: in test_to_unsegmented
+    uss = self.aligned_sentence.to_unsegmented(annotated=annotated, is_ipa=False)
+E   TypeError: to_unsegmented() got an unexpected keyword argument 'is_ipa'
+__________________________ TestIpaSequence.test_basic __________________________
+xib/aligned_corpus/ipa_sequence_test.py:17: in test_basic
+    self.assertEqual(len(ipa_seq), 3)
+E   AssertionError: 0 != 3
+____________________________ TestSegment.test_basic ____________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:15: in setUp
+    self.seg = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+_______________________ TestSegment.test_broken_segment ________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:15: in setUp
+    self.seg = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+___________________________ TestSegment.test_cv_list ___________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:15: in setUp
+    self.seg = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+___________________________ TestSegment.test_getitem ___________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:15: in setUp
+    self.seg = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+________________________ TestSegment.test_gold_tag_seq _________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:15: in setUp
+    self.seg = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+____________________________ TestSegment.test_noisy ____________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:15: in setUp
+    self.seg = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+_____________________________ TestSegment.test_str _____________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:15: in setUp
+    self.seg = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+___________________________ TestSegment.test_to_span ___________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:15: in setUp
+    self.seg = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+___________________________ TestSegmentX.test_basic ____________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:66: in test_basic
+    x = SegmentX('ab')
+../upstream/dev_misc/dev_misc/utils.py:74: in wrapped
+    return func(*args, **kwargs)
+xib/ipa/process.py:403: in __init__
+    self.orig_segment = Segment(orig_raw_token)
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+_________________________ TestSegmentWindow.test_basic _________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:77: in setUp
+    seg1 = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+____________________ TestSegmentWindow.test_broken_segment _____________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:77: in setUp
+    seg1 = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+________________________ TestSegmentWindow.test_cv_list ________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:77: in setUp
+    seg1 = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+______________ TestSegmentWindow.test_get_segmentation_from_tags _______________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:77: in setUp
+    seg1 = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+________________________ TestSegmentWindow.test_getitem ________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:77: in setUp
+    seg1 = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+_____________________ TestSegmentWindow.test_gold_tag_seq ______________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:77: in setUp
+    seg1 = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+_________________________ TestSegmentWindow.test_noisy _________________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:77: in setUp
+    seg1 = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+____________________ TestSegmentWindow.test_perturb_n_times ____________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:77: in setUp
+    seg1 = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+_____________________ TestSegmentWindow.test_perturb_shift _____________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:77: in setUp
+    seg1 = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+_____________________ TestSegmentWindow.test_perturb_swap ______________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:77: in setUp
+    seg1 = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+____________________ TestSegmentWindow.test_to_segmentation ____________________
+../upstream/dev_misc/dev_misc/arglib/parser.py:334: in __getattribute__
+    return super().__getattribute__(attr)
+E   AttributeError: '_RepositoryView' object has no attribute 'use_atomic_ipa'
+
+During handling of the above exception, another exception occurred:
+xib/ipa/process_test.py:77: in setUp
+    seg1 = Segment('θɹiː')
+xib/ipa/process.py:295: in __init__
+    self.ipa = get_string(self.token)
+xib/ipa/process.py:128: in get_string
+    if g.use_atomic_ipa:
+../upstream/dev_misc/dev_misc/arglib/parser.py:339: in __getattribute__
+    return proxy[attr].value
+E   KeyError: 'use_atomic_ipa'
+____________________ TestPredictor.test_predictor_new_style ____________________
+xib/model/modules_test.py:29: in test_predictor_new_style
+    self.assertSetEqual(
+E   AssertionError: Items in the first set but not the second:
+E   Name("VRoundness", fmt=camel)
+E   Name("CVoicing", fmt=camel)
+E   Name("Ptype", fmt=camel)
+E   Name("CManner", fmt=camel)
+E   Name("CPlace", fmt=camel)
+E   Name("VBackness", fmt=camel)
+E   Name("VHeight", fmt=camel)
+E   Items in the second set but not the first:
+E   Name("VBacknessX", fmt=camel)
+E   Name("VRoundnessX", fmt=camel)
+E   Name("VHeightX", fmt=camel)
+E   Name("CVoicingX", fmt=camel)
+E   Name("CPlaceX", fmt=camel)
+E   Name("CMannerX", fmt=camel)
+E   Name("PtypeX", fmt=camel)
+=============================== warnings summary ===============================
+../venv/lib/python3.8/site-packages/ipapy/ipastring.py:10
+  <work>/fresh-tacl/venv/lib/python3.8/site-packages/ipapy/ipastring.py:10: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+    from collections import MutableSequence
+
+../upstream/dev_misc/dev_misc/utils.py:66
+  <work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function Trainer deprecated.
+    warnings.warn(message, warning_cls)
+
+../upstream/dev_misc/dev_misc/utils.py:66
+  <work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataset deprecated.
+    warnings.warn(message, warning_cls)
+
+../upstream/dev_misc/dev_misc/utils.py:66
+  <work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataLoader deprecated.
+    warnings.warn(message, warning_cls)
+
+xib/ipa/process_test.py::TestSegmentX::test_basic
+  <work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:73: DeprecationWarning: Class/function __init__ deprecated.
+    warnings.warn(message, warning_cls)
+
+xib/model/modules_test.py::TestPredictor::test_predictor_new_style
+  <work>/fresh-tacl/venv/lib/python3.8/site-packages/torch/_tensor.py:1106: UserWarning: Named tensors and all their associated APIs are an experimental feature and subject to change. Please do not use them for anything important until they are released as stable. (Triggered internally at ../c10/core/TensorImpl.h:1758.)
+    return super(Tensor, self).refine_names(names)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED xib/aligned_corpus/corpus_test.py::TestUnsegmentedSentence::test_basic
+FAILED xib/aligned_corpus/corpus_test.py::TestAlignedSentence::test_to_unsegmented
+FAILED xib/aligned_corpus/ipa_sequence_test.py::TestIpaSequence::test_basic
+FAILED xib/ipa/process_test.py::TestSegment::test_basic - KeyError: 'use_atom...
+FAILED xib/ipa/process_test.py::TestSegment::test_broken_segment - KeyError: ...
+FAILED xib/ipa/process_test.py::TestSegment::test_cv_list - KeyError: 'use_at...
+FAILED xib/ipa/process_test.py::TestSegment::test_getitem - KeyError: 'use_at...
+FAILED xib/ipa/process_test.py::TestSegment::test_gold_tag_seq - KeyError: 'u...
+FAILED xib/ipa/process_test.py::TestSegment::test_noisy - KeyError: 'use_atom...
+FAILED xib/ipa/process_test.py::TestSegment::test_str - KeyError: 'use_atomic...
+FAILED xib/ipa/process_test.py::TestSegment::test_to_span - KeyError: 'use_at...
+FAILED xib/ipa/process_test.py::TestSegmentX::test_basic - KeyError: 'use_ato...
+FAILED xib/ipa/process_test.py::TestSegmentWindow::test_basic - KeyError: 'us...
+FAILED xib/ipa/process_test.py::TestSegmentWindow::test_broken_segment - KeyE...
+FAILED xib/ipa/process_test.py::TestSegmentWindow::test_cv_list - KeyError: '...
+FAILED xib/ipa/process_test.py::TestSegmentWindow::test_get_segmentation_from_tags
+FAILED xib/ipa/process_test.py::TestSegmentWindow::test_getitem - KeyError: '...
+FAILED xib/ipa/process_test.py::TestSegmentWindow::test_gold_tag_seq - KeyErr...
+FAILED xib/ipa/process_test.py::TestSegmentWindow::test_noisy - KeyError: 'us...
+FAILED xib/ipa/process_test.py::TestSegmentWindow::test_perturb_n_times - Key...
+FAILED xib/ipa/process_test.py::TestSegmentWindow::test_perturb_shift - KeyEr...
+FAILED xib/ipa/process_test.py::TestSegmentWindow::test_perturb_swap - KeyErr...
+FAILED xib/ipa/process_test.py::TestSegmentWindow::test_to_segmentation - Key...
+FAILED xib/model/modules_test.py::TestPredictor::test_predictor_new_style - A...
+ERROR xib/data_loader_test.py
+24 failed, 13 passed, 6 warnings, 1 error in 1.63s

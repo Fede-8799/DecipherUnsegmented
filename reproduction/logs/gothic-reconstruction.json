@@ -1,0 +1,29 @@
+{
+  "counts": {
+    "characters": 245798,
+    "excluded_untranscribable_tokens": 145,
+    "matched_token_rows": 7066,
+    "matches_by_lemma_before_stem_check": 14246,
+    "missing_or_ambiguous_lemma_tokens": 4231,
+    "pgm_entries_rejected_orthography": 114,
+    "pgm_entries_rejected_stem": 433,
+    "primary_biblical_tokens": 47891,
+    "primary_biblical_verses": 3050,
+    "segments": 3879,
+    "token_rows": 47729,
+    "tokens_in_short_chunks": 17,
+    "vocabulary_serialized_entries": 682,
+    "vocabulary_unique_ipa_entries": 633,
+    "wiktionary_gothic_descendant_lemmas": 1083
+  },
+  "inputs": {
+    "historical_gomorph_file": "e19d7ce52bdf883c8c4b2a67aa027b3a3f1d8ef735d7625e07fec3727bf6a1a6",
+    "kaikki_proto_germanic": "2a3ff843821d681bab4d8752a816a2e4a43d1ef3c03b50670a66d11c4868d605",
+    "wulfila_archive": "1f6498c8f4e31d984543d4e48e9a448f77f531c823cf98aa6618708428074f73"
+  },
+  "kind": "independent_replication",
+  "outputs": {
+    "gothic-pgm.tsv": "8d24bc4e1c94eef2d94f49fa1b75937ca65477a4ac13b33edbfbc198cea45298",
+    "pgm.stems": "cd4c004c6e48086d5696a52f4ddc68d47502978d8d023ff2408c689a6e83fc4d"
+  }
+}

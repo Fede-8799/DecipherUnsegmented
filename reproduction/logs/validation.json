@@ -1,0 +1,17 @@
+{
+  "changed_upstream_paths": [
+    "xib/aligned_corpus/corpus.py",
+    "xib/aligned_corpus/ipa_sequence.py"
+  ],
+  "gold_permutation_bitwise_identical_model_tensors": 13,
+  "independent_api_checks_passed": 5,
+  "original_suite": {
+    "collection_errors": 1,
+    "failed": 24,
+    "passed": 13,
+    "same_failures_before_and_after": true
+  },
+  "patch_regression_checks_passed": 3,
+  "pilot_metric_regression_checks_passed": 1,
+  "status": "passed"
+}

@@ -1,0 +1,74 @@
+name: TACL 2021 independent Gothic pilot
+
+on:
+  push:
+    branches: [reproduction/tacl2021-validation]
+    paths: ['reproduction/GOTHIC_PILOT_START']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tacl-gothic-independent-pilot
+  cancel-in-progress: false
+
+jobs:
+  gothic-pilot:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned TACL environment
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/validation
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          cp "$RUNNER_TEMP/tacl/installed.txt" evidence/
+      - name: Verify the FinalPgm acceptance gate
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Rebuild the independent inputs and verify the deterministic sample
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic" 2>&1 | tee evidence/data.log
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+      - name: Train and evaluate FinalPgm on the Gothic sample
+        timeout-minutes: 340
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          PYTHONUNBUFFERED=1 python "$base/reproduction/run_gothic_pilot.py" \
+            --sample "$RUNNER_TEMP/gothic/sample" \
+            --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
+            --out "$RUNNER_TEMP/gothic-pilot" 2>&1 | tee "$base/evidence/pilot.log"
+      - name: Collect status, metrics and the latest native checkpoint
+        if: always()
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/gothic-pilot"
+          mkdir -p evidence/pilot
+          for path in pilot-status.json log; do
+            if test -f "$dir/$path"; then cp "$dir/$path" evidence/pilot/; fi
+          done
+          if test -d "$dir"; then
+            latest=$(find "$dir" -maxdepth 1 -name '*.latest' | sort -V | tail -1)
+            if test -n "$latest"; then cp "$latest" evidence/pilot/; fi
+            find "$dir" -maxdepth 1 -name '*tfevents*' -exec cp {} evidence/pilot/ \;
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tacl-gothic-pilot-${{ github.run_id }}
+          path: evidence/
+          retention-days: 30

@@ -1,0 +1,38 @@
+...                                                                      [100%]
+=============================== warnings summary ===============================
+../upstream/dev_misc/dev_misc/utils.py:66
+  <work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function Trainer deprecated.
+    warnings.warn(message, warning_cls)
+
+../upstream/dev_misc/dev_misc/utils.py:66
+  <work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataset deprecated.
+    warnings.warn(message, warning_cls)
+
+../upstream/dev_misc/dev_misc/utils.py:66
+  <work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataLoader deprecated.
+    warnings.warn(message, warning_cls)
+
+../venv/lib/python3.8/site-packages/ipapy/ipastring.py:10
+  <work>/fresh-tacl/venv/lib/python3.8/site-packages/ipapy/ipastring.py:10: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+    from collections import MutableSequence
+
+../venv/lib/python3.8/site-packages/cltk/__init__.py:9
+  <work>/fresh-tacl/venv/lib/python3.8/site-packages/cltk/__init__.py:9: DeprecationWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html
+    from pkg_resources import get_distribution
+
+../venv/lib/python3.8/site-packages/pkg_resources/__init__.py:2832
+  <work>/fresh-tacl/venv/lib/python3.8/site-packages/pkg_resources/__init__.py:2832: DeprecationWarning: Deprecated call to `pkg_resources.declare_namespace('mpl_toolkits')`.
+  Implementing implicit namespace packages (as specified in PEP 420) is preferred to `pkg_resources.declare_namespace`. See https://setuptools.pypa.io/en/latest/references/keywords.html#keyword-namespace-packages
+    declare_namespace(pkg)
+
+../venv/lib/python3.8/site-packages/pkg_resources/__init__.py:2832
+  <work>/fresh-tacl/venv/lib/python3.8/site-packages/pkg_resources/__init__.py:2832: DeprecationWarning: Deprecated call to `pkg_resources.declare_namespace('google')`.
+  Implementing implicit namespace packages (as specified in PEP 420) is preferred to `pkg_resources.declare_namespace`. See https://setuptools.pypa.io/en/latest/references/keywords.html#keyword-namespace-packages
+    declare_namespace(pkg)
+
+../venv/lib/python3.8/site-packages/torch/utils/tensorboard/__init__.py:4
+  <work>/fresh-tacl/venv/lib/python3.8/site-packages/torch/utils/tensorboard/__init__.py:4: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if not hasattr(tensorboard, "__version__") or LooseVersion(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+3 passed, 8 warnings in 1.03s

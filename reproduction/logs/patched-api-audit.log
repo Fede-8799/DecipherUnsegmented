@@ -1,0 +1,18 @@
+<work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function Trainer deprecated.
+  warnings.warn(message, warning_cls)
+<work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataset deprecated.
+  warnings.warn(message, warning_cls)
+<work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataLoader deprecated.
+  warnings.warn(message, warning_cls)
+<work>/fresh-tacl/venv/lib/python3.8/site-packages/ipapy/ipastring.py:10: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+  from collections import MutableSequence
+test_current_aligned_signature (__main__.Audit) ... ok
+test_current_ipa_signature (__main__.Audit) ... ok
+test_current_unsegmented_signature (__main__.Audit) ... ok
+test_final_configuration (__main__.Audit) ... ok
+test_ipa_slice_preserves_language (__main__.Audit) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.006s
+
+OK

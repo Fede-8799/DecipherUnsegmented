@@ -1,0 +1,4 @@
+segmented_content	gold	predicted	top_matched	num_gold	num_pred	num_positive_gold	num_positive_pred	num_exact_content_match	num_positive_exact_content_match
+maka saba tina pata	0~3@maka;maɡa;0~3&4~7@saba;zaba;4~7&8~11@tina;dina;8~11&12~15@pata;bada;12~15	3~8@asabat;dina&10~15@napata;bada	(-12.529, -11.142, -2.088, -1.857, 3~8@asabat;dina), (-12.793, -11.407, -2.132, -1.901, 10~15@napata;bada)	4	2	4	2	0	0
+tina saba pata	0~3@tina;dina;0~3&4~7@saba;zaba;4~7&8~11@pata;bada;8~11	0~5@tinasa;bada&6~11@bapata;zaba	(-13.535, -12.148, -2.256, -2.025, 0~5@tinasa;bada), (-12.586, -11.199, -2.098, -1.867, 6~11@bapata;zaba)	3	2	3	2	0	0
+pata maka	0~3@pata;bada;0~3&4~7@maka;maɡa;4~7	1~6@atamak;dina	(-12.736, -11.349, -2.123, -1.892, 1~6@atamak;dina)	2	1	2	1	0	0

@@ -1,0 +1,44 @@
+<work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function Trainer deprecated.
+  warnings.warn(message, warning_cls)
+<work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataset deprecated.
+  warnings.warn(message, warning_cls)
+<work>/fresh-tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataLoader deprecated.
+  warnings.warn(message, warning_cls)
+<work>/fresh-tacl/venv/lib/python3.8/site-packages/ipapy/ipastring.py:10: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+  from collections import MutableSequence
+test_current_aligned_signature (__main__.Audit) ... ERROR
+test_current_ipa_signature (__main__.Audit) ... ok
+test_current_unsegmented_signature (__main__.Audit) ... ok
+test_final_configuration (__main__.Audit) ... ok
+test_ipa_slice_preserves_language (__main__.Audit) ... ERROR
+
+======================================================================
+ERROR: test_current_aligned_signature (__main__.Audit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<work>/staging/reproduction/audit_api.py", line 34, in test_current_aligned_signature
+    uss=sentence.to_unsegmented(is_lost_ipa=False,is_known_ipa=False,annotated=True)
+  File "<work>/fresh-tacl/upstream/xib/xib/aligned_corpus/corpus.py", line 364, in to_unsegmented
+    for starts, ends, aligned_contents, full_form_start, full_form_end in iter_annotation():
+  File "<work>/fresh-tacl/upstream/xib/xib/aligned_corpus/corpus.py", line 345, in iter_annotation
+    aligned_contents = {wos.ipa if is_known_ipa else {wos.form} for wos in words_or_stems}
+  File "<work>/fresh-tacl/upstream/xib/xib/aligned_corpus/corpus.py", line 345, in <setcomp>
+    aligned_contents = {wos.ipa if is_known_ipa else {wos.form} for wos in words_or_stems}
+TypeError: unhashable type: 'set'
+
+======================================================================
+ERROR: test_ipa_slice_preserves_language (__main__.Audit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<work>/staging/reproduction/audit_api.py", line 52, in test_ipa_slice_preserves_language
+    part=seq[:2]
+  File "<work>/fresh-tacl/venv/lib/python3.8/site-packages/typeguard/__init__.py", line 1033, in wrapper
+    retval = func(*args, **kwargs)
+  File "<work>/fresh-tacl/upstream/xib/xib/aligned_corpus/ipa_sequence.py", line 309, in __getitem__
+    return IpaSequence(lang, units=units)
+NameError: name 'lang' is not defined
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.006s
+
+FAILED (errors=2)
