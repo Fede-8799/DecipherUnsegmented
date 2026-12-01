@@ -98,3 +98,50 @@ ranking a parola intera del run GitHub Actions esistente.
 Con l'ambiente TACL attivo, anteporre la directory
 `upstream/xib` dell'installazione a `PYTHONPATH` ed eseguire
 `python reproduction/diagnostics/test02_native_dp.py /tmp/lb-test02.json`.
+
+## Test 3 · Filtro di estrazione al passo 500
+
+**Ipotesi.** Il decoder scarta parole intere con almeno un candidato
+corretto raggiungibile. Forzare la valutazione della parola intera può
+rivelare quanto resta attribuibile al ranking.
+
+**Metodo.** Analisi dell'[artefatto](https://github.com/Fede-8799/DecipherUnsegmented/actions/runs/46706891147/artifacts/15520400395)
+del [run riuscito](https://github.com/Fede-8799/DecipherUnsegmented/actions/runs/46706891147).
+Verificati SHA256 dell'archivio, commit e passo del checkpoint sorgente e
+hash del corpus, del vocabolario e delle etichette train/dev contro il
+manifest originale. Ricalcolo indipendente dei ranking sulle 92 forme dev,
+a partire dai punteggi ordinati esportati dal workflow. L'inferenza
+originale è stata riutilizzata.
+
+**Risultato.** Il decoder nativo estrae 7/92 parole intere. Esclude tutte
+le 12 parole con un candidato corretto raggiungibile, pari a 15 coppie
+corrette. Le 12 parole e le 15 coppie coincidono con i valori del Test 1.
+
+| Metrica su 92 parole dev | Decoder nativo | Parola intera forzata | Attesa casuale tra i candidati raggiungibili |
+| --- | ---: | ---: | ---: |
+| Top 1 | 0 | 1 (1,09%) | 0,12% |
+| Top 5 | 0 | 1 (1,09%) | 0,57% |
+| Top 10 | 0 | 1 (1,09%) | 1,13% |
+| Top 50 | — | 5 (5,43%) | 5,12% |
+| Top 100 | — | 8 (8,70%) | 8,65% |
+
+La baseline forzata campiona senza ripetizione tra i candidati raggiungibili
+di ogni parola e assegna zero ai casi senza un candidato corretto. Tra le 12
+parole raggiungibili, 11 hanno il primo candidato corretto oltre il decimo posto.
+[JSON](test03_extraction_audit.json) e [log](test03_extraction_audit.log).
+
+**Esito.** Esclusione confermata. Escludendo la decisione del decoder si
+recupera un solo risultato corretto in Top 10. Il ranking resta debole
+sul checkpoint analizzato.
+
+**Limiti.** La parola intera forzata è una misura diagnostica sul dev a
+500 step con vocabolario chiuso, banda originale e ordine lessicale
+deterministico per gli omofoni. La baseline descrive l'ordine casuale
+possibile e non dimostra significatività statistica.
+
+**Esperimento successivo.** Misurare la penalità biunivoca su matrici con
+cardinalità e direzioni controllate.
+
+Ripetere l'audit da root con `PYTHONPATH=reproduction`, passando allo script
+`test03_extraction_audit.py` lo ZIP del run, il JSON train/dev preparato
+per il Test 1, il JSON dei risultati del Test 1 e il percorso di output.

@@ -1,0 +1,72 @@
+{
+  "archive_sha256": "cfd1f78114d62ae947ba3a44d74ce44043349ff89967c9fa1726858c88c2bded",
+  "artifact_id": 15520400395,
+  "checkpoint_commit": "0f6e22fb452f67f083edbbd51f31318167310a16",
+  "checkpoint_sha256": "7c3c5ee6d8281ffb8947ee6b7478810dcf7394b3e44ff14f05319fae9e890738",
+  "checkpoint_step": 500,
+  "counts": {
+    "all_gold_pairs": 132,
+    "any_candidate": 91,
+    "eligible": 91,
+    "gold_edges": 131,
+    "gold_pairs_in_rejected_full_spans": 15,
+    "gold_reachable": 12,
+    "gold_unreachable": 79,
+    "native_rejected_with_reachable_gold": 12,
+    "native_selected": 7,
+    "reachable_gold_edges": 15,
+    "unseen_sign": 1
+  },
+  "forced_accuracy": {
+    "1": 0.010869565217391304,
+    "10": 0.010869565217391304,
+    "100": 0.08695652173913043,
+    "5": 0.010869565217391304,
+    "50": 0.05434782608695652
+  },
+  "forced_best_gold_ranks": [
+    1,
+    16,
+    17,
+    20,
+    40,
+    62,
+    64,
+    98,
+    181,
+    209,
+    339,
+    472
+  ],
+  "forced_hits": {
+    "1": 1,
+    "10": 1,
+    "100": 8,
+    "5": 1,
+    "50": 5
+  },
+  "forced_mrr_all_ranks": 0.013626735769036107,
+  "forced_mrr_at_10": 0.010869565217391304,
+  "forced_uniform_among_reachable_accuracy": {
+    "1": 0.0011553377191021645,
+    "10": 0.011313855048858677,
+    "100": 0.08651557144879654,
+    "5": 0.0057234614528079465,
+    "50": 0.0512465609740046
+  },
+  "n_dev": 92,
+  "native_coverage": 0.07608695652173914,
+  "native_hits": {
+    "1": 0,
+    "10": 0,
+    "5": 0
+  },
+  "native_uniform_baseline": {
+    "1": 0.0010118354081069464,
+    "10": 0.01009500930083064,
+    "5": 0.005053985875980147
+  },
+  "partition_hashes_match": true,
+  "run_id": 46706891147,
+  "structural_counts_match": true
+}
