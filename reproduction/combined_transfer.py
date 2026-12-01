@@ -50,7 +50,10 @@ def install_shared_inventory(flow_path=None):
                     assert total <= 1.000001
                     probs = ll.new_full((vocab_size,),(1.-0.9*total)/vocab_size)
                     for k,v in row.items():
-                        probs[int(k)] += 0.9*v
+                        if k == '__uniform__':
+                            probs += 0.9*v/vocab_size
+                        else:
+                            probs[int(k)] += 0.9*v
                     bias[:,col] = (probs*vocab_size).log()
         ret.ll = torch.where(ll > -9999., ll + bias, ll).rename("vocab","viable")
         return ret
