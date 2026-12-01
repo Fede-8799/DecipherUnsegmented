@@ -13,6 +13,8 @@ class LexicalTerms(NamedTuple):
 
 def lexical_terms(scores, pair_penalties):
     """Reverse native known-to-lost scores over the full known vocabulary."""
+    if torch.isnan(scores).any() or torch.isposinf(scores).any():
+        raise ValueError("Invalid native lexical score")
     if not torch.isfinite(scores).any(dim=1).all():
         raise ValueError("A source word has no reachable lexical candidate")
     log_probs = scores.log_softmax(dim=1)
