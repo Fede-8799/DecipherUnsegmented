@@ -191,3 +191,73 @@ fonetiche effettivamente prodotti dall'adattatore.
 Con l'ambiente TACL attivo, anteporre la directory `upstream/xib`
 dell'installazione a `PYTHONPATH` ed eseguire
 `python reproduction/diagnostics/test04_bijective_regularizer.py /tmp/lb-test04.json`.
+
+## Test 5 · Rappresentazione del corpus
+
+**Ipotesi.** Errori negli ID, segni sconosciuti, omofonie introdotte
+dall'adattatore o perdita di contrasti fonetici possono limitare il pilota.
+
+**Metodo.** Inizializzazione dell'adattatore originale e del vocabolario
+del motore con input ciechi. Verifica di andata e ritorno degli ID con il
+`CharSet` e `AlignedTextBatch` nativi, verifica che i casi non supportati
+si arrestino prima dell'inferenza e confronto delle sequenze greche su tre
+livelli. Grafia, unità IPA e vettori realmente usati dal modello.
+Sono stati consultati la preparazione upstream del benchmark e testi
+di riferimento per distinguere una trascrizione approssimata da un
+inventario fonologico miceneo.
+
+**Risultato.**
+
+- **ID sorgente.** Tutte le 735 forme di train conservano la sequenza
+  ortografica. Tutte le 91 forme dev supportate si ricostruiscono
+  esattamente dagli ID. I 69 segni del train hanno ID distinti da
+  `<DELETE>` (ID 0). Il segno `𐁅` manca dal train e causa l'astensione
+  per una forma dev. Anche i due controlli di lunghezza inammissibile
+  si arrestano prima del forward.
+- **IPA e omofoni.** 1.418 forme greche diventano 1.416 ID di riferimento.
+  Tutte le grafie restano recuperabili. Le due collisioni sono
+  `ε/η` e `ο/ω`. Nessuna forma dev ha una grafia concorrente non gold
+  sotto lo stesso ID IPA. Il segmentatore non aggiunge collisioni rispetto
+  alla mappa greca dell'adattatore. Conta ciascuna aspirata come un'unità
+  e divide `ξ`, `ψ` e `ζ` in due unità.
+- **Contrasti persi.** Nel modello in modalità valutazione i vettori di
+  `k/kʰ`, `p/pʰ` e `t/tʰ` sono identici. La pipeline di feature del
+  pilota conserva i tre contrasti negli ID IPA ma non nei vettori. Ciò
+  non aggiunge collisioni tra forme intere in questo vocabolario.
+- **Adeguatezza storica.** La mappa neutralizza la quantità vocalica e,
+  per `ε/η` e `ο/ω`, ogni eventuale contrasto di timbro. La presenza
+  delle aspirate è coerente con il miceneo, mentre `ζ → [zd]` è una
+  scelta di trascrizione la cui pertinenza dipende dalla fase linguistica.
+  Il benchmark upstream ha già rimosso segni diacritici. L'adattatore
+  interpreta anche `f`, `h` e `y` rispettivamente come `[w]`,
+  `[h]` e `[y]`. La provenienza precisa del marcatore `y` nelle
+  due forme interessate resta da verificare.
+  [Preparazione upstream](https://github.com/j-luo93/NeuroDecipher/blob/480bad2487820e3737fecfdd108214efa769e34b/notebooks/Linear_b_simplified.ipynb),
+  [Van Beek, Greek](https://doi.org/10.1017/9781108758666.011),
+  [Cambridge Grammar of Classical Greek, §1.18–19](https://assets.cambridge.org/97805211/98608/excerpt/9780521198608_excerpt.pdf)
+  e [Miller, §5.1](https://dinitrandu.com/wp-content/uploads/2018/12/296021624-Ancient-Greek-Dialects-and-Early-Authors.pdf#page=70).
+
+Le dimensioni reali del termine biunivoco sono 24 × 70, inclusi gli ID
+riservati. Il limite inferiore grezzo del Test 4 è quindi circa 30,23 per
+questa geometria, prima della normalizzazione per il batch.
+
+**Esito.** Ipotesi degli errori negli ID indebolita. Perdita dei contrasti
+fonetici confermata. Le due collisioni IPA e il singolo segno sconosciuto
+hanno un impatto diretto limitato sul dev. L'effetto delle feature sul
+ranking rimane indeterminato.
+[JSON](test05_corpus_representation.json) e [log](test05_corpus_representation.log).
+
+**Limiti.** Il controllo è condotto sull’adattatore con configurazione FinalPgm
+inizializzato senza checkpoint. L'uguaglianza dei vettori per le
+aspirate segue dalle feature selezionate, che sono identiche per le
+tre coppie. Questo controllo non ricostruisce la pronuncia parola per
+parola.
+
+**Esperimento successivo.** Verificare se la funzione obiettivo può
+migliorare mentre le associazioni supervisionate peggiorano o restano
+al livello casuale.
+
+Con l'ambiente TACL attivo, estendere `PYTHONPATH` con il percorso
+assoluto di `reproduction`. Dal checkout TACL, eseguire
+`test05_corpus_representation.py` con il JSON degli input del Test 1
+e il percorso di output.

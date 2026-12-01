@@ -1,0 +1,110 @@
+{
+  "additional_collisions_from_native_normalization": 0,
+  "dev_words_roundtripped": 91,
+  "dev_words_with_non_gold_embedding_equivalent_form": 0,
+  "dev_words_with_non_gold_homophone": 0,
+  "distinct_reference_sequences_under_embedding_equivalence": 1416,
+  "effective_unit_embedding_collision_groups": [
+    [
+      "k",
+      "kʰ"
+    ],
+    [
+      "p",
+      "pʰ"
+    ],
+    [
+      "t",
+      "tʰ"
+    ]
+  ],
+  "excluded_reference_forms_count": 0,
+  "feature_group_size_histogram": {
+    "1": 1414,
+    "2": 2
+  },
+  "greek_forms": 1418,
+  "greek_native_reference_ids": 1416,
+  "homophone_forms": 4,
+  "homophone_group_size_histogram": {
+    "1": 1414,
+    "2": 2
+  },
+  "homophone_groups": 2,
+  "homophone_pair_graphic_differences": {
+    "ε→η": 1,
+    "ο→ω": 1
+  },
+  "ineligible_dev_length_words": 0,
+  "known_ipa_unit_ids_including_delete": 24,
+  "raw_forms_by_marker": {
+    "f": 325,
+    "h": 17,
+    "y": 2,
+    "ε": 775,
+    "ζ": 38,
+    "η": 104,
+    "θ": 136,
+    "ξ": 37,
+    "ο": 846,
+    "φ": 146,
+    "χ": 102,
+    "ψ": 20,
+    "ω": 172
+  },
+  "raw_ipa_groups": 1416,
+  "same_serialization_distinct_native_segmentations": 0,
+  "sample_segmentations": {
+    "f": [
+      "w"
+    ],
+    "h": [
+      "h"
+    ],
+    "y": [
+      "y"
+    ],
+    "ε": [
+      "e"
+    ],
+    "ζ": [
+      "z",
+      "d"
+    ],
+    "η": [
+      "e"
+    ],
+    "θ": [
+      "tʰ"
+    ],
+    "ξ": [
+      "k",
+      "s"
+    ],
+    "ο": [
+      "o"
+    ],
+    "φ": [
+      "pʰ"
+    ],
+    "χ": [
+      "kʰ"
+    ],
+    "ψ": [
+      "p",
+      "s"
+    ],
+    "ω": [
+      "o"
+    ]
+  },
+  "source_id_count_including_delete": 70,
+  "source_sign_count": 69,
+  "square_regularizer_ideal_raw_lower_bound": 30.228571428571428,
+  "train_words_roundtripped": 735,
+  "unknown_dev_signs": [
+    "𐁅"
+  ],
+  "unknown_dev_words": 1,
+  "unsupported_inputs_rejected_without_forward": 3
+}
