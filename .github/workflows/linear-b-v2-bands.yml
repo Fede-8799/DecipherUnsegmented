@@ -1,0 +1,18 @@
+name: Linear B v2 frozen checkpoint bands
+on:
+  push:
+    branches: [reproduction/linear-b-optimized-v2]
+    paths: ['.github/workflows/linear-b-v2-bands.yml']
+permissions:
+  contents: write
+jobs:
+  compare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash reproduction/v2/setup.sh
+      - run: bash reproduction/v2/bands.sh

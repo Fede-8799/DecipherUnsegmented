@@ -61,6 +61,10 @@ def initialize(args):
                     "--no_use_stem","--min_word_length","2","--min_segment_length","2",
                     "--max_word_length","20","--char_per_batch","100","--accum_gradients","4",
                     "--eval_interval","100","--check_interval","100","--no_save_alignment"]
+    if "LB_BAND" in os.environ:
+        sys.argv[1:] += ["--alignment_band", os.environ["LB_BAND"],
+                         "--feat_groups", os.environ.get("LB_FEATURES", "pcv"),
+                         "--bij_reg_hyper", os.environ.get("LB_BIJ", "100")]
     initiate(reg, logger=True, log_dir=True, log_level=True, gpus=True, random_seed=True, commit_id=True)
     patch_named_tensors()
     register_tensor_cls(LogTensor)
@@ -95,11 +99,14 @@ def initialize(args):
                 "excluded_reference_forms": sorted(y for p in groups if p not in actual_vocab for y in groups[p]),
                 "source_min_length": g.min_word_length,
                 "source_placeholder": "constant a; native text mode"}
+    if os.environ.get("LB_V2") == "1":
+        identity["v2"] = dict(band=g.alignment_band, features=g.feat_groups, bij=g.bij_reg_hyper)
+        assert 0 <= g.alignment_band <= 20
     write_json(args.out/"adapter_identity.json", identity)
     return manager, identity
 
 
-def predict(manager, identity, inputs, progress=False):
+def predict(manager, identity, inputs, progress=False, full_ranks=None):
     import torch
     from dev_misc import g
     from xib.aligned_corpus.corpus import AlignedSentence, AlignedWord, Word
@@ -125,10 +132,11 @@ def predict(manager, identity, inputs, progress=False):
             records = manager.evaluator._get_annotations_for_batch(ret,batch)
             selected = any(s.start == 0 and s.end == len(x)-1
                            for seg in records[0].pred.segments for s in seg.single_segments)
-            if not selected:
+            if not selected and full_ranks is None:
                 ranks[x] = []
             else:
                 values = ret.extracted.matches.raw_ll[0,0,len(x)-g.min_word_length].rename(None)
+                assert torch.isfinite(values).all(), "Nonfinite matching scores"
                 order = torch.argsort(values, descending=True, stable=True).tolist()
                 ranked = []
                 for j in order:
@@ -136,9 +144,11 @@ def predict(manager, identity, inputs, progress=False):
                         continue
                     # Homophones are ties: deterministic lexical expansion.
                     ranked.extend(identity["ipa_groups"][identity["reference_ids"][j]])
-                    if len(ranked) >= 10:
+                    if full_ranks is None and len(ranked) >= 10:
                         break
-                ranks[x] = ranked[:10]
+                if full_ranks is not None:
+                    full_ranks[x] = ranked
+                ranks[x] = ranked[:10] if selected else []
             if progress and i % 25 == 0:
                 print(f"INFERENCE_PROGRESS {i}/{len(inputs)}",flush=True)
     for k,v in model.state_dict().items():
