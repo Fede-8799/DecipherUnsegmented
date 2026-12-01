@@ -1,0 +1,91 @@
+name: TACL Gothic isolated resume diagnostic
+on:
+  push:
+    branches: [reproduction/tacl2021-validation]
+    paths: ['reproduction/GOTHIC_RESUME_DIAGNOSTIC']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tacl-gothic-resume-diagnostic
+  cancel-in-progress: false
+jobs:
+  gothic-pilot:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned TACL environment
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/validation
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          cp "$RUNNER_TEMP/tacl/installed.txt" evidence/
+      - name: Verify the FinalPgm acceptance gate
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Rebuild the independent inputs and verify the deterministic sample
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic" 2>&1 | tee evidence/data.log
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+      - name: Prepare persistent checkpoint worktree
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ref=refs/heads/reproduction/gothic-checkpoints-v3
+          store="$RUNNER_TEMP/gothic-checkpoints"
+          if git ls-remote --exit-code origin "$ref"; then
+            git fetch --depth 1 origin "$ref"
+            git worktree add --detach "$store" FETCH_HEAD
+          else
+            rc=$?
+            test "$rc" = 2
+            exit 1
+          fi
+          test -s "$store/checkpoint.pt"
+          test -s "$store/pilot-status.json"
+          nproc
+          lscpu
+          free -m
+          cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max 2>/dev/null || true
+          cat /sys/fs/cgroup/cpu/cpu.cfs_quota_us /sys/fs/cgroup/cpu/cpu.cfs_period_us 2>/dev/null || true
+      - name: Compare isolated two-step continuations
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          python -m py_compile "$base/reproduction/diagnose_gothic_resume.py" "$base/reproduction/compare_gothic_resume_diagnostics.py"
+          for name in continuous repeat split; do
+            mkdir -p "$RUNNER_TEMP/diag-$name"
+            cp "$RUNNER_TEMP/gothic-checkpoints/checkpoint.pt" "$RUNNER_TEMP/diag-$name/"
+          done
+          python -c 'import json,sys; assert json.load(open(sys.argv[1]))["completed_steps"] == 100' "$RUNNER_TEMP/gothic-checkpoints/pilot-status.json"
+          diag_run() {
+            PYTHONUNBUFFERED=1 python "$base/reproduction/diagnose_gothic_resume.py" \
+              --sample "$RUNNER_TEMP/gothic/sample" \
+              --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
+              --out "$RUNNER_TEMP/diag-out-$1-$2" --store "$RUNNER_TEMP/diag-$1" \
+              --threads 2 --target-step "$2" --local-only --require-checkpoint 2>&1 | tee "$base/evidence/diag-$1-$2.log"
+          }
+          diag_run continuous 102
+          diag_run repeat 102
+          diag_run split 101
+          diag_run split 102
+          python "$base/reproduction/compare_gothic_resume_diagnostics.py" "$RUNNER_TEMP" | tee "$base/evidence/diagnostic-comparison.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resume-diagnostic-${{ github.run_id }}
+          path: evidence/
+          retention-days: 7
