@@ -127,7 +127,7 @@ def initialize(args):
     return manager, identity
 
 
-def predict(manager, identity, inputs, progress=False, full_ranks=None, score_rows=None):
+def predict(manager, identity, inputs, progress=False, full_ranks=None, score_rows=None, score_limit=20):
     import torch
     from dev_misc import g
     from xib.aligned_corpus.corpus import AlignedSentence, AlignedWord, Word
@@ -160,7 +160,7 @@ def predict(manager, identity, inputs, progress=False, full_ranks=None, score_ro
                 assert torch.isfinite(values).all(), "Nonfinite matching scores"
                 order = torch.argsort(values, descending=True, stable=True).tolist()
                 if score_rows is not None:
-                    score_rows[x] = [(j, float(values[j])) for j in order if float(values[j]) > -9999][:20]
+                    score_rows[x] = [(j, float(values[j])) for j in order if float(values[j]) > -9999][:score_limit]
                 ranked = []
                 for j in order:
                     if not torch.isfinite(values[j]) or float(values[j]) <= -9999:
