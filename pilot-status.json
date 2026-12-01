@@ -146,7 +146,35 @@
     "vocabulary_sha256": "cd4c004c6e48086d5696a52f4ddc68d47502978d8d023ff2408c689a6e83fc4d"
   },
   "evaluation_scope": "same_10pct_transductive",
-  "evaluations": {},
+  "evaluations": {
+    "0_100": {
+      "original_evaluator": {
+        "f1": 0.00332225620252335,
+        "matches": 6.0,
+        "precision": 0.002022244691600869,
+        "recall": 0.009302325581251127,
+        "total_correct": 645.0,
+        "total_pred": 2967.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.006201550387596899,
+          "eligible_gold": 645,
+          "matches": 4
+        },
+        "A@10": {
+          "accuracy": 0.009302325581395349,
+          "eligible_gold": 645,
+          "matches": 6
+        },
+        "A@5": {
+          "accuracy": 0.006201550387596899,
+          "eligible_gold": 645,
+          "matches": 4
+        }
+      }
+    }
+  },
   "fresh_replication": {
     "bij_weight": 10.0,
     "lr_scale": 1.0,
