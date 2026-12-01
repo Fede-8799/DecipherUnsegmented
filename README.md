@@ -1,4 +1,17 @@
 # DecipherUnsegmented
+
+## Attribution and research provenance
+
+This repository is an independent research reproduction and experimental adaptation of the work by Jiaming Luo and collaborators. It is not the official upstream project and does not imply endorsement by the original authors.
+
+- **Deciphering Undersegmented Ancient Scripts Using Phonetic Prior** (TACL, 2021), Jiaming Luo, Frederik Hartmann, Enrico Santus, Regina Barzilay and Yuan Cao. [Paper](https://aclanthology.org/2021.tacl-1.5/) · [Original code: DecipherUnsegmented](https://github.com/j-luo93/DecipherUnsegmented) · [Underlying implementation: xib](https://github.com/j-luo93/xib).
+- **Neural Decipherment via Minimum-Cost Flow: From Ugaritic to Linear B** (ACL, 2019), Jiaming Luo, Yuan Cao and Regina Barzilay. [Paper](https://aclanthology.org/P19-1303/) · [Original code and Linear B benchmark: NeuroDecipher](https://github.com/j-luo93/NeuroDecipher).
+- **dev_misc**, supporting library maintained by Jiaming Luo: [upstream repository](https://github.com/j-luo93/dev_misc).
+
+Original code, pretrained weights and third-party data are credited to their respective authors and rights holders. The independent reproduction scripts, compatibility changes, diagnostics and experimental results are contributions of this research project, not claims of authorship of the original methods. See [Gothic data provenance on the validation branch](https://github.com/Fede-8799/DecipherUnsegmented/blob/reproduction/tacl2021-validation/reproduction/GOTHIC_DATA_PROVENANCE.md) for source-specific credits. This attribution does not grant a license to third-party material.
+
+## Original upstream README
+
 This hosts the code for the paper, based on https://github.com/j-luo93/xib.
 
 
