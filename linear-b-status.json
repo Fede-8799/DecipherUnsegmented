@@ -1,12 +1,12 @@
 {
   "run_id": "46674757422",
-  "completed_steps": 475,
+  "completed_steps": 500,
   "training": {
-    "total_loss": 53.62421417236328,
-    "grad_norm": 3.109440803527832,
-    "posterior_spans": 0.3192046880722046,
-    "avg_log_probs": 0.02778228558599949,
-    "bij_reg": 0.48281583189964294
+    "total_loss": 52.18717956542969,
+    "grad_norm": 3.228543758392334,
+    "posterior_spans": 0.38120612502098083,
+    "avg_log_probs": 0.028264878317713737,
+    "bij_reg": 0.47531887888908386
   },
   "goal": 3000
 }
