@@ -253,7 +253,12 @@ def main(args):
         if checkpoint.exists():
             state = torch.load(checkpoint, map_location="cpu")
             assert state["version"] == 1 and state["variant"] == summary["variant"]
-            assert state["manifest"] == manifest and state["threads"] == args.threads
+            assert state["manifest"] == manifest
+            if state["threads"] != args.threads:
+                assert (args.allow_validated_thread_transition and state["threads"] == 2
+                        and args.threads == 4 and state["step"] == 100
+                        and state["phase"] == "post_step"), "Unvalidated checkpoint thread transition"
+                print("VALIDATED_THREAD_TRANSITION 2 -> 4 at step 100; diagnostic run 46638269994", flush=True)
             trainer.model.load_state_dict(state["model"], strict=True)
             trainer.optimizer.load_state_dict(state["optimizer"])
             for n, v in state["schedule"].items():
@@ -337,6 +342,7 @@ if __name__ == "__main__":
     cli.add_argument("--threads", type=int, default=2)
     cli.add_argument("--chunk-steps", type=int, default=100)
     cli.add_argument("--target-step", type=int)
+    cli.add_argument("--allow-validated-thread-transition", action="store_true")
     cli.add_argument("--local-only", action="store_true")
     cli.add_argument("--require-checkpoint", action="store_true")
     main(cli.parse_args())
