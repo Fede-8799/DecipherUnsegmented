@@ -1,13 +1,13 @@
-name: Linear B combined 2019 strategies on TACL 2021 (axis fix)
+name: Linear B combined MIT 2019 global flow
 on:
   push:
-    branches: [reproduction/linear-b-syllabic-lag2]
+    branches: [reproduction/linear-b-combined-flow2019]
     paths: ['.github/workflows/linear-b-combined.yml']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: linear-b-combined-transfer-named-axis-fix
+  group: linear-b-combined-flow2019
   cancel-in-progress: false
 jobs:
   restart:
@@ -35,7 +35,8 @@ jobs:
         run: |
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/flow-env"
-          "$RUNNER_TEMP/flow-env/bin/pip" install ortools==9.11.4210
+          "$RUNNER_TEMP/flow-env/bin/pip" install ortools==9.11.4210 rapidfuzz==3.10.1
+          "$RUNNER_TEMP/flow-env/bin/python" reproduction/combined_flow.py --self-test
           bash reproduction/v2/setup.sh
       - name: Joint training, global flow, decay, periodic reset
         run: |
@@ -55,12 +56,16 @@ jobs:
             store="$RUNNER_TEMP/store-$round"
             python "$GITHUB_WORKSPACE/reproduction/run_linear_b_pilot.py" --blind "$DATA/blind" --out "$RUNNER_TEMP/train-$round" --store "$store" --target 25 2>&1 | tee "$e/train-$round.log"
             python "$GITHUB_WORKSPACE/reproduction/combined_predict.py" "$DATA/blind" "$store/checkpoint.pt" "$RUNNER_TEMP/predict-$round" 2>&1 | tee "$e/predict-$round.log"
-            "$RUNNER_TEMP/flow-env/bin/python" "$GITHUB_WORKSPACE/reproduction/combined_flow.py" "$RUNNER_TEMP/predict-$round/flow-input.json" "$e/flow-$((round-1)).json" "$e/flow-$round.json" "$e/objective-$round.json" "$demand"
             cp "$store/checkpoint.pt" "$e/checkpoint-$round.pt"
             cp "$store/linear-b-status.json" "$e/status-$round.json"
             cp "$RUNNER_TEMP/train-$round/adapter_identity.json" "$e/identity-$round.json"
+            cp "$RUNNER_TEMP/predict-$round/flow-input.json" "$e/flow-input-$round.json"
             git -C "$GITHUB_WORKSPACE" add -f combined-evidence
-            git -C "$GITHUB_WORKSPACE" commit -m "Combined seed $LB_RESTART_SEED round $round"
+            git -C "$GITHUB_WORKSPACE" commit -m "Combined seed $LB_RESTART_SEED round $round checkpoint before solver"
+            git -C "$GITHUB_WORKSPACE" push origin "HEAD:refs/heads/reproduction/linear-b-combined-$GITHUB_RUN_ID-$LB_RESTART_SEED"
+            "$RUNNER_TEMP/flow-env/bin/python" "$GITHUB_WORKSPACE/reproduction/combined_flow.py" "$e/flow-input-$round.json" "$e/flow-$((round-1)).json" "$e/flow-$round.json" "$e/objective-$round.json" "$demand" "$LB_RESTART_SEED"
+            git -C "$GITHUB_WORKSPACE" add -f combined-evidence
+            git -C "$GITHUB_WORKSPACE" commit -m "Combined seed $LB_RESTART_SEED round $round solved global flow"
             git -C "$GITHUB_WORKSPACE" push origin "HEAD:refs/heads/reproduction/linear-b-combined-$GITHUB_RUN_ID-$LB_RESTART_SEED"
           done
           # Held-out dev diagnostic is not used to select random restarts.
@@ -74,6 +79,10 @@ jobs:
         with:
           name: combined-${{ matrix.seed }}
           path: |
+            combined-evidence/checkpoint-*.pt
+            combined-evidence/flow-input-*.json
+            combined-evidence/status-*.json
+            combined-evidence/flow-*.json
             combined-evidence/objective-*.json
             combined-evidence/dev-final.json
             combined-evidence/identity-*.json
