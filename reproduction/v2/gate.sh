@@ -3,7 +3,7 @@ source reproduction/v2/env.sh
 ref="reproduction/linear-b-v2-gate-$GITHUB_RUN_ID"
 out="$V2/results"
 mkdir -p "$out"
-{ nproc; rg "MemTotal|SwapTotal" /proc/meminfo; cat /sys/fs/cgroup/memory.max 2>/dev/null || true; } > "$out/runner-memory.txt"
+{ nproc; grep -E "MemTotal|SwapTotal" /proc/meminfo; cat /sys/fs/cgroup/memory.max 2>/dev/null || true; } > "$out/runner-memory.txt"
 record() {
     git -C "$GITHUB_WORKSPACE" add -f "reproduction/v2/results"
     git -C "$GITHUB_WORKSPACE" commit -m "$1"
