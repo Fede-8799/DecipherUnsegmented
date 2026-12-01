@@ -240,13 +240,16 @@ def main(args):
         torch.save(payload, temp)
         temp.replace(checkpoint)
         atomic_json(args.store / "pilot-status.json", summary)
-        subprocess.run(["git", "-C", str(args.store), "add", "checkpoint.pt", "pilot-status.json"], check=True)
-        subprocess.run(["git", "-C", str(args.store), "commit", "-m", f"Gothic checkpoint {step} {phase}"], check=True)
-        subprocess.run(["git", "-C", str(args.store), "push", "origin", "HEAD:refs/heads/reproduction/gothic-checkpoints-v3"], check=True)
+        if not args.local_only:
+            subprocess.run(["git", "-C", str(args.store), "add", "checkpoint.pt", "pilot-status.json"], check=True)
+            subprocess.run(["git", "-C", str(args.store), "commit", "-m", f"Gothic checkpoint {step} {phase}"], check=True)
+            subprocess.run(["git", "-C", str(args.store), "push", "origin", "HEAD:refs/heads/reproduction/gothic-checkpoints-v3"], check=True)
         print(f"PERSISTED step={step} phase={phase}", flush=True)
 
     def resumable_train(dl_reg):
         accum = Metrics()
+        if args.require_checkpoint and not checkpoint.is_file():
+            raise RuntimeError("Required checkpoint missing; refusing to restart")
         if checkpoint.exists():
             state = torch.load(checkpoint, map_location="cpu")
             assert state["version"] == 1 and state["variant"] == summary["variant"]
@@ -270,7 +273,13 @@ def main(args):
                 trainer.try_save(None)
                 persist(accum, "post_step")
         start = trainer.global_step
-        target = min(g.num_steps, start + args.chunk_steps)
+        target = min(g.num_steps, start + args.chunk_steps) if args.target_step is None else args.target_step
+        assert 0 < target <= g.num_steps
+        if start >= target:
+            print(f"TARGET_ALREADY_REACHED start={start} target={target}", flush=True)
+            return
+        if args.target_step is not None and target - start > args.chunk_steps:
+            raise RuntimeError(f"Checkpoint {start} too far behind target {target}")
         # The native first DataLoader iterator consumes a torch RNG seed.
         if start == 0:
             torch.empty((), dtype=torch.int64).random_()
@@ -313,4 +322,7 @@ if __name__ == "__main__":
     cli.add_argument("--store", required=True, type=lambda v: Path(v).resolve())
     cli.add_argument("--threads", type=int, default=2)
     cli.add_argument("--chunk-steps", type=int, default=100)
+    cli.add_argument("--target-step", type=int)
+    cli.add_argument("--local-only", action="store_true")
+    cli.add_argument("--require-checkpoint", action="store_true")
     main(cli.parse_args())
