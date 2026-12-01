@@ -260,6 +260,8 @@ def main(args):
             state = torch.load(checkpoint, map_location="cpu")
             assert state["version"] == 1 and state["variant"] == summary["variant"]
             assert state["manifest"] == manifest
+            expected_source = args.source_threads if args.source_threads is not None else args.threads
+            assert state["threads"] == expected_source, f"Checkpoint thread provenance mismatch: {state['threads']} != {expected_source}"
             if state["threads"] != args.threads:
                 assert args.local_only and args.allow_thread_change, "Thread configuration mismatch"
                 print(f"DIAGNOSTIC_THREAD_CHANGE {state['threads']} -> {args.threads}; independent local copy only", flush=True)
@@ -339,6 +341,7 @@ if __name__ == "__main__":
     cli.add_argument("--threads", type=int, choices=[2,4], default=4)
     cli.add_argument("--allow-thread-change", action="store_true")
     cli.add_argument("--chunk-steps", type=int, default=100)
+    cli.add_argument("--source-threads", type=int, choices=[2, 4])
     cli.add_argument("--target-step", type=int)
     cli.add_argument("--local-only", action="store_true")
     cli.add_argument("--require-checkpoint", action="store_true")
