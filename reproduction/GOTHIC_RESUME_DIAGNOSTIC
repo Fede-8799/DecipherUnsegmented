@@ -2,3 +2,5 @@ Longer isolated comparison of resume consistency and thread-count sensitivity fr
 Validation commit ready; trigger the isolated diagnostic only. No training continuation requested by this marker update.
 
 Corrected execution model: one continuous run from step 100 to 150; split resume snapshots at 109/110, 124/125, and 149/150. Cross-thread count is recorded and excluded from exact hidden-state equality; optimizer/RNG/sampler remain strict.
+
+Tolerance rule: at each checkpoint, empirical max absolute model-weight error is twice the largest measured same-thread continuous-versus-split resume error at that step. Optimizer, schedule, counters, RNG, sampler and evaluation iterator remain exact; thread count is recorded and may differ only in the cross-thread comparison. A cross-thread run is rejected on either hidden-state mismatch or weight error beyond that measured envelope.
