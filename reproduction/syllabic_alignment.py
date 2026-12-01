@@ -17,7 +17,9 @@ def expected_positions(sub, glyphs, lengths):
     sub: [vocab, known_position, glyph_id]; glyphs: [span, source_position].
     """
     mask = torch.arange(glyphs.shape[1], device=glyphs.device)[None, :] < lengths[:, None]
-    assert bool(mask.any(dim=-1).all())
+    # dev_misc's named-tensor any wrapper mishandles negative reduction axes.
+    # Positive axis is explicit for the [span, source_position] mask.
+    assert bool(mask.any(dim=1).all())
     coords = torch.arange(glyphs.shape[1], device=sub.device, dtype=sub.dtype)
     # Process known positions independently to avoid one huge temporary tensor.
     positions = []
@@ -100,7 +102,19 @@ def self_test():
     assert positions.shape == (1,2,2) and positions[0,0,0] < positions[0,0,1]
     positions.sum().backward()
     assert torch.isfinite(costs.grad).all()
+    # Check a non-square, multi-span mask as used by real batches.
+    c = torch.randn(3, 5, 8, requires_grad=True)
+    glyphs = torch.tensor([[0,1,2,3],[4,5,0,0],[7,6,5,4]])
+    lens = torch.tensor([4,2,3])
+    p = expected_positions(c,glyphs,lens)
+    assert p.shape == (3,3,5) and torch.isfinite(p).all()
+    lag_penalty(p,torch.tensor([5,4,3])).sum().backward()
+    assert torch.isfinite(c.grad).all()
     print("SYLLABIC_POSITION_GATE_PASS")
 
 if __name__ == "__main__":
     self_test()
+    from dev_misc.devlib.named_tensor import patch_named_tensors
+    patch_named_tensors()
+    self_test()
+    print("PATCHED_NAMED_TENSOR_GATE_PASS")
