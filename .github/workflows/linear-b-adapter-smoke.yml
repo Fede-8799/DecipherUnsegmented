@@ -1,0 +1,57 @@
+name: Linear B neural adapter smoke
+on:
+  push:
+    branches: [reproduction/linear-b-validation]
+    paths:
+      - '.github/workflows/linear-b-adapter-smoke.yml'
+      - 'reproduction/linear_b_adapter.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linear-b-adapter-smoke
+  cancel-in-progress: false
+jobs:
+  adapter-smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned blind corpus
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o corpus.cog
+          python -m py_compile reproduction/linear_b_adapter.py
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out split
+          cp split/manifest.json evidence/
+          mv split/blind "$RUNNER_TEMP/blind"
+          rm -rf split corpus.cog
+      - name: Install pinned TACL environment
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+      - name: Smoke test only - blind inference without training
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          PYTHONUNBUFFERED=1 python "$base/reproduction/linear_b_adapter.py" --blind "$RUNNER_TEMP/blind" --out "$base/evidence/adapter" --threads 4 --split dev --smoke 2>&1 | tee "$base/evidence/adapter.log"
+          python - "$base/evidence/adapter/predictions.json" <<'PY'
+          import json,sys
+          p=json.load(open(sys.argv[1]))
+          assert len(p)==8
+          assert all(isinstance(v,list) and len(v)<=10 and len(set(v))==len(v) for v in p.values())
+          print("SMOKE_OUTPUT_PASS: eight blind inputs, no training")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linear-b-adapter-smoke
+          path: evidence/
