@@ -1,0 +1,22 @@
+name: Linear B v2 sequential chunk
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: number
+permissions:
+  contents: write
+jobs:
+  train:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 110
+    env:
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash reproduction/v2/setup.sh
+      - run: bash reproduction/v2/chunk.sh

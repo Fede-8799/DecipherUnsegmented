@@ -1,0 +1,15 @@
+# Lineare B · Esperimento v2
+
+Il riferimento è il commit `ff6aaa2` del branch diagnostico. Il confronto congelato usa lo step 500 del run 46674757422, verificato per SHA256, e il controllo pubblicato dal run 46706891147. I risultati preliminari vengono pubblicati al termine di ciascuna prova su un ramo di evidenza associato al run.
+
+## Protocollo
+
+La ricorrenza di allineamento mantiene le transizioni e la media softmin originali. La banda è configurabile e il valore predefinito rimane 2. Il confronto congelato usa le feature e i pesi originali. Per la prova combinata si aggiunge il gruppo diacritico già presente in xib (`pcvd`) e si dimensionano le convoluzioni sul numero di categorie selezionate. In valutazione si verifica che i tre contrasti di aspirazione abbiano vettori distinti.
+
+La misura lessicale utilizza lo span dell'intera forma del corpus. Il decoder CTC continua a proporre e selezionare i propri span. Ciascuna metrica conta tutte le 92 forme dev, comprese le astensioni. La copertura indica almeno una proposta, la raggiungibilità almeno una forma corretta tra i candidati. Il ranking espande gli omofoni in ordine lessicale stabile. La baseline campiona senza ripetizione tra i candidati raggiungibili di ciascuna forma. Per il decoder l'astensione vale zero anche nella baseline. Il MRR considera l'intera graduatoria disponibile quando lo span è ammesso.
+
+La matrice di allineamento ha 24 righe e 70 colonne inclusi gli ID riservati. Il termine quadratico originale favorisce somme di colonna uniformi e ha un minimo teorico grezzo di circa 30,23 per righe normalizzate. I tre bracci partono dal medesimo seed e usano banda 5, diacritici, quattro thread e dieci aggiornamenti ciascuno. Il solo fattore variato è il peso del termine biunivoco (100, 10, 0). La selezione privilegia il MRR lessicale dev, poi il numero di successi Top 10 e infine il peso più vicino al riferimento. È una scelta esplorativa su un solo seed e un intervallo breve. Lo stesso dev usato per la scelta produce stime ottimistiche.
+
+La loss mantiene la configurazione FinalPgm originale. La marginale ha peso 0, la barriera di copertura e il termine sugli span hanno peso 10. La perdita di training e le metriche linguistiche sono registrate separatamente. Il protocollo produce soltanto gli abbinamenti train e dev e il vocabolario chiuso del benchmark. L'input del trainer contiene i segni sorgente e il lessico greco non abbinato.
+
+Il gate misura le risorse reali del runner, controlla 294 celle a ciascuna banda, verifica gradienti finiti ed esegue controlli sintetici della regolarizzazione. Confronta dieci step continui con cinque più cinque utilizzando le tolleranze già validate nel pilota originale e uguaglianza esatta di ottimizzatore, RNG e campionatore. La prima tranche di 100 step parte da zero dopo la pubblicazione della configurazione congelata. Le successive riprendono l'ultimo checkpoint. Ogni 25 step viene creato un commit e ogni 100 un secondo commit conserva le metriche dev anche in caso di peggioramento.

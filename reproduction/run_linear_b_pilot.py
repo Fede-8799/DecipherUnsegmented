@@ -26,6 +26,7 @@ def run(args):
     path = args.store / "checkpoint.pt"
     assert (not path.exists()) or (args.resume == path)
     run_id = os.environ.get("GITHUB_RUN_ID", "local")
+    namespace = "linear-b-v2-checkpoints-" if "v2" in identity else "linear-b-checkpoints-"
     latest = {}
     def save(accum):
         state = dict(version=1, variant="linear_b_tacl_v1", identity=identity,
@@ -48,7 +49,7 @@ def run(args):
             assert run_id.isdigit()
             subprocess.run(["git","-C",str(args.store),"add","checkpoint.pt","linear-b-status.json"],check=True)
             subprocess.run(["git","-C",str(args.store),"commit","-m",f"Linear B checkpoint {state['step']}"],check=True)
-            subprocess.run(["git","-C",str(args.store),"push","origin","HEAD:refs/heads/reproduction/linear-b-checkpoints-"+run_id],check=True)
+            subprocess.run(["git","-C",str(args.store),"push","origin","HEAD:refs/heads/reproduction/"+namespace+run_id],check=True)
         print(f"PERSISTED step={state['step']}",flush=True)
     def train(dl_reg):
         accum = Metrics()

@@ -75,14 +75,18 @@ def native(case):
     substitutions = [[case.d(k), *(case.s(k, x) for x in alphabet)] for k in case.greek]
     insertions = [[0.0, *(case.a(k, x) for x in alphabet)] for k in case.greek]
     dimensions = ("vocab", "length", "lost_unit")
-    costs = Costs(torch.tensor([substitutions], names=dimensions),
-                  torch.tensor([insertions], names=dimensions), None)
+    costs = Costs(torch.tensor([substitutions], names=dimensions, requires_grad=True),
+                  torch.tensor([insertions], names=dimensions, requires_grad=True), None)
     spans = SimpleNamespace(
         starts=torch.tensor([0], names=("viable",)),
         lengths=torch.tensor([len(case.glyphs)], names=("viable",)),
         unit_id_seqs=torch.tensor([[ids[x] for x in case.glyphs]], names=("viable", "len_w")),
     )
     ret = NativeMatcher()._get_matches(costs, spans, torch.tensor([len(case.greek)]))
+    if ret.ll.item() > -9999:
+        (ret.ll.sum()).backward()
+        grads = [x.grad for x in (costs.sub, costs.ins) if x.grad is not None]
+        assert grads and all(torch.isfinite(x.rename(None)).all() for x in grads)
     grid = ret.f.rename(None)[:, :, 0, 0].tolist()
     assert math.isclose(-ret.ll.item(), grid[-1][-1], rel_tol=1e-7, abs_tol=1e-7)
     return grid
@@ -102,8 +106,11 @@ def edges(case, i, j):
         yield i, j + 1, 3.0
 
 
+BAND = 2
+
+
 def permitted(i, j):
-    return i == 0 or j == 0 or abs(i - j) <= 2
+    return i == 0 or j == 0 or abs(i - j) <= BAND
 
 
 def hard_oracle(case):
@@ -151,15 +158,18 @@ def main(output):
     torch.set_num_threads(1)
     config = {"one2two": g.one2two, "use_softmin": g.use_softmin, "use_new_model": g.use_new_model}
     assert all(config.values()), config
+    if BAND != 2:
+        set_argument("alignment_band", BAND, _force=True)
     checks = []
     cells = 0
     max_error = 0.0
     max_finite_error = 0.0
     for case in CASES:
         oracle = hard_oracle(case)
-        assert oracle.get((len(case.greek), len(case.glyphs)), 9999.9) == case.expected, case
+        if BAND == 2:
+            assert oracle.get((len(case.greek), len(case.glyphs)), 9999.9) == case.expected, case
         score = soft_oracle(case)
-        result = {"case": case.name, "one2two": case.paired, "hard_min_expected": case.expected}
+        result = {"case": case.name, "one2two": case.paired, "hard_min_expected": oracle.get((len(case.greek), len(case.glyphs)), 9999.9)}
         for soft in (False, True):
             set_argument("one2two", case.paired, _force=True)
             set_argument("use_softmin", soft, _force=True)
@@ -190,5 +200,7 @@ def main(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--band", type=int, choices=(2,4,5), default=2)
     args = parser.parse_args()
+    BAND = args.band
     main(args.output)
