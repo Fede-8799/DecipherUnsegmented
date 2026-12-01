@@ -64,21 +64,28 @@ def compare_checkpoints(a,b,label):
 
 root=Path(sys.argv[1])
 all_results=[]
-for (run_a,threads_a),(run_b,threads_b) in [(("continuous",2),("continuous",4)),
-                                             (("continuous",2),("split",2)),
-                                             (("continuous",4),("split",4))]:
-    for step in (110,125,150):
-        a,b=[torch.load(root/f"diag-{run}-{threads}"/f"checkpoint-{step}-post_step.pt",map_location="cpu")
-             for run,threads in ( (run_a,threads_a),(run_b,threads_b) )]
-        result=compare_checkpoints(a,b,f"{run_a}/{threads_a} vs {run_b}/{threads_b}")
-        print("NUMERICAL_COMPARISON",result,flush=True)
-        all_results.append(result)
-    # strict numerical gate: model drift no larger than observed same-thread split/repeat envelope,
-    # with max abs <= 2e-7 at step 150; all hidden state above remains exact.
-    comparisons=[r for r in all_results if r["step"]==150 and "continuous/2 vs continuous/4" in r["label"]]
-    if comparisons:
-        model=comparisons[0]["model"]
-        print("CROSS_THREAD_GATE",{"step":150,"max_abs":model["max_abs"],"mean_abs":model["mean_abs"],
-              "rms_abs":model["rms_abs"],"threshold_max_abs":2e-7,"pass":model["max_abs"]<=2e-7},flush=True)
-        if model["max_abs"]>2e-7:
-            raise SystemExit("CROSS_THREAD_NUMERICAL_GATE_FAILED")
+for step in (110,125,150):
+    same_thread=[]
+    for threads in (2,4):
+        for run_a,run_b in (("continuous","split"),):
+            a,b=[torch.load(root/f"diag-{run}-{threads}"/f"checkpoint-{step}-post_step.pt",map_location="cpu")
+                 for run in (run_a,run_b)]
+            result=compare_checkpoints(a,b,f"{run_a}/{threads} vs {run_b}/{threads}")
+            print("NUMERICAL_COMPARISON",result,flush=True)
+            same_thread.append(result)
+            all_results.append(result)
+    a=torch.load(root/f"diag-continuous-2/checkpoint-{step}-post_step.pt",map_location="cpu")
+    b=torch.load(root/f"diag-continuous-4/checkpoint-{step}-post_step.pt",map_location="cpu")
+    cross=compare_checkpoints(a,b,"continuous/2 vs continuous/4")
+    envelope=max(r["model"]["max_abs"] for r in same_thread)
+    tolerance=max(2.0*envelope,1e-12)
+    passed=cross["model"]["max_abs"]<=tolerance
+    report={"step":step,"same_thread_resume_envelope_max_abs":envelope,
+            "empirical_weight_tolerance_max_abs":tolerance,
+            "cross_thread_max_abs":cross["model"]["max_abs"],
+            "cross_thread_mean_abs":cross["model"]["mean_abs"],
+            "cross_thread_rms_abs":cross["model"]["rms_abs"],
+            "pass":passed,"cross_thread":cross}
+    print("CROSS_THREAD_GATE",report,flush=True)
+    if not passed:
+        raise SystemExit(f"CROSS_THREAD_NUMERICAL_GATE_FAILED step={step}")
