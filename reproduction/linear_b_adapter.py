@@ -69,7 +69,12 @@ def initialize(args):
         sys.argv[1:] += ["--alignment_band", os.environ["LB_BAND"],
                          "--feat_groups", os.environ.get("LB_FEATURES", "pcv"),
                          "--bij_reg_hyper", os.environ.get("LB_BIJ", "100")]
+    native_seed = os.environ.get("LB_NATIVE_SEED")
     combined = os.environ.get("LB_COMBINED") == "1"
+    if native_seed is not None:
+        if combined:
+            raise ValueError("LB_NATIVE_SEED is for the native Linear B control")
+        sys.argv[1:] += ["--random_seed", str(int(native_seed))]
     if combined:
         sys.argv[1:] += ["--optim_cls", "adam", "--learning_rate", "0.001", "--aligner_lr", "0.001", "--context_weight", "0.2", "--random_seed", os.environ["LB_RESTART_SEED"]]
     initiate(reg, logger=True, log_dir=True, log_level=True, gpus=True, random_seed=True, commit_id=True)
@@ -115,6 +120,8 @@ def initialize(args):
                 "excluded_reference_forms": sorted(y for p in groups if p not in actual_vocab for y in groups[p]),
                 "source_min_length": g.min_word_length,
                 "source_placeholder": "constant a; native text mode"}
+    if native_seed is not None:
+        identity["native_seed"] = g.random_seed
     if os.environ.get("LB_V2") == "1":
         identity["v2"] = dict(band=g.alignment_band, features=g.feat_groups, bij=g.bij_reg_hyper)
         assert 0 <= g.alignment_band <= 20

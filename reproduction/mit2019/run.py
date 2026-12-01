@@ -96,6 +96,26 @@ def build_model(args, sources, candidates):
     return model, glyph_ids, lengths, vocab_identity, list(map(str, charset))
 
 
+def prepare_model(args):
+    sources, candidates, fingerprints = blind_inputs(args.blind)
+    model, glyph_ids, lengths, vocabulary, charset = build_model(args, sources, candidates)
+    root = Path(__file__).resolve().parents[1]
+    code = [root / "linear_b_adapter.py", root / "syllabic_alignment.py", *sorted(
+        path for path in (root / "mit2019").glob("*.py") if not path.name.startswith("test_"))]
+    native_sources = [Path(sys.modules[name].__file__) for name in (
+        "xib.model.extract_model", "xib.model.modules", "xib.cfg",
+        "xib.aligned_corpus.vocabulary", "xib.aligned_corpus.ipa_sequence",
+        "dev_misc.devlib.named_tensor",
+    )]
+    identity = dict(fingerprints, **vocabulary, source_charset=charset, source_words=sources,
+                    seed=args.seed, band=args.band, threads=args.threads, norm_ratio=args.norm_ratio,
+                    edit_penalty=args.edit_penalty, python=list(sys.version_info[:3]),
+                    versions={name: version(name) for name in ("torch", "numpy", "ortools", "rapidfuzz")},
+                    code_sha256={str(path.relative_to(root)): sha(path) for path in code},
+                    native_sha256={path.name: sha(path) for path in native_sources})
+    return model, glyph_ids, lengths, identity
+
+
 def run(args):
     schedule = Schedule(args.rounds, args.epochs_per_round, args.final_demand, args.increment,
                         args.warmup_rounds, args.known_batch_size, args.source_chunk_size,
@@ -106,24 +126,9 @@ def run(args):
         checkpoint_path = args.out / "checkpoint.pt"
         if checkpoint_path.exists() != args.resume:
             raise ValueError("Use --resume with an existing checkpoint or choose a new output directory")
-        sources, candidates, fingerprints = blind_inputs(args.blind)
-        model, glyph_ids, lengths, vocabulary, charset = build_model(args, sources, candidates)
-        root = Path(__file__).resolve().parents[1]
-        code = [root / "linear_b_adapter.py", root / "syllabic_alignment.py", *sorted(
-            path for path in (root / "mit2019").glob("*.py") if not path.name.startswith("test_"))]
-        native_sources = [Path(sys.modules[name].__file__) for name in (
-            "xib.model.extract_model", "xib.model.modules", "xib.cfg",
-            "xib.aligned_corpus.vocabulary", "xib.aligned_corpus.ipa_sequence",
-            "dev_misc.devlib.named_tensor",
-        )]
-        identity = dict(fingerprints, **vocabulary, source_charset=charset, source_words=sources,
-                        seed=args.seed, band=args.band, threads=args.threads, norm_ratio=args.norm_ratio,
-                        edit_penalty=args.edit_penalty, python=list(sys.version_info[:3]),
-                        versions={name: version(name) for name in ("torch", "numpy", "ortools", "rapidfuzz")},
-                        code_sha256={str(path.relative_to(root)): sha(path) for path in code},
-                        native_sha256={path.name: sha(path) for path in native_sources})
+        model, glyph_ids, lengths, identity = prepare_model(args)
 
-        trainer = FlowTraining(model, glyph_ids, lengths, vocabulary["ipa_forms"], schedule, args.seed)
+        trainer = FlowTraining(model, glyph_ids, lengths, identity["ipa_forms"], schedule, args.seed)
         if args.resume:
             saved = torch.load(checkpoint_path, map_location="cpu")
             if saved["version"] != 1 or saved["identity"] != identity:

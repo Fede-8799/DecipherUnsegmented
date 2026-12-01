@@ -103,7 +103,7 @@ PYTHONDONTWRITEBYTECODE=1 python -m pytest -q reproduction/mit2019
 4. Eseguire per gli stessi semi almeno due controlli: Lag1 con il medesimo modello e loss, e obiettivo nativo TACL con il protocollo preesistente. Misurare massa del flusso, copertura e rango a parola intera. Conservare gli output grezzi e gli alias prima di aprire le etichette. Se serve un singolo restart per variante, congelarlo mediante lo stesso obiettivo non supervisionato sul lessico di training con dropout disattivato, a parità di domanda e protocollo. Conservare comunque tutti i risultati per stimare la dispersione.
 5. Solo dopo il congelamento confrontare A@1, A@5, A@10, MRR@10 e copertura nel dev; il test finale resta sigillato fino al confronto prestabilito. Se si desidera una stima di accuratezza per `names`, congelarne prima vocabolario, unità di valutazione e protocollo. Qualunque estensione a 3.000 update richiede in anticipo un budget e una scelta di epoche, round e domanda.
 
-Il comando seguente documenta la configurazione proposta e rimane da avviare. `--until-update N` consente una pausa riproducibile e `--resume` riprende con argomenti identici e la stessa directory di output.
+Il comando seguente documenta la configurazione di addestramento. `--until-update N` consente una pausa riproducibile e `--resume` riprende con argomenti identici e la stessa directory di output.
 
 ```bash
 PYTHONHASHSEED=0 python -m mit2019.run \
@@ -112,3 +112,9 @@ PYTHONHASHSEED=0 python -m mit2019.run \
   --final-demand 368 --increment 74 --warmup-rounds 2 \
   --learning-rate 0.005 --lag lag2 --source-chunk-size 8
 ```
+
+### Esecuzione su GitHub Actions
+
+Il workflow `linear-b-mit2019-campaign.yml` verifica i test sintetici e profila un update completo e un E-step lessicale a due e quattro thread. Usa il valore più rapido fra le configurazioni che rientrano nel budget di memoria. Conserva anche la differenza massima assoluta dei pesi fra le due configurazioni. I modelli di campagna iniziano da zero.
+
+Il workflow esegue Lag2, Lag1 e il controllo TACL per ciascuno dei quattro semi. Il controllo TACL conserva il training nativo, i limiti di lunghezza del suo adapter, il raggruppamento dei microbatch a ogni update e i parametri di annealing predisposti per 3.000 update. Usa 50 update e quattro thread. Uguagliare il numero di update non uguaglia il campionamento, il numero di parole viste o il calcolo fra i due obiettivi. Gli artefatti di ripresa sono salvati a 10 e 30 update, seguiti dal checkpoint finale e dai ranghi ciechi. Il job di scoring si avvia dopo il congelamento di tutti i ranghi, valuta solo il dev e riporta tutti i semi senza sceglierne uno a posteriori.

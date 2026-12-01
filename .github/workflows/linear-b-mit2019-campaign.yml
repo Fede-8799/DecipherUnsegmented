@@ -1,0 +1,173 @@
+name: Linear B MIT 2019 campaign
+on:
+  push:
+    branches: [reproduction/linear-b-mit2019-complete]
+    paths: [".github/workflows/linear-b-mit2019-campaign.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linear-b-mit2019-campaign
+  cancel-in-progress: false
+
+env:
+  PYTHONHASHSEED: "0"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  profile:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 50
+    outputs:
+      threads: ${{ steps.select.outputs.threads }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up pinned runtime and blind inputs
+        run: |
+          bash reproduction/v2/setup.sh
+          "$RUNNER_TEMP/tacl/venv/bin/python" -m pip install --no-deps ortools==9.10.4067 rapidfuzz==3.9.7
+          rm "$RUNNER_TEMP/data/dev-labels.json"
+      - name: Verify synthetic oracle tests and profile one full update and one lexical E-step
+        run: |
+          source reproduction/v2/env.sh
+          python -m pytest -q reproduction/mit2019
+          for t in 2 4; do
+            out="profile/threads-$t"
+            mkdir -p "$out"
+            OMP_NUM_THREADS="$t" MKL_NUM_THREADS="$t" OPENBLAS_NUM_THREADS="$t" \
+              /usr/bin/time -f '%e %M' -o "$out/time.txt" python -m mit2019.run \
+              --blind "$DATA/blind" --out "$out" --threads "$t" --seed 74823 \
+              --rounds 1 --epochs-per-round 1 --final-demand 368 --increment 74 --warmup-rounds 2 \
+              2>&1 | tee "$out/run.log"
+          done
+      - name: Select the faster validated thread count
+        id: select
+        run: |
+          source reproduction/v2/env.sh
+          python reproduction/mit2019_campaign.py profile profile
+          python -c 'import json; print("threads="+str(json.load(open("profile/selection.json"))["selected_threads"]))' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mit2019-profile
+          path: |
+            profile/selection.json
+            profile/threads-*/status.json
+            profile/threads-*/time.txt
+            profile/threads-*/run.log
+          retention-days: 30
+
+  train:
+    name: ${{ matrix.variant }} seed ${{ matrix.seed }}
+    needs: profile
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        seed: [74823, 74824, 74825, 74826]
+        variant: [lag2, lag1, tacl]
+    env:
+      THREADS: ${{ needs.profile.outputs.threads }}
+      VARIANT: ${{ matrix.variant }}
+      SEED: ${{ matrix.seed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up pinned runtime and blind inputs
+        run: |
+          bash reproduction/v2/setup.sh
+          if [[ "$VARIANT" != tacl ]]; then
+            "$RUNNER_TEMP/tacl/venv/bin/python" -m pip install --no-deps ortools==9.10.4067 rapidfuzz==3.9.7
+          fi
+          rm "$RUNNER_TEMP/data/dev-labels.json"
+      - name: Train first ten updates
+        run: bash reproduction/mit2019_campaign_train.sh 10
+      - name: Save recovery checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-${{ matrix.variant }}-${{ matrix.seed }}-10
+          path: |
+            evidence/checkpoint.pt
+            evidence/*status.json
+            evidence/updates-10.log
+          if-no-files-found: error
+          retention-days: 30
+      - name: Train through thirty updates
+        run: bash reproduction/mit2019_campaign_train.sh 30
+      - name: Save recovery checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-${{ matrix.variant }}-${{ matrix.seed }}-30
+          path: |
+            evidence/checkpoint.pt
+            evidence/*status.json
+            evidence/updates-30.log
+          if-no-files-found: error
+          retention-days: 30
+      - name: Complete fifty updates and freeze blind dev ranks
+        run: bash reproduction/mit2019_campaign_train.sh 50
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ matrix.variant }}-${{ matrix.seed }}
+          path: |
+            evidence/checkpoint.pt
+            evidence/*status.json
+            evidence/ranks.json
+            evidence/*.log
+          retention-days: 30
+
+  score:
+    name: Compare all frozen seeds on dev
+    needs: train
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          path: frozen
+          pattern: evidence-*
+      - name: Score only after the twelve independent rankings have been frozen
+        run: |
+          set -euo pipefail
+          export PYTHONPATH=reproduction:reproduction/diagnostics
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o "$RUNNER_TEMP/source.cog"
+          python reproduction/v2/prepare.py "$RUNNER_TEMP/source.cog" "$RUNNER_TEMP/data"
+          mkdir scores
+          for variant in lag2 lag1 tacl; do
+            for seed in 74823 74824 74825 74826; do
+              python reproduction/v2/score.py "frozen/evidence-$variant-$seed/ranks.json" \
+                "$RUNNER_TEMP/data/dev-labels.json" "scores/$variant-$seed.json"
+            done
+          done
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          print("| Variante | Seme | A@1 | A@5 | A@10 | MRR@10 | Copertura |")
+          print("|---|---:|---:|---:|---:|---:|---:|")
+          for path in sorted(Path("scores").glob("*.json")):
+              variant, seed = path.stem.split("-")
+              row = json.loads(path.read_text())["full"]
+              a = row["accuracy"]
+              print(f"| {variant} | {seed} | {a['1']:.2%} | {a['5']:.2%} | {a['10']:.2%} | {row['mrr_at_10']:.3f} | {row['covered']}/{row['n']} |")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mit2019-dev-comparison
+          path: scores
+          if-no-files-found: error
+          retention-days: 30
