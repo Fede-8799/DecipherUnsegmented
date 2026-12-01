@@ -13,7 +13,7 @@
     "scope": "same_10pct_transductive",
     "source_step": 2000
   },
-  "completed_steps": 2400,
+  "completed_steps": 2425,
   "configuration": {
     "accum_gradients": 4,
     "adapt_softmax": true,
@@ -817,11 +817,11 @@
   "note": "Nonlinear per-batch reductions and sampling can change gradients relative to 400x1.",
   "reference_vocab_size": 633,
   "training": {
-    "avg_log_probs": 0.2783840298652649,
-    "bij_reg": 0.017231307923793793,
-    "grad_norm": 1.6445612907409668,
-    "posterior_spans": 0.7625971436500549,
-    "total_loss": -2.61152720451355
+    "avg_log_probs": 0.3151375353336334,
+    "bij_reg": 0.013535910286009312,
+    "grad_norm": 1.6785024404525757,
+    "posterior_spans": 0.7867570519447327,
+    "total_loss": -3.0160160064697266
   },
   "variant": "resumable_low_memory_100x4_v1"
 }
