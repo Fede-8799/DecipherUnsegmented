@@ -1,0 +1,55 @@
+{
+  "checkpoint": "f513f93f1d83e7f9d8e72fe2e898c07223af27e4d27bcd32ebcfff0c625d38a3",
+  "full": {
+    "accuracy": {
+      "1": 0.0,
+      "5": 0.021739130434782608,
+      "10": 0.021739130434782608
+    },
+    "conditional_random": {
+      "1": 0.0010438616948778253,
+      "5": 0.005213487955886398,
+      "10": 0.010412446200176591
+    },
+    "conditional_random_mrr": 0.0074655861791909205,
+    "covered": 91,
+    "hits": {
+      "1": 0,
+      "5": 2,
+      "10": 2
+    },
+    "mrr": 0.010405546881216601,
+    "mrr_at_10": 0.0076086956521739125,
+    "n": 92,
+    "reachable": 91,
+    "reachable_pairs": 131
+  },
+  "native": {
+    "accuracy": {
+      "1": 0.0,
+      "5": 0.0,
+      "10": 0.0
+    },
+    "conditional_random": {
+      "1": 0.0,
+      "5": 0.0,
+      "10": 0.0
+    },
+    "conditional_random_mrr": 0.0,
+    "covered": 0,
+    "hits": {
+      "1": 0,
+      "5": 0,
+      "10": 0
+    },
+    "mrr": 0.0,
+    "mrr_at_10": 0.0,
+    "n": 92,
+    "reachable": 0,
+    "reachable_pairs": 0
+  },
+  "peak_rss_mib": 901.55859375,
+  "seconds": 142.09517220199996,
+  "step": 25,
+  "words_per_second": 0.647453383350804
+}
