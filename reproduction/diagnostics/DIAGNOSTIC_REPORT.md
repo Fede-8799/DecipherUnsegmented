@@ -59,3 +59,42 @@ Riproduzione da root con l'ambiente generato da
 python reproduction/diagnostics/benchmark_inputs.py corpus.cog /tmp/lb-train-dev.json
 python reproduction/diagnostics/test01_alignment_limits.py /tmp/lb-train-dev.json /tmp/lb-test01.json
 ```
+
+## Test 2 · Correttezza della DP nativa
+
+**Ipotesi.** La ricorrenza originale produce costi errati anche quando
+la transizione che dovrebbe spiegare la corrispondenza è consentita.
+
+**Metodo.** Esecuzione di `ExtractModelV2._get_matches` e `_update_fs`
+direttamente dal checkout upstream senza patch. Tredici casi fissano costi
+a mano per identità, sostituzione, inserimenti, cancellazioni, compressione
+sillabica ed espansione. Due oracoli indipendenti enumerano i cammini per
+il minimo duro e applicano la media locale pesata con `exp(−costo)` per
+la modalità softmin effettivamente attiva nel pilota.
+
+**Risultato.** 294 celle controllate, errore assoluto massimo sulle celle
+raggiungibili 0,000001405. Le celle senza stato restituiscono esattamente la
+sentinella 9999,9 rappresentabile in float32 (9999,900390625).
+Nel caso alfabetico inserimento e cancellazione costano 3 ciascuno.
+Due unità greche verso un segno costano 2,5 tramite sostituzione e
+cancellazione. Una unità greca verso due segni costa 1 tramite
+sostituzione seguita da inserimento. Invertire l'ordine favorevole nel
+caso sintetico porta il minimo a 24. Tre segni contro sei unità greche
+restituiscono la sentinella per la banda ±2.
+[JSON](test02_native_dp.json) e [log](test02_native_dp.log).
+
+**Esito.** Ipotesi falsificata per i casi controllati. La banda, l'ordine
+dell'inserimento combinato e l'assenza di una transizione che consumi due
+unità greche per un segno sono proprietà della ricorrenza. Il softmin
+nativo è una media locale di costi con pesi softmax sui loro opposti.
+
+**Limiti.** Costi forniti direttamente e fixture singole. Il confronto
+non verifica la stima dei costi neurali, il raggruppamento di input
+eterogenei in batch o la logica CTC del decoder.
+
+**Esperimento successivo.** Confrontare sul dev la selezione nativa e il
+ranking a parola intera del run GitHub Actions esistente.
+
+Con l'ambiente TACL attivo, anteporre la directory
+`upstream/xib` dell'installazione a `PYTHONPATH` ed eseguire
+`python reproduction/diagnostics/test02_native_dp.py /tmp/lb-test02.json`.
