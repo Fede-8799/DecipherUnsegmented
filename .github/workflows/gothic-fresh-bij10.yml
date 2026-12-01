@@ -1,0 +1,70 @@
+name: Gothic fresh bij10 replication (two seeds)
+on:
+  push:
+    branches: [reproduction/gothic-fresh-bij10]
+    paths:
+      - '.github/workflows/gothic-fresh-bij10.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fresh:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        seed: [74823, 74824]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    env:
+      SEED: ${{ matrix.seed }}
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and validate pinned environment
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/validation
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Verify same corpus and initialize empty checkpoint store
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic" 2>&1 | tee evidence/data.log
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          test "$(nproc)" -ge 4
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git worktree add --detach "$RUNNER_TEMP/fresh-store" HEAD
+          test ! -e "$RUNNER_TEMP/fresh-store/checkpoint.pt"
+          test ! -e "$RUNNER_TEMP/fresh-store/pilot-status.json"
+      - name: Train from zero with bij10
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          python -m py_compile "$base/reproduction/run_gothic_fresh.py"
+          python "$base/reproduction/run_gothic_fresh.py" --sample "$RUNNER_TEMP/gothic/sample" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" --out "$RUNNER_TEMP/fresh-out" --store "$RUNNER_TEMP/fresh-store" --threads 4 --chunk-steps 3000 --target-step 3000 --lr-scale 1.0 --bij-weight 10 --seed "$SEED" 2>&1 | tee "$base/evidence/train.log"
+          python -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["completed_steps"]==3000 and "0_3000" in p["evaluations"]; assert p["fresh_replication"]["seed"]==int(sys.argv[2]); print("FRESH_FINAL_RESULT",json.dumps(p["evaluations"]["0_3000"]))' "$RUNNER_TEMP/fresh-store/pilot-status.json" "$SEED"
+      - name: Collect final or partial status
+        if: always()
+        run: |
+          mkdir -p evidence
+          if [ -f "$RUNNER_TEMP/fresh-store/pilot-status.json" ]; then cp "$RUNNER_TEMP/fresh-store/pilot-status.json" evidence/; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-fresh-${{ matrix.seed }}-${{ github.run_id }}
+          path: evidence/
+          retention-days: 30
