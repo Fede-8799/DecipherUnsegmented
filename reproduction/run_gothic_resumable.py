@@ -283,6 +283,9 @@ def main(args):
         # The native first DataLoader iterator consumes a torch RNG seed.
         if start == 0:
             torch.empty((), dtype=torch.int64).random_()
+        # Reporting only: local wall clock; never included in checkpoint state.
+        progress_started = time.monotonic()
+        print(f"RUN_START phase={args.out.name} threads={args.threads} from={start} to={target} model_goal={g.num_steps}", flush=True)
         while trainer.global_step < target:
             task = trainer.tracker.draw_task()
             assert dl_reg[task] is loader
@@ -298,6 +301,17 @@ def main(args):
             trainer.try_save(ev)
             if step % 25 == 0 or step == target:
                 persist(accum, "post_step")
+            elapsed_progress = time.monotonic() - progress_started
+            finished_progress = step - start
+            seconds_per_step = elapsed_progress / finished_progress
+            eta_seconds = max(0, target - step) * seconds_per_step
+            percent = 100.0 * finished_progress / (target - start)
+            model_percent = 100.0 * step / g.num_steps
+            print(f"RUN_PROGRESS phase={args.out.name} threads={args.threads} step={step}/{target} "
+                  f"phase_progress={percent:.1f}% model_step={step}/{g.num_steps} model_progress={model_percent:.1f}% "
+                  f"elapsed={elapsed_progress:.1f}s avg={seconds_per_step:.2f}s/step eta_phase={eta_seconds:.0f}s "
+                  f"peak_rss_mib={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024:.1f}", flush=True)
+        print(f"RUN_COMPLETE phase={args.out.name} threads={args.threads} step={target}/{target} phase_progress=100%", flush=True)
 
     with patch.object(trainer, "train", resumable_train), \
          patch.object(loader, "get_next_batch", sampler.next_batch), \
