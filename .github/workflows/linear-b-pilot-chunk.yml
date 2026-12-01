@@ -1,0 +1,97 @@
+name: Linear B pilot checkpoint chunk
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: number
+permissions:
+  contents: write
+jobs:
+  train:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned blind inputs
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o corpus.cog
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out split
+          cp split/manifest.json evidence/
+          mv split/blind "$RUNNER_TEMP/blind"
+          rm -rf split corpus.cog
+          rm "$RUNNER_TEMP/blind/test.json"
+      - name: Install pinned environment
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+      - name: Prepare isolated checkpoint store
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ref="refs/heads/reproduction/linear-b-checkpoints-$GITHUB_RUN_ID"
+          store="$RUNNER_TEMP/linear-b-store"
+          if git ls-remote --exit-code origin "$ref"; then
+            git fetch --depth 1 origin "$ref"
+            git worktree add --detach "$store" FETCH_HEAD
+            test -s "$store/checkpoint.pt"
+            test -s "$store/linear-b-status.json"
+          else
+            rc=$?
+            test "$rc" = 2
+            test "$TARGET" = 100
+            git worktree add --detach "$store" HEAD
+          fi
+          test "$(nproc)" -ge 4
+      - name: Train and persist every 25 steps
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base=$PWD
+          store="$RUNNER_TEMP/linear-b-store"
+          args=()
+          if test -s "$store/checkpoint.pt"; then args+=(--resume "$store/checkpoint.pt"); fi
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_linear_b_pilot.py" --blind "$RUNNER_TEMP/blind" --out "$RUNNER_TEMP/pilot" --store "$store" --target "$TARGET" --publish "${args[@]}" 2>&1 | tee "$base/evidence/pilot.log"
+          python -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["completed_steps"]==int(sys.argv[2]) and p["run_id"]==sys.argv[3]; print("TARGET_VERIFIED",p)' "$store/linear-b-status.json" "$TARGET" "$GITHUB_RUN_ID"
+      - name: Frozen blind development predictions
+        if: inputs.target == 1000 || inputs.target == 2000 || inputs.target == 3000
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/linear_b_adapter.py" --blind "$RUNNER_TEMP/blind" --out "$RUNNER_TEMP/prediction" --checkpoint "$RUNNER_TEMP/linear-b-store/checkpoint.pt" --expected-identity "$RUNNER_TEMP/pilot/adapter_identity.json" --split dev 2>&1 | tee "$base/evidence/inference.log"
+          cp "$RUNNER_TEMP/prediction/predictions.json" "$base/evidence/dev-predictions.json"
+          sha256sum "$RUNNER_TEMP/linear-b-store/checkpoint.pt" > "$base/evidence/checkpoint.sha256"
+      - name: Score dev predictions after inference
+        if: inputs.target == 1000 || inputs.target == 2000 || inputs.target == 3000
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o corpus.cog
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out score-data
+          python reproduction/linear_b_benchmark.py score --out score-data --split dev --predictions evidence/dev-predictions.json | tee evidence/dev-score.json
+          rm -rf corpus.cog score-data
+      - name: Collect latest status
+        if: always()
+        run: |
+          mkdir -p evidence
+          if test -f "$RUNNER_TEMP/linear-b-store/linear-b-status.json"; then cp "$RUNNER_TEMP/linear-b-store/linear-b-status.json" evidence/; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linear-b-pilot-${{ github.run_id }}-${{ inputs.target }}-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 30
