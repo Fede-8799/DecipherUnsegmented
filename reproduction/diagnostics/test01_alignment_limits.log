@@ -1,0 +1,35 @@
+train: 735 words, paired label SHA256 0c759dafe41230d94a17374266dc45780a0726fb1671b37b6ac77800e8c0b2a4
+dev: 92 words, paired label SHA256 23dd896a0f5ecd7d078caeb2a06dbec238e06ede23b764de7cf26ce0a93047a4
+Unpaired vocabulary: 1418 forms, SHA256 a0563114a217bb06480697d2d62777b0c397a48ec2a6a25e74fc50a42585603b
+/workspace/scratch/4f63af26fb45/tacl-runtime/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function Trainer deprecated.
+  warnings.warn(message, warning_cls)
+/workspace/scratch/4f63af26fb45/tacl-runtime/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataset deprecated.
+  warnings.warn(message, warning_cls)
+/workspace/scratch/4f63af26fb45/tacl-runtime/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataLoader deprecated.
+  warnings.warn(message, warning_cls)
+/workspace/scratch/4f63af26fb45/tacl-runtime/xib/xib/aligned_corpus/ipa_sequence.py:214: SyntaxWarning: "is not" with a literal. Did you mean "!="?
+  if v is not 'NONE' and ret[k] == 'NONE':
+/workspace/scratch/4f63af26fb45/tacl-runtime/venv/lib/python3.8/site-packages/ipapy/ipastring.py:10: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+  from collections import MutableSequence
+train: 735 source words, 1150 labeled pairs
+  Distribution, known minus lost: {-2: 1, -1: 6, 0: 10, 1: 49, 2: 151, 3: 300, 4: 317, 5: 209, 6: 81, 7: 14, 8: 10, 9: 2}
+  Band 2: {'band_only_pairs': 217, 'band_only_words': 155, 'structurally_reachable_pairs': 215, 'structurally_reachable_words': 154}
+  Band 3: {'band_only_pairs': 517, 'band_only_words': 358, 'structurally_reachable_pairs': 514, 'structurally_reachable_words': 357}
+  Band 4: {'band_only_pairs': 834, 'band_only_words': 564, 'structurally_reachable_pairs': 831, 'structurally_reachable_words': 563}
+  Band 5: {'band_only_pairs': 1043, 'band_only_words': 686, 'structurally_reachable_pairs': 1040, 'structurally_reachable_words': 685}
+  Band unbounded: {'band_only_pairs': 1150, 'band_only_words': 735, 'structurally_reachable_pairs': 1147, 'structurally_reachable_words': 734}
+dev: 92 source words, 132 labeled pairs
+  Distribution, known minus lost: {0: 1, 1: 4, 2: 10, 3: 35, 4: 47, 5: 28, 6: 4, 7: 2, 8: 1}
+  Band 2: {'band_only_pairs': 15, 'band_only_words': 12, 'structurally_reachable_pairs': 15, 'structurally_reachable_words': 12}
+  Band 3: {'band_only_pairs': 50, 'band_only_words': 38, 'structurally_reachable_pairs': 50, 'structurally_reachable_words': 38}
+  Band 4: {'band_only_pairs': 97, 'band_only_words': 73, 'structurally_reachable_pairs': 96, 'structurally_reachable_words': 72}
+  Band 5: {'band_only_pairs': 125, 'band_only_words': 89, 'structurally_reachable_pairs': 124, 'structurally_reachable_words': 88}
+  Band unbounded: {'band_only_pairs': 132, 'band_only_words': 92, 'structurally_reachable_pairs': 131, 'structurally_reachable_words': 91}
+train_dev: 827 source words, 1282 labeled pairs
+  Distribution, known minus lost: {-2: 1, -1: 6, 0: 11, 1: 53, 2: 161, 3: 335, 4: 364, 5: 237, 6: 85, 7: 16, 8: 11, 9: 2}
+  Band 2: {'band_only_pairs': 232, 'band_only_words': 167, 'structurally_reachable_pairs': 230, 'structurally_reachable_words': 166}
+  Band 3: {'band_only_pairs': 567, 'band_only_words': 396, 'structurally_reachable_pairs': 564, 'structurally_reachable_words': 395}
+  Band 4: {'band_only_pairs': 931, 'band_only_words': 637, 'structurally_reachable_pairs': 927, 'structurally_reachable_words': 635}
+  Band 5: {'band_only_pairs': 1168, 'band_only_words': 775, 'structurally_reachable_pairs': 1164, 'structurally_reachable_words': 773}
+  Band unbounded: {'band_only_pairs': 1282, 'band_only_words': 827, 'structurally_reachable_pairs': 1278, 'structurally_reachable_words': 825}
+Native IPA length differs from Greek codepoint length on 95/1418 forms
