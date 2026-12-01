@@ -1,0 +1,742 @@
+{
+  "accuracy_campaign": {
+    "bij_weight": 100.0,
+    "effective_lrs": [
+      0.2,
+      0.2
+    ],
+    "lr_scale": 1.0,
+    "original_lrs": [
+      0.2,
+      0.2
+    ],
+    "scope": "same_10pct_transductive",
+    "source_step": 2000
+  },
+  "completed_steps": 2100,
+  "configuration": {
+    "accum_gradients": 4,
+    "adapt_softmax": true,
+    "add_infinitive": false,
+    "align_mode": "reg",
+    "aligner_lr": 0.2,
+    "anneal_baseline": true,
+    "anneal_context_weight": false,
+    "anneal_er": true,
+    "anneal_factor": 0.8,
+    "anneal_pr_hyper": false,
+    "anneal_temperature": true,
+    "base_embedding_dim": 250,
+    "baseline": 0.0,
+    "bias_mode": "fixed",
+    "bij_mode": "square",
+    "bij_reg_hyper": 100.0,
+    "cfg": "FinalPgm",
+    "char_per_batch": 100,
+    "check_interval": 100,
+    "commit_id": "50dd1d4",
+    "context_agg_mode": "log_interpolation",
+    "context_weight": 0.0,
+    "conv_only": false,
+    "coverage_hyper": 1.0,
+    "cut_off": null,
+    "data_path": "/home/runner/work/_temp/gothic/sample/train_10pct.tsv",
+    "debug": false,
+    "dense_embedding": true,
+    "dense_input": true,
+    "dilute_hyper": 0.5,
+    "dim": 100,
+    "downsample": true,
+    "dropout": 0.5,
+    "emb_norm": 1.0,
+    "embedding_only": false,
+    "end_context_weight": 0.0,
+    "end_pr_hyper": 0.0,
+    "end_temperature": 0.2,
+    "ent_reg_hyper": 0.1,
+    "eval_interval": 100,
+    "evaluate_baselines": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3
+    ],
+    "evaluate_only": false,
+    "expected_ratio": 0.5,
+    "feat_aligner_init_mode": "zero",
+    "feat_groups": "pcv",
+    "freq_hack": false,
+    "g2p_window_size": 3,
+    "gpus": null,
+    "hidden_size": 100,
+    "inference_mode": "old",
+    "init_baseline": 0.0,
+    "init_expected_ratio": 1.0,
+    "init_ins_del_cost": 0.0,
+    "init_interval": 0.05,
+    "init_pr_hyper": 10.0,
+    "init_temperature": 0.2,
+    "input_format": "text",
+    "known_lang": "pgm",
+    "l_pr_hyper": 10.0,
+    "learning_rate": 0.2,
+    "log_dir": "/home/runner/work/_temp/out-control",
+    "log_level": "INFO",
+    "lost_lang": "got",
+    "main_loss_hyper": 0.0,
+    "max_baseline": 0.0,
+    "max_grad_norm": 1.0,
+    "max_segment_length": 100,
+    "max_word_length": 10,
+    "mean_mode": "char",
+    "message": "ml40",
+    "min_ins_del_cost": 3.5,
+    "min_segment_length": 4,
+    "min_word_length": 4,
+    "momentum": 0.5,
+    "noiseless": false,
+    "non_span_bias": 0.5,
+    "normalize": 0.0,
+    "num_anneal_steps": 2000,
+    "num_feature_groups": 14,
+    "num_features": 10,
+    "num_rounds": 1,
+    "num_steps": 3000,
+    "one2two": true,
+    "optim_cls": "sgd",
+    "pr_hyper": 10.0,
+    "pr_mode": "barrier",
+    "random_seed": 74823,
+    "reg_hyper": 0.1,
+    "reward_mode": "thresh",
+    "save_alignment": false,
+    "save_interval": 0,
+    "save_model_ret": false,
+    "saved_model_path": null,
+    "segmented": false,
+    "sort_by_length": false,
+    "span_candidates": "all",
+    "start_context_weight": 0.0,
+    "temperature": 0.2,
+    "top_k_predictions": 10,
+    "top_only": false,
+    "unit_aligner_init_mode": "uniform",
+    "use_atomic_ipa": false,
+    "use_base_embedding": true,
+    "use_entropy_reg": false,
+    "use_evaluate_baselines": false,
+    "use_feature_aligner": false,
+    "use_full_oracle": false,
+    "use_new_model": true,
+    "use_oracle": false,
+    "use_softmax": false,
+    "use_softmin": true,
+    "use_stem": true,
+    "use_tanh": false,
+    "use_vc_oracle": false,
+    "variance_hyper": 1.0,
+    "vocab_path": "/home/runner/work/_temp/gothic/independent/pgm.stems",
+    "vowel_bias": 1.0,
+    "vowel_weight": 1.0,
+    "wc_hyper": 0.0,
+    "weight_hyper": 0.0,
+    "window_size": 3
+  },
+  "data": {
+    "corpus_sha256": "8d24bc4e1c94eef2d94f49fa1b75937ca65477a4ac13b33edbfbc198cea45298",
+    "heldout_sha256": "1250d2537a9a8c174d66e9f1f86783e178c70fc2a20cefda0a7af042921e7b4a",
+    "note": "Sampling by sentence, not token; heldout evaluation requires separate audited adapter.",
+    "provenance": "independent_replication",
+    "seed": 20261130,
+    "total_rows": 47729,
+    "total_sentences": 3879,
+    "train_fraction": 0.10002577984016499,
+    "train_rows": 4699,
+    "train_sentences": 388,
+    "train_sha256": "e538694854573d7b2e28c71042a707cad096cf53e1a933502c372dbbd28b3843",
+    "vocabulary_sha256": "cd4c004c6e48086d5696a52f4ddc68d47502978d8d023ff2408c689a6e83fc4d"
+  },
+  "evaluation_scope": "same_10pct_transductive",
+  "evaluations": {
+    "0_100": {
+      "original_evaluator": {
+        "f1": 0.004777542425913469,
+        "matches": 8.0,
+        "precision": 0.0029585798816458633,
+        "recall": 0.012403100775001502,
+        "total_correct": 645.0,
+        "total_pred": 2704.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.004651162790697674,
+          "eligible_gold": 645,
+          "matches": 3
+        },
+        "A@10": {
+          "accuracy": 0.004651162790697674,
+          "eligible_gold": 645,
+          "matches": 3
+        },
+        "A@5": {
+          "accuracy": 0.004651162790697674,
+          "eligible_gold": 645,
+          "matches": 3
+        }
+      }
+    },
+    "0_1000": {
+      "original_evaluator": {
+        "f1": 0.06113116464532008,
+        "matches": 127.0,
+        "precision": 0.0361823361822331,
+        "recall": 0.19689922480314884,
+        "total_correct": 645.0,
+        "total_pred": 3510.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.18449612403100776,
+          "eligible_gold": 645,
+          "matches": 119
+        },
+        "A@10": {
+          "accuracy": 0.27596899224806204,
+          "eligible_gold": 645,
+          "matches": 178
+        },
+        "A@5": {
+          "accuracy": 0.20775193798449612,
+          "eligible_gold": 645,
+          "matches": 134
+        }
+      }
+    },
+    "0_1100": {
+      "original_evaluator": {
+        "f1": 0.06481257294097147,
+        "matches": 134.0,
+        "precision": 0.03839541547266936,
+        "recall": 0.20775193798127517,
+        "total_correct": 645.0,
+        "total_pred": 3490.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.19534883720930232,
+          "eligible_gold": 645,
+          "matches": 126
+        },
+        "A@10": {
+          "accuracy": 0.29147286821705426,
+          "eligible_gold": 645,
+          "matches": 188
+        },
+        "A@5": {
+          "accuracy": 0.26976744186046514,
+          "eligible_gold": 645,
+          "matches": 174
+        }
+      }
+    },
+    "0_1200": {
+      "original_evaluator": {
+        "f1": 0.06741027864118145,
+        "matches": 139.0,
+        "precision": 0.03995400977280841,
+        "recall": 0.2155038759656511,
+        "total_correct": 645.0,
+        "total_pred": 3479.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.20155038759689922,
+          "eligible_gold": 645,
+          "matches": 130
+        },
+        "A@10": {
+          "accuracy": 0.29457364341085274,
+          "eligible_gold": 645,
+          "matches": 190
+        },
+        "A@5": {
+          "accuracy": 0.23255813953488372,
+          "eligible_gold": 645,
+          "matches": 150
+        }
+      }
+    },
+    "0_1300": {
+      "original_evaluator": {
+        "f1": 0.06456346029189503,
+        "matches": 132.0,
+        "precision": 0.03832752613229289,
+        "recall": 0.2046511627875248,
+        "total_correct": 645.0,
+        "total_pred": 3444.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.19689922480620156,
+          "eligible_gold": 645,
+          "matches": 127
+        },
+        "A@10": {
+          "accuracy": 0.2992248062015504,
+          "eligible_gold": 645,
+          "matches": 193
+        },
+        "A@5": {
+          "accuracy": 0.22945736434108527,
+          "eligible_gold": 645,
+          "matches": 148
+        }
+      }
+    },
+    "0_1400": {
+      "original_evaluator": {
+        "f1": 0.0733944927830383,
+        "matches": 152.0,
+        "precision": 0.04346582785232066,
+        "recall": 0.23565891472502853,
+        "total_correct": 645.0,
+        "total_pred": 3497.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.22635658914728682,
+          "eligible_gold": 645,
+          "matches": 146
+        },
+        "A@10": {
+          "accuracy": 0.3426356589147287,
+          "eligible_gold": 645,
+          "matches": 221
+        },
+        "A@5": {
+          "accuracy": 0.26356589147286824,
+          "eligible_gold": 645,
+          "matches": 170
+        }
+      }
+    },
+    "0_1500": {
+      "original_evaluator": {
+        "f1": 0.06979542457307619,
+        "matches": 145.0,
+        "precision": 0.04131054131042362,
+        "recall": 0.22480620154690223,
+        "total_correct": 645.0,
+        "total_pred": 3510.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.21550387596899226,
+          "eligible_gold": 645,
+          "matches": 139
+        },
+        "A@10": {
+          "accuracy": 0.3271317829457364,
+          "eligible_gold": 645,
+          "matches": 211
+        },
+        "A@5": {
+          "accuracy": 0.2589147286821705,
+          "eligible_gold": 645,
+          "matches": 167
+        }
+      }
+    },
+    "0_1600": {
+      "original_evaluator": {
+        "f1": 0.07096306760968102,
+        "matches": 147.0,
+        "precision": 0.042024013722006794,
+        "recall": 0.2279069767406526,
+        "total_correct": 645.0,
+        "total_pred": 3498.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.2186046511627907,
+          "eligible_gold": 645,
+          "matches": 141
+        },
+        "A@10": {
+          "accuracy": 0.324031007751938,
+          "eligible_gold": 645,
+          "matches": 209
+        },
+        "A@5": {
+          "accuracy": 0.2589147286821705,
+          "eligible_gold": 645,
+          "matches": 167
+        }
+      }
+    },
+    "0_1700": {
+      "original_evaluator": {
+        "f1": 0.06889811608391974,
+        "matches": 141.0,
+        "precision": 0.04089327146159834,
+        "recall": 0.21860465115940148,
+        "total_correct": 645.0,
+        "total_pred": 3448.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.21085271317829457,
+          "eligible_gold": 645,
+          "matches": 136
+        },
+        "A@10": {
+          "accuracy": 0.3147286821705426,
+          "eligible_gold": 645,
+          "matches": 203
+        },
+        "A@5": {
+          "accuracy": 0.2558139534883721,
+          "eligible_gold": 645,
+          "matches": 165
+        }
+      }
+    },
+    "0_1800": {
+      "original_evaluator": {
+        "f1": 0.07009121197691748,
+        "matches": 146.0,
+        "precision": 0.041465492757621514,
+        "recall": 0.2263565891437774,
+        "total_correct": 645.0,
+        "total_pred": 3521.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.21705426356589147,
+          "eligible_gold": 645,
+          "matches": 140
+        },
+        "A@10": {
+          "accuracy": 0.31317829457364343,
+          "eligible_gold": 645,
+          "matches": 202
+        },
+        "A@5": {
+          "accuracy": 0.26046511627906976,
+          "eligible_gold": 645,
+          "matches": 168
+        }
+      }
+    },
+    "0_1900": {
+      "original_evaluator": {
+        "f1": 0.06908212297304382,
+        "matches": 143.0,
+        "precision": 0.04091559370517621,
+        "recall": 0.22170542635315185,
+        "total_correct": 645.0,
+        "total_pred": 3495.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.21085271317829457,
+          "eligible_gold": 645,
+          "matches": 136
+        },
+        "A@10": {
+          "accuracy": 0.30077519379844964,
+          "eligible_gold": 645,
+          "matches": 194
+        },
+        "A@5": {
+          "accuracy": 0.27596899224806204,
+          "eligible_gold": 645,
+          "matches": 178
+        }
+      }
+    },
+    "0_200": {
+      "original_evaluator": {
+        "f1": 0.005153160458618062,
+        "matches": 9.0,
+        "precision": 0.003160112359539466,
+        "recall": 0.01395348837187669,
+        "total_correct": 645.0,
+        "total_pred": 2848.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.007751937984496124,
+          "eligible_gold": 645,
+          "matches": 5
+        },
+        "A@10": {
+          "accuracy": 0.012403100775193798,
+          "eligible_gold": 645,
+          "matches": 8
+        },
+        "A@5": {
+          "accuracy": 0.010852713178294573,
+          "eligible_gold": 645,
+          "matches": 7
+        }
+      }
+    },
+    "0_2000": {
+      "original_evaluator": {
+        "f1": 0.07161867629125443,
+        "matches": 148.0,
+        "precision": 0.04243119266042881,
+        "recall": 0.22945736433752778,
+        "total_correct": 645.0,
+        "total_pred": 3488.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.2186046511627907,
+          "eligible_gold": 645,
+          "matches": 141
+        },
+        "A@10": {
+          "accuracy": 0.30387596899224806,
+          "eligible_gold": 645,
+          "matches": 196
+        },
+        "A@5": {
+          "accuracy": 0.2930232558139535,
+          "eligible_gold": 645,
+          "matches": 189
+        }
+      }
+    },
+    "0_2100": {
+      "original_evaluator": {
+        "f1": 0.0732298712696692,
+        "matches": 151.0,
+        "precision": 0.043403276803554464,
+        "recall": 0.23410852712815336,
+        "total_correct": 645.0,
+        "total_pred": 3479.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.22325581395348837,
+          "eligible_gold": 645,
+          "matches": 144
+        },
+        "A@10": {
+          "accuracy": 0.3054263565891473,
+          "eligible_gold": 645,
+          "matches": 197
+        },
+        "A@5": {
+          "accuracy": 0.29457364341085274,
+          "eligible_gold": 645,
+          "matches": 190
+        }
+      }
+    },
+    "0_300": {
+      "original_evaluator": {
+        "f1": 0.008398653255655949,
+        "matches": 15.0,
+        "precision": 0.005124701059087377,
+        "recall": 0.023255813953127816,
+        "total_correct": 645.0,
+        "total_pred": 2927.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.015503875968992248,
+          "eligible_gold": 645,
+          "matches": 10
+        },
+        "A@10": {
+          "accuracy": 0.018604651162790697,
+          "eligible_gold": 645,
+          "matches": 12
+        },
+        "A@5": {
+          "accuracy": 0.015503875968992248,
+          "eligible_gold": 645,
+          "matches": 10
+        }
+      }
+    },
+    "0_400": {
+      "original_evaluator": {
+        "f1": 0.014754095457122314,
+        "matches": 27.0,
+        "precision": 0.008955223880567314,
+        "recall": 0.04186046511563007,
+        "total_correct": 645.0,
+        "total_pred": 3015.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.02635658914728682,
+          "eligible_gold": 645,
+          "matches": 17
+        },
+        "A@10": {
+          "accuracy": 0.04496124031007752,
+          "eligible_gold": 645,
+          "matches": 29
+        },
+        "A@5": {
+          "accuracy": 0.031007751937984496,
+          "eligible_gold": 645,
+          "matches": 20
+        }
+      }
+    },
+    "0_500": {
+      "original_evaluator": {
+        "f1": 0.02315179933927058,
+        "matches": 44.0,
+        "precision": 0.013941698352300566,
+        "recall": 0.06821705426250826,
+        "total_correct": 645.0,
+        "total_pred": 3156.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.05271317829457364,
+          "eligible_gold": 645,
+          "matches": 34
+        },
+        "A@10": {
+          "accuracy": 0.06976744186046512,
+          "eligible_gold": 645,
+          "matches": 45
+        },
+        "A@5": {
+          "accuracy": 0.06666666666666667,
+          "eligible_gold": 645,
+          "matches": 43
+        }
+      }
+    },
+    "0_600": {
+      "original_evaluator": {
+        "f1": 0.0355510383982134,
+        "matches": 70.0,
+        "precision": 0.02125721226838367,
+        "recall": 0.10852713178126315,
+        "total_correct": 645.0,
+        "total_pred": 3293.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.08527131782945736,
+          "eligible_gold": 645,
+          "matches": 55
+        },
+        "A@10": {
+          "accuracy": 0.11937984496124031,
+          "eligible_gold": 645,
+          "matches": 77
+        },
+        "A@5": {
+          "accuracy": 0.10232558139534884,
+          "eligible_gold": 645,
+          "matches": 66
+        }
+      }
+    },
+    "0_700": {
+      "original_evaluator": {
+        "f1": 0.04424333564372669,
+        "matches": 88.0,
+        "precision": 0.02640264026394719,
+        "recall": 0.13643410852501653,
+        "total_correct": 645.0,
+        "total_pred": 3333.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.11627906976744186,
+          "eligible_gold": 645,
+          "matches": 75
+        },
+        "A@10": {
+          "accuracy": 0.15658914728682172,
+          "eligible_gold": 645,
+          "matches": 101
+        },
+        "A@5": {
+          "accuracy": 0.14418604651162792,
+          "eligible_gold": 645,
+          "matches": 93
+        }
+      }
+    },
+    "0_800": {
+      "original_evaluator": {
+        "f1": 0.058181815543255216,
+        "matches": 120.0,
+        "precision": 0.03448275862059057,
+        "recall": 0.18604651162502253,
+        "total_correct": 645.0,
+        "total_pred": 3480.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.16434108527131783,
+          "eligible_gold": 645,
+          "matches": 106
+        },
+        "A@10": {
+          "accuracy": 0.22015503875968992,
+          "eligible_gold": 645,
+          "matches": 142
+        },
+        "A@5": {
+          "accuracy": 0.17984496124031008,
+          "eligible_gold": 645,
+          "matches": 116
+        }
+      }
+    },
+    "0_900": {
+      "original_evaluator": {
+        "f1": 0.05957858782125108,
+        "matches": 123.0,
+        "precision": 0.03530424799071382,
+        "recall": 0.19069767441564808,
+        "total_correct": 645.0,
+        "total_pred": 3484.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.17054263565891473,
+          "eligible_gold": 645,
+          "matches": 110
+        },
+        "A@10": {
+          "accuracy": 0.24651162790697675,
+          "eligible_gold": 645,
+          "matches": 159
+        },
+        "A@5": {
+          "accuracy": 0.19069767441860466,
+          "eligible_gold": 645,
+          "matches": 123
+        }
+      }
+    }
+  },
+  "note": "Nonlinear per-batch reductions and sampling can change gradients relative to 400x1.",
+  "reference_vocab_size": 633,
+  "training": {
+    "avg_log_probs": 0.26782986521720886,
+    "bij_reg": 0.007577922195196152,
+    "grad_norm": 3.87575364112854,
+    "posterior_spans": 0.697264552116394,
+    "total_loss": -1.920506238937378
+  },
+  "variant": "resumable_low_memory_100x4_v1"
+}
