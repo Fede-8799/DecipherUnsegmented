@@ -101,19 +101,19 @@ def diagnose(corpus,runs,min_groups=10,min_seeds=3):
     for family,seeds in sorted(families.items()):
         for sign,keys in sorted(bysign.items()):
             held=[k for k in keys if occurrences[k]["split"] in ("dev","test")]
-            readings=Counter()
-            agreement=[]
+            readings={s:Counter() for s in ("dev","test")}
+            agreement=defaultdict(list)
             paired=defaultdict(list)
             scores=defaultdict(list)
             # Separate dev and test: no test used for exploratory alerts.
             for k in held:
                 obs=[preds[k] for preds in seeds.values() if k in preds]
                 usable=[x["reading"] for x in obs if x["reading"]]
-                readings.update(usable)
-                if len(usable)>=min_seeds:
-                    agreement.append(Counter(usable).most_common(1)[0][1]/len(usable))
                 group=occurrences[k]["group"]
                 split=occurrences[k]["split"]
+                readings[split].update(usable)
+                if len(usable)>=min_seeds:
+                    agreement[split,group].append(Counter(usable).most_common(1)[0][1]/len(usable))
                 fit=[x["consonant_fit"]-x["vowel_fit"] for x in obs
                      if x["consonant_fit"] is not None and x["vowel_fit"] is not None]
                 if len(fit)>=min_seeds:
@@ -127,16 +127,21 @@ def diagnose(corpus,runs,min_groups=10,min_seeds=3):
             dev["eligible"]=dev["groups"]>=min_groups and len(seeds)>=min_seeds
             if dev["eligible"]:
                 tests.append(dev)
-            positions=Counter(occurrences[k]["position"] for k in keys)
-            contexts=Counter((occurrences[k]["left"],occurrences[k]["right"]) for k in keys)
-            images=Counter(occurrences[k]["iconography"] for k in keys if occurrences[k]["iconography"] is not None)
+            exploratory_keys=[k for k in keys if occurrences[k]["split"]!="test"]
+            positions=Counter(occurrences[k]["position"] for k in exploratory_keys)
+            contexts=Counter((occurrences[k]["left"],occurrences[k]["right"]) for k in exploratory_keys)
+            images=Counter(occurrences[k]["iconography"] for k in exploratory_keys if occurrences[k]["iconography"] is not None)
+            dev_agreement=group_values(agreement,"dev")
+            test_agreement=group_values(agreement,"test")
             entry=dict(sign=sign,reference=family[0],model=family[1],protocol=family[2],
                 seeds=len(seeds),occurrences=len(keys),artifact_groups=len({occurrences[k]["group"] for k in keys}),
                 positions=dict(positions),position_entropy=entropy(positions),
                 context_entropy=entropy(contexts),iconography_counts=dict(images),
-                mean_seed_agreement=statistics.mean(agreement) if agreement else None,
-                agreement_occurrences=len(agreement),heldout_occurrences=len(held),
-                reading_counts=[dict(phonemes=list(r),count=n) for r,n in readings.most_common()],
+                exploratory_artifact_groups=len({occurrences[k]["group"] for k in exploratory_keys}),
+                mean_seed_agreement=statistics.mean(dev_agreement) if dev_agreement else None,
+                mean_seed_agreement_test_descriptive=statistics.mean(test_agreement) if test_agreement else None,
+                agreement_groups=len(dev_agreement),heldout_occurrences=len(held),
+                reading_counts={s:[dict(phonemes=list(r),count=n) for r,n in counter.most_common()] for s,counter in readings.items()},
                 consonant_minus_vowel_dev=dev,
                 consonant_minus_vowel_test_descriptive=grouped_test(group_values(paired,"test")),
                 heldout_score={s:(statistics.mean(v) if v else None) for s in ("dev","test")
@@ -148,9 +153,9 @@ def diagnose(corpus,runs,min_groups=10,min_seeds=3):
         flags=[]
         if d["eligible"] and d.get("holm_p",1.)<=.05 and d["median_delta"]>=.10:
             flags.append("inspect_consonantal_alternative")
-        if e["agreement_occurrences"]>=min_groups and e["mean_seed_agreement"]<.5:
+        if e["agreement_groups"]>=min_groups and e["mean_seed_agreement"]<.5:
             flags.append("unstable_reading_inspect_model_or_reference")
-        if e["artifact_groups"]>=min_groups and e["position_entropy"] is not None and e["position_entropy"]<.5:
+        if e["exploratory_artifact_groups"]>=min_groups and e["position_entropy"] is not None and e["position_entropy"]<.5:
             flags.append("positionally_constrained_inspect_semantic_or_grammatical_role")
         e["exploratory_flags"]=flags
     return dict(schema_version=1,policy=dict(min_groups=min_groups,min_seeds=min_seeds,
