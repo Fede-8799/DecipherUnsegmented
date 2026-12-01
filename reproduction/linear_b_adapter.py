@@ -26,6 +26,10 @@ def build_inputs(blind, out):
     assert len(train) == 735 and len(vocab) == 1418
     assert len(set(train)) == len(train) and len(set(vocab)) == len(vocab)
     assert all(all(0x10000 <= ord(c) <= 0x1007f for c in x) for x in train)
+    full_train = train
+    if os.environ.get("LB_COMBINED") == "1":
+        import random
+        train = sorted(random.Random(20261201).sample(full_train, round(len(full_train)*0.10)))
     out.mkdir(parents=True, exist_ok=True)
     # Text mode uses glyph IDs, not IPA features of the source. The constant
     # placeholder satisfies AlignedDatasetItem's unused feature-matrix field.
@@ -38,7 +42,7 @@ def build_inputs(blind, out):
             w.writerow([i,0,token,token,"",""])
     raw_ipa = {y: "".join(GREEK[c] for c in y) for y in vocab}
     (out / "greek.words").write_text("".join("grc;"+y+";{"+raw_ipa[y]+"}\n" for y in vocab), encoding="utf-8")
-    return train, vocab, raw_ipa
+    return full_train, vocab, raw_ipa
 
 
 def initialize(args):
@@ -65,6 +69,9 @@ def initialize(args):
         sys.argv[1:] += ["--alignment_band", os.environ["LB_BAND"],
                          "--feat_groups", os.environ.get("LB_FEATURES", "pcv"),
                          "--bij_reg_hyper", os.environ.get("LB_BIJ", "100")]
+    combined = os.environ.get("LB_COMBINED") == "1"
+    if combined:
+        sys.argv[1:] += ["--optim_cls", "adam", "--learning_rate", "0.001", "--aligner_lr", "0.001", "--context_weight", "0.2", "--random_seed", os.environ["LB_RESTART_SEED"]]
     initiate(reg, logger=True, log_dir=True, log_level=True, gpus=True, random_seed=True, commit_id=True)
     patch_named_tensors()
     register_tensor_cls(LogTensor)
@@ -80,6 +87,8 @@ def initialize(args):
     # AlignedCorpus asks for a known-language text charset even with no
     # aligned target words. Seed it from unpaired vocabulary, not gold.
     CharSetFactory().get_char_set(vocab, "grc", False)
+    if combined:
+        CharSetFactory().get_char_set(train, "lb", False)
     groups = {}
     for y, p in raw_ipa.items():
         seq = IpaSequence("grc", p)
@@ -89,6 +98,9 @@ def initialize(args):
     if syllabic_mode:
         from syllabic_alignment import install
         install(syllabic_mode, float(os.environ.get("LB_LAG_WEIGHT", "0.5")))
+    if combined:
+        from combined_transfer import install_shared_inventory
+        install_shared_inventory(os.environ.get("LB_FLOW_PATH"))
     manager = ExtractManager()
     source_charset = manager.dl_reg[manager.trainer.tracker.tasks[0]].dataset.corpus.char_sets["lb"]
     actual_vocab = [str(v) for v in manager.model.vocab.vocab]
@@ -108,11 +120,14 @@ def initialize(args):
         assert 0 <= g.alignment_band <= 20
     if syllabic_mode:
         identity["syllabic"] = dict(mode=syllabic_mode, lag=2, weight=float(os.environ.get("LB_LAG_WEIGHT", "0.5")))
+    if combined:
+        flow_path = os.environ.get("LB_FLOW_PATH")
+        identity["combined"] = dict(seed=g.random_seed, sample_seed=20261201, sample_fraction=0.10, inventory=100, prototype_dim=250, optimizer="adam", lr=0.001, norm_ratio=0.2, flow_sha256=sha(Path(flow_path)) if flow_path else None)
     write_json(args.out/"adapter_identity.json", identity)
     return manager, identity
 
 
-def predict(manager, identity, inputs, progress=False, full_ranks=None):
+def predict(manager, identity, inputs, progress=False, full_ranks=None, score_rows=None):
     import torch
     from dev_misc import g
     from xib.aligned_corpus.corpus import AlignedSentence, AlignedWord, Word
@@ -144,6 +159,8 @@ def predict(manager, identity, inputs, progress=False, full_ranks=None):
                 values = ret.extracted.matches.raw_ll[0,0,len(x)-g.min_word_length].rename(None)
                 assert torch.isfinite(values).all(), "Nonfinite matching scores"
                 order = torch.argsort(values, descending=True, stable=True).tolist()
+                if score_rows is not None:
+                    score_rows[x] = [(j, float(values[j])) for j in order if float(values[j]) > -9999][:20]
                 ranked = []
                 for j in order:
                     if not torch.isfinite(values[j]) or float(values[j]) <= -9999:
