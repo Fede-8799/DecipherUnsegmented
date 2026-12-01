@@ -45,7 +45,7 @@ teorico su dev è 12/92 per qualsiasi Top-k su parola intera.
 
 **Limiti.** Questo è un tetto di raggiungibilità con quella
 rappresentazione. Il punteggio appreso e la decisione del decoder
-richiedono verifiche separate. Una forma di train eccede i limiti di
+richiedono verifiche separate. Una forma di train è fuori dai limiti di
 lunghezza ammessi e una forma dev contiene un segno assente dal train.
 
 **Esperimento successivo.** Confrontare l'implementazione nativa della DP
@@ -154,9 +154,9 @@ quando concentrano la massa su pochi segni o ne lasciano altri scoperti.
 **Metodo.** Invocato l'`ExtractAnalyzer` originale su 11 matrici sintetiche.
 Nella configurazione del pilota, le righe rappresentano le unità IPA greche,
 le colonne i segni Lineare B, compresa la colonna riservata `<DELETE>`.
-Per somme di colonna (s_j), il termine `square` è la somma dei quadrati
-di (s_j - 1). La derivata rispetto a ogni cella della colonna è
-(2(s_j - 1)). Il trainer divide per il numero di segni sorgente del
+Per somme di colonna `s_j`, il termine `square` è la somma dei quadrati
+di `s_j − 1`. La derivata rispetto a ogni cella della colonna è
+`2(s_j − 1)`. Il trainer divide per il numero di segni sorgente del
 batch e moltiplica il termine per 100.
 
 | Matrice | Somme di colonna | Penalità grezza |
@@ -170,11 +170,11 @@ batch e moltiplica il termine per 100.
 | Matrice uniforme 2×2 | 1, 1 | 0 |
 
 **Risultato.** Valori e gradienti coincidono con la formula in 11 casi
-su 11. Per una matrice con (m) righe normalizzate e (n) colonne,
-la massa totale è (m). Per Cauchy–Schwarz la penalità minima è
-((m-n)^2/n), raggiunta quando ogni colonna ha massa (m/n). La piccola
+su 11. Per una matrice con `m` righe normalizzate e `n` colonne,
+la massa totale è `m`. Per Cauchy–Schwarz la penalità minima è
+`(m − n)²/n`, raggiunta quando ogni colonna ha massa `m/n`. La piccola
 costante aggiunta dal modello a ciascuna cella sposta la massa totale
-di (mn × 10^{-8}).
+di `mn × 10⁻⁸`.
 [JSON](test04_bijective_regularizer.json) e [log](test04_bijective_regularizer.log).
 
 **Esito.** Confermata la penalizzazione degli sbilanciamenti locali.
@@ -261,3 +261,63 @@ Con l'ambiente TACL attivo, estendere `PYTHONPATH` con il percorso
 assoluto di `reproduction`. Dal checkout TACL, eseguire
 `test05_corpus_representation.py` con il JSON degli input del Test 1
 e il percorso di output.
+
+## Test 6 · Funzione obiettivo
+
+**Ipotesi.** Una diminuzione della loss del pilota implica che il modello
+migliori il ranking delle corrispondenze corrette.
+
+**Metodo.** Un input di due segni, una sola parola intera ammissibile e
+due candidati, di cui uno corretto per costruzione. I punteggi di matching
+e le matrici 2 × 2 sono fissati per isolare il comportamento del CTC,
+dell'analizzatore e del trainer originali. La probabilità nativa per un
+segno non abbinato usa i 70 ID sorgente del pilota. La selezione dello
+span e la scelta del candidato usano la modalità `old`. L'ottimizzatore
+è sostituito con uno stub e il test controlla l'identità dei parametri
+prima e dopo. La configurazione `FinalPgm`, confermata dal log del run
+46706891147, imposta `main_loss_hyper=0`. Il trainer combina la penalità
+a barriera sulle estrazioni, il termine sulle probabilità degli span e
+la regolarizzazione biunivoca.
+
+| Caso sintetico | Loss nativa | Posizione corretta | Top 1 nativo |
+| --- | ---: | ---: | ---: |
+| Candidato corretto preferito, matrice bilanciata | −60,9223 | 1 | Sì |
+| Candidati scambiati, matrice bilanciata | −60,9223 | 2 | No |
+| Candidato errato ancora più favorito | −69,7241 | 2 | No |
+| Candidato corretto preferito, matrice sbilanciata | −11,9223 | 1 | Sì |
+
+**Risultato.** Il CTC seleziona la parola intera in tutti e quattro i
+controlli. Scambiare due candidati mantiene la loss identica e inverte
+il Top 1. Aumentare la fiducia nella risposta sbagliata porta la loss
+da −60,9223 a −69,7241 e il candidato corretto dal primo al secondo
+posto. Anche redistribuire la massa tra colonne può ridurre la loss
+indipendentemente dall'identità del candidato preferito.
+[JSON](test06_objective.json) e [log](test06_objective.log).
+
+**Esito.** Implicazione falsificata. Questa loss può premiare sicurezza
+e bilanciamento senza garantire un progresso linguistico.
+
+**Limiti.** Punteggi e matrici prescritti. Questo controesempio passa
+attraverso il loss e il decoder nativi e non identifica quale termine
+abbia causato il malfunzionamento del checkpoint reale.
+
+**Esperimento successivo.** Sullo stesso checkpoint congelato, variare
+solo la banda in inferenza (±2, ±4, ±5). Misurare separatamente la
+raggiungibilità, il ranking a parola intera e il risultato del decoder
+sul dev, confrontando il ranking con la baseline condizionata ai
+candidati raggiungibili. Questo confronto isola il guadagno immediato
+di copertura prima di qualsiasi nuovo addestramento.
+
+Con l'ambiente TACL attivo, anteporre la directory `upstream/xib`
+dell'installazione a `PYTHONPATH` ed eseguire
+`python reproduction/diagnostics/test06_objective.py /tmp/lb-test06.json`.
+
+## Conclusione
+
+Nel dev dello step 500 si osservano tre effetti distinti. La banda
+lascia un candidato corretto raggiungibile per 12 parole su 92. Il
+decoder scarta tutte e 12. Il ranking forzato porta un solo candidato
+corretto in Top 10. Anche la rappresentazione perde alcuni contrasti
+fonetici e la loss può scendere in presenza di un errore di ranking.
+Questi ultimi due effetti sono verificati in isolamento. La loro
+incidenza sul checkpoint rimane da misurare.
