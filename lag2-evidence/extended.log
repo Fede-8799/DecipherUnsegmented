@@ -1,0 +1,336 @@
+/home/runner/work/_temp/tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function Trainer deprecated.
+  warnings.warn(message, warning_cls)
+/home/runner/work/_temp/tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataset deprecated.
+  warnings.warn(message, warning_cls)
+/home/runner/work/_temp/tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataLoader deprecated.
+  warnings.warn(message, warning_cls)
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/cltk/__init__.py:9: DeprecationWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html
+  from pkg_resources import get_distribution
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/pkg_resources/__init__.py:2832: DeprecationWarning: Deprecated call to `pkg_resources.declare_namespace('mpl_toolkits')`.
+Implementing implicit namespace packages (as specified in PEP 420) is preferred to `pkg_resources.declare_namespace`. See https://setuptools.pypa.io/en/latest/references/keywords.html#keyword-namespace-packages
+  declare_namespace(pkg)
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/pkg_resources/__init__.py:2832: DeprecationWarning: Deprecated call to `pkg_resources.declare_namespace('google')`.
+Implementing implicit namespace packages (as specified in PEP 420) is preferred to `pkg_resources.declare_namespace`. See https://setuptools.pypa.io/en/latest/references/keywords.html#keyword-namespace-packages
+  declare_namespace(pkg)
+/home/runner/work/_temp/tacl/xib/xib/aligned_corpus/ipa_sequence.py:214: SyntaxWarning: "is not" with a literal. Did you mean "!="?
+  if v is not 'NONE' and ret[k] == 'NONE':
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/ipapy/ipastring.py:10: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+  from collections import MutableSequence
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/torch/utils/tensorboard/__init__.py:4: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+  if not hasattr(tensorboard, "__version__") or LooseVersion(
+INFO - 12/01/26 22:04:30 - 0:00:00 at parser.py:157 - xib.model:
+                                                      	dim: 100
+                                                      	hidden_size: 100
+                                                      	num_feature_groups: 14
+                                                      	num_features: 10
+                                                      xib.batch.BatchSampler:
+                                                      	downsample: True
+                                                      	sort_by_length: False
+                                                      xib.aligned_corpus.corpus.AlignedCorpus:
+                                                      	segmented: False
+                                                      xib.aligned_corpus.dataset.AlignedDataset:
+                                                      	freq_hack: False
+                                                      	max_segment_length: 100
+                                                      	min_segment_length: 2
+                                                      	noiseless: False
+                                                      xib.aligned_corpus.vocabulary.Vocabulary:
+                                                      	add_infinitive: False
+                                                      	use_stem: False
+                                                      	use_vc_oracle: False
+                                                      xib.aligned_corpus.data_loader:
+                                                      	input_format: text
+                                                      xib.aligned_corpus.data_loader.AlignedDataLoader:
+                                                      	char_per_batch: 100
+                                                      	data_path: /home/runner/work/_temp/extended/train.tsv
+                                                      xib.model.modules.FeatureAligner:
+                                                      	feat_aligner_init_mode: zero
+                                                      xib.model.modules.DenseFeatEmbedding:
+                                                      	init_interval: 0.05
+                                                      	normalize: 0.0
+                                                      	use_tanh: False
+                                                      xib.model.modules.Encoder:
+                                                      	dense_input: True
+                                                      	window_size: 3
+                                                      xib.model.modules.AdaptLayer:
+                                                      	adapt_softmax: True
+                                                      xib.model.span_proposer.AllSpanProposer:
+                                                      	momentum: 0.5
+                                                      xib.model.span_proposer.SpanBias:
+                                                      	bias_mode: fixed
+                                                      	non_span_bias: 0.5
+                                                      xib.model.extract_model.ExtractModel:
+                                                      	alignment_band: 5
+                                                      	anneal_context_weight: False
+                                                      	anneal_temperature: True
+                                                      	base_embedding_dim: 250
+                                                      	baseline: 0.0
+                                                      	context_agg_mode: log_interpolation
+                                                      	context_weight: 0.0
+                                                      	cut_off: None
+                                                      	debug: False
+                                                      	dense_embedding: True
+                                                      	dilute_hyper: 0.5
+                                                      	emb_norm: 1.0
+                                                      	end_context_weight: 0.0
+                                                      	end_temperature: 0.2
+                                                      	expected_ratio: 0.5
+                                                      	g2p_window_size: 3
+                                                      	inference_mode: old
+                                                      	init_expected_ratio: 1.0
+                                                      	init_ins_del_cost: 0.0
+                                                      	init_temperature: 0.2
+                                                      	max_word_length: 20
+                                                      	min_ins_del_cost: 3.5
+                                                      	one2two: True
+                                                      	reward_mode: thresh
+                                                      	span_candidates: all
+                                                      	start_context_weight: 0.0
+                                                      	temperature: 0.2
+                                                      	top_k_predictions: 10
+                                                      	unit_aligner_init_mode: uniform
+                                                      	use_base_embedding: True
+                                                      	use_entropy_reg: False
+                                                      	use_feature_aligner: False
+                                                      	use_softmax: False
+                                                      	use_softmin: True
+                                                      	vowel_bias: 1.0
+                                                      	vowel_weight: 1.0
+                                                      xib.ipa.process:
+                                                      	min_word_length: 2
+                                                      	use_atomic_ipa: False
+                                                      xib.training.analyzer.ExtractAnalyzer:
+                                                      	bij_mode: square
+                                                      	mean_mode: char
+                                                      	top_only: False
+                                                      xib.training.evaluator.AlignedExtractEvaluator:
+                                                      	evaluate_baselines: (0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3)
+                                                      	save_model_ret: False
+                                                      	use_evaluate_baselines: False
+                                                      xib.training.trainer.ExtractTrainer:
+                                                      	accum_gradients: 4
+                                                      	anneal_er: True
+                                                      	anneal_pr_hyper: False
+                                                      	bij_reg_hyper: 100.0
+                                                      	check_interval: 100
+                                                      	coverage_hyper: 1.0
+                                                      	dropout: 0.5
+                                                      	end_pr_hyper: 0.0
+                                                      	ent_reg_hyper: 0.1
+                                                      	eval_interval: 100
+                                                      	feat_groups: pcvd
+                                                      	init_pr_hyper: 10.0
+                                                      	l_pr_hyper: 10.0
+                                                      	learning_rate: 0.2
+                                                      	main_loss_hyper: 0.0
+                                                      	max_grad_norm: 1.0
+                                                      	num_anneal_steps: 2000
+                                                      	num_steps: 3000
+                                                      	pr_hyper: 10.0
+                                                      	pr_mode: barrier
+                                                      	reg_hyper: 0.1
+                                                      	save_alignment: False
+                                                      	save_interval: 0
+                                                      	variance_hyper: 1.0
+                                                      	wc_hyper: 0.0
+                                                      	weight_hyper: 0.0
+                                                      xib.training.manager.BaseManager:
+                                                      	saved_model_path: None
+                                                      xib.training.manager.ExtractManager:
+                                                      	align_mode: reg
+                                                      	aligner_lr: 0.2
+                                                      	anneal_baseline: True
+                                                      	anneal_factor: 0.8
+                                                      	conv_only: False
+                                                      	embedding_only: False
+                                                      	evaluate_only: False
+                                                      	init_baseline: 0.0
+                                                      	known_lang: grc
+                                                      	lost_lang: lb
+                                                      	max_baseline: 0.0
+                                                      	num_rounds: 1
+                                                      	optim_cls: sgd
+                                                      	use_full_oracle: False
+                                                      	use_new_model: True
+                                                      	use_oracle: False
+                                                      	vocab_path: /home/runner/work/_temp/extended/greek.words
+                                                      linear_b_adapter:
+                                                      	cfg: FinalPgm
+                                                      	commit_id: 50dd1d4
+                                                      	gpus: None
+                                                      	log_dir: /home/runner/work/_temp/extended/native
+                                                      	log_level: INFO
+                                                      	message: ml40
+                                                      	random_seed: 74823
+IMP - 12/01/26 22:04:30 - 0:00:00 at logger.py:65 - Getting the char set for ('grc', False).
+IMP - 12/01/26 22:04:30 - 0:00:00 at logger.py:65 - Char set for grc is ['<DELETE>', 'f', 'h', 'y', 'α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'ς', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω'].
+IMP - 12/01/26 22:04:30 - 0:00:00 at logger.py:65 - Language grc does not have a language-specific set of digraphs to remove.
+INFO - 12/01/26 22:04:31 - 0:00:00 at manager.py:82 - Preparing training data loader.
+INFO - 12/01/26 22:04:31 - 0:00:00 at data_loader.py:141 - Preparing dataset first.
+IMP - 12/01/26 22:04:31 - 0:00:00 at logger.py:65 - Language lb does not have a language-specific set of digraphs to remove.
+/home/runner/work/_temp/tacl/xib/xib/aligned_corpus/corpus.py:483: FutureWarning: Indexing with multiple keys (implicitly converted to a tuple of keys) will be deprecated, use a list instead.
+  for sentence_idx, group in df.groupby('sentence_idx', sort=True)['word_idx', 'aligned_word']:
+IMP - 12/01/26 22:04:31 - 0:00:01 at logger.py:65 - Getting the char set for ('lb', False).
+IMP - 12/01/26 22:04:31 - 0:00:01 at logger.py:65 - Char set for lb is ['<DELETE>', '𐀀', '𐀁', '𐀂', '𐀃', '𐀄', '𐀅', '𐀆', '𐀇', '𐀈', '𐀉', '𐀊', '𐀋', '𐀍', '𐀏', '𐀐', '𐀑', '𐀒', '𐀓', '𐀔', '𐀕', '𐀖', '𐀗', '𐀘', '𐀙', '𐀚', '𐀛', '𐀜', '𐀝', '𐀞', '𐀟', '𐀠', '𐀡', '𐀢', '𐀣', '𐀤', '𐀥', '𐀦', '𐀨', '𐀩', '𐀪', '𐀫', '𐀬', '𐀭', '𐀮', '𐀯', '𐀰', '𐀱', '𐀲', '𐀳', '𐀴', '𐀵', '𐀶', '𐀷', '𐀸', '𐀹', '𐀺', '𐀼', '𐀽', '𐀿', '𐁀', '𐁁', '𐁂', '𐁄', '𐁆', '𐁇', '𐁈', '𐁉', '𐁊', '𐁋'].
+IMP - 12/01/26 22:04:31 - 0:00:01 at logger.py:65 - Reusing the char set for ('grc', False).
+INFO - 12/01/26 22:04:31 - 0:00:01 at dataset.py:81 - There are 2764 characters in total.
+INFO - 12/01/26 22:04:31 - 0:00:01 at data_loader.py:143 - Preparing the loader now.
+INFO - 12/01/26 22:04:31 - 0:00:01 at vocabulary.py:49 - Preparing the vocab.
+IMP - 12/01/26 22:04:31 - 0:00:01 at logger.py:65 - Vocab size: 1416
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/torch/_tensor.py:1106: UserWarning: Named tensors and all their associated APIs are an experimental feature and subject to change. Please do not use them for anything important until they are released as stable. (Triggered internally at ../c10/core/TensorImpl.h:1758.)
+  return super(Tensor, self).refine_names(names)
+IMP - 12/01/26 22:04:32 - 0:00:02 at logger.py:65 - Getting the char set for ('grc', True).
+IMP - 12/01/26 22:04:32 - 0:00:02 at logger.py:65 - Char set for grc is ['<DELETE>', IpaUnit("b"), IpaUnit("d"), IpaUnit("e"), IpaUnit("h"), IpaUnit("i"), IpaUnit("k"), IpaUnit("kʰ"), IpaUnit("l"), IpaUnit("m"), IpaUnit("n"), IpaUnit("o"), IpaUnit("p"), IpaUnit("pʰ"), IpaUnit("r"), IpaUnit("s"), IpaUnit("t"), IpaUnit("tʰ"), IpaUnit("u"), IpaUnit("w"), IpaUnit("y"), IpaUnit("z"), IpaUnit("ɑ"), IpaUnit("ɡ")].
+INFO - 12/01/26 22:04:33 - 0:00:03 at manager.py:84 - Preparing dev data loader.
+INFO - 12/01/26 22:04:33 - 0:00:03 at data_loader.py:141 - Preparing dataset first.
+INFO - 12/01/26 22:04:33 - 0:00:03 at data_loader.py:143 - Preparing the loader now.
+INFO - 12/01/26 22:04:33 - 0:00:03 at batch.py:298 - Partitioning the data into batches.
+INFO - 12/01/26 22:04:33 - 0:00:03 at vocabulary.py:49 - Preparing the vocab.
+IMP - 12/01/26 22:04:33 - 0:00:03 at logger.py:65 - Vocab size: 1416
+IMP - 12/01/26 22:04:33 - 0:00:03 at logger.py:65 - Reusing the char set for ('grc', True).
+INFO - 12/01/26 22:04:34 - 0:00:04 at manager.py:96 - Initializing model.
+IMP - 12/01/26 22:04:34 - 0:00:04 at logger.py:65 - Unit aligner initialized uniformly.
+WARNING - 12/01/26 22:04:34 - 0:00:04 at modules.py:143 - dense feature embedding init
+WARNING - 12/01/26 22:04:34 - 0:00:04 at modules.py:143 - dense feature embedding init
+WARNING - 12/01/26 22:04:34 - 0:00:04 at modules.py:143 - dense feature embedding init
+WARNING - 12/01/26 22:04:34 - 0:00:04 at modules.py:143 - dense feature embedding init
+WARNING - 12/01/26 22:04:34 - 0:00:04 at modules.py:143 - dense feature embedding init
+WARNING - 12/01/26 22:04:34 - 0:00:04 at modules.py:143 - dense feature embedding init
+WARNING - 12/01/26 22:04:34 - 0:00:04 at modules.py:143 - dense feature embedding init
+WARNING - 12/01/26 22:04:34 - 0:00:04 at modules.py:143 - dense feature embedding init
+WARNING - 12/01/26 22:04:34 - 0:00:04 at extract_model.py:177 - Using softmin.
+INFO - 12/01/26 22:04:34 - 0:00:04 at manager.py:358 - ExtractModelV2(
+                                                         (unit_aligner): Embedding(70, 24)
+                                                         (conv): Conv1d(800, 800, kernel_size=(3,), stride=(1,), padding=(1,))
+                                                         (ins_conv): Conv1d(800, 800, kernel_size=(3,), stride=(1,), padding=(1,))
+                                                         (dropout): Dropout(p=0.5, inplace=False)
+                                                         (span_proposer): AllSpanProposer()
+                                                         (base_embeddings): DenseFeatEmbedding(
+                                                           (embed_layer): ParameterDict(
+                                                               (C_MANNER): Parameter containing: [torch.FloatTensor of size 21x100]
+                                                               (C_PLACE): Parameter containing: [torch.FloatTensor of size 17x100]
+                                                               (C_VOICING): Parameter containing: [torch.FloatTensor of size 3x100]
+                                                               (DIACRITICS): Parameter containing: [torch.FloatTensor of size 27x100]
+                                                               (PTYPE): Parameter containing: [torch.FloatTensor of size 2x100]
+                                                               (V_BACKNESS): Parameter containing: [torch.FloatTensor of size 6x100]
+                                                               (V_HEIGHT): Parameter containing: [torch.FloatTensor of size 8x100]
+                                                               (V_ROUNDNESS): Parameter containing: [torch.FloatTensor of size 3x100]
+                                                           )
+                                                         )
+                                                         (span_bias): SpanBias()
+                                                       )
+SAMPLER_GATE_PASS 12 identical batches
+IMP - 12/01/26 22:04:34 - 0:00:04 at logger.py:65 - Model saved to /home/runner/work/_temp/extended/native/saved.init.
+RUN_START from=10 to=100 threads=4
+RUN_PROGRESS step=11/100 model=0.37% elapsed=17.2s avg=17.16s/step eta_chunk=1527s peak_rss_mib=2279.0 loss=53.2978249
+RUN_PROGRESS step=12/100 model=0.40% elapsed=34.1s avg=17.03s/step eta_chunk=1499s peak_rss_mib=2372.4 loss=54.697979
+RUN_PROGRESS step=13/100 model=0.43% elapsed=51.2s avg=17.05s/step eta_chunk=1484s peak_rss_mib=2394.0 loss=56.7916222
+RUN_PROGRESS step=14/100 model=0.47% elapsed=69.0s avg=17.26s/step eta_chunk=1484s peak_rss_mib=2550.3 loss=56.6571198
+RUN_PROGRESS step=15/100 model=0.50% elapsed=86.6s avg=17.32s/step eta_chunk=1472s peak_rss_mib=2631.1 loss=59.5638771
+RUN_PROGRESS step=16/100 model=0.53% elapsed=103.3s avg=17.22s/step eta_chunk=1447s peak_rss_mib=2631.1 loss=61.0212669
+RUN_PROGRESS step=17/100 model=0.57% elapsed=120.3s avg=17.18s/step eta_chunk=1426s peak_rss_mib=2631.1 loss=54.4764977
+RUN_PROGRESS step=18/100 model=0.60% elapsed=138.1s avg=17.26s/step eta_chunk=1415s peak_rss_mib=2631.1 loss=57.8611374
+RUN_PROGRESS step=19/100 model=0.63% elapsed=155.2s avg=17.24s/step eta_chunk=1397s peak_rss_mib=2631.1 loss=54.4567223
+RUN_PROGRESS step=20/100 model=0.67% elapsed=172.4s avg=17.24s/step eta_chunk=1379s peak_rss_mib=2662.1 loss=51.524292
+RUN_PROGRESS step=21/100 model=0.70% elapsed=189.6s avg=17.23s/step eta_chunk=1361s peak_rss_mib=2666.6 loss=54.4884338
+RUN_PROGRESS step=22/100 model=0.73% elapsed=206.9s avg=17.24s/step eta_chunk=1345s peak_rss_mib=2666.6 loss=56.2870407
+RUN_PROGRESS step=23/100 model=0.77% elapsed=224.4s avg=17.26s/step eta_chunk=1329s peak_rss_mib=2666.6 loss=59.5781517
+RUN_PROGRESS step=24/100 model=0.80% elapsed=241.7s avg=17.27s/step eta_chunk=1312s peak_rss_mib=2666.6 loss=57.8504181
+RUN_PROGRESS step=25/100 model=0.83% elapsed=258.8s avg=17.26s/step eta_chunk=1294s peak_rss_mib=2666.6 loss=51.6961212
+PERSISTED step=25
+RUN_PROGRESS step=26/100 model=0.87% elapsed=276.3s avg=17.27s/step eta_chunk=1278s peak_rss_mib=2666.6 loss=60.9398689
+RUN_PROGRESS step=27/100 model=0.90% elapsed=293.8s avg=17.28s/step eta_chunk=1262s peak_rss_mib=2666.6 loss=59.2059288
+RUN_PROGRESS step=28/100 model=0.93% elapsed=311.0s avg=17.28s/step eta_chunk=1244s peak_rss_mib=2666.6 loss=58.2556648
+RUN_PROGRESS step=29/100 model=0.97% elapsed=328.4s avg=17.28s/step eta_chunk=1227s peak_rss_mib=2666.6 loss=61.4923058
+RUN_PROGRESS step=30/100 model=1.00% elapsed=346.0s avg=17.30s/step eta_chunk=1211s peak_rss_mib=2666.6 loss=57.3876801
+RUN_PROGRESS step=31/100 model=1.03% elapsed=363.2s avg=17.29s/step eta_chunk=1193s peak_rss_mib=2666.6 loss=62.0166893
+RUN_PROGRESS step=32/100 model=1.07% elapsed=380.5s avg=17.29s/step eta_chunk=1176s peak_rss_mib=2666.6 loss=59.3353615
+RUN_PROGRESS step=33/100 model=1.10% elapsed=398.0s avg=17.30s/step eta_chunk=1159s peak_rss_mib=2795.7 loss=50.998436
+RUN_PROGRESS step=34/100 model=1.13% elapsed=415.6s avg=17.32s/step eta_chunk=1143s peak_rss_mib=2796.1 loss=59.9476471
+RUN_PROGRESS step=35/100 model=1.17% elapsed=432.4s avg=17.30s/step eta_chunk=1124s peak_rss_mib=2796.1 loss=63.0769157
+RUN_PROGRESS step=36/100 model=1.20% elapsed=450.0s avg=17.31s/step eta_chunk=1108s peak_rss_mib=2796.1 loss=57.4457436
+RUN_PROGRESS step=37/100 model=1.23% elapsed=467.6s avg=17.32s/step eta_chunk=1091s peak_rss_mib=2796.1 loss=59.3822174
+RUN_PROGRESS step=38/100 model=1.27% elapsed=485.1s avg=17.32s/step eta_chunk=1074s peak_rss_mib=2796.1 loss=55.7148743
+RUN_PROGRESS step=39/100 model=1.30% elapsed=502.5s avg=17.33s/step eta_chunk=1057s peak_rss_mib=2796.1 loss=52.0478592
+RUN_PROGRESS step=40/100 model=1.33% elapsed=519.4s avg=17.31s/step eta_chunk=1039s peak_rss_mib=2796.1 loss=63.8392105
+RUN_PROGRESS step=41/100 model=1.37% elapsed=536.8s avg=17.32s/step eta_chunk=1022s peak_rss_mib=2796.1 loss=52.7427979
+RUN_PROGRESS step=42/100 model=1.40% elapsed=554.4s avg=17.32s/step eta_chunk=1005s peak_rss_mib=2796.1 loss=58.7514458
+RUN_PROGRESS step=43/100 model=1.43% elapsed=571.9s avg=17.33s/step eta_chunk=988s peak_rss_mib=2796.1 loss=54.3229942
+RUN_PROGRESS step=44/100 model=1.47% elapsed=589.1s avg=17.33s/step eta_chunk=970s peak_rss_mib=2796.1 loss=60.1370468
+RUN_PROGRESS step=45/100 model=1.50% elapsed=606.2s avg=17.32s/step eta_chunk=953s peak_rss_mib=2796.1 loss=54.969841
+RUN_PROGRESS step=46/100 model=1.53% elapsed=623.1s avg=17.31s/step eta_chunk=935s peak_rss_mib=2796.1 loss=57.6204185
+RUN_PROGRESS step=47/100 model=1.57% elapsed=640.2s avg=17.30s/step eta_chunk=917s peak_rss_mib=2796.1 loss=57.3654251
+RUN_PROGRESS step=48/100 model=1.60% elapsed=657.4s avg=17.30s/step eta_chunk=900s peak_rss_mib=2796.1 loss=58.356514
+RUN_PROGRESS step=49/100 model=1.63% elapsed=674.7s avg=17.30s/step eta_chunk=882s peak_rss_mib=2796.1 loss=54.1074867
+RUN_PROGRESS step=50/100 model=1.67% elapsed=692.3s avg=17.31s/step eta_chunk=865s peak_rss_mib=2796.1 loss=57.2029648
+PERSISTED step=50
+RUN_PROGRESS step=51/100 model=1.70% elapsed=709.4s avg=17.30s/step eta_chunk=848s peak_rss_mib=2796.1 loss=56.8113976
+RUN_PROGRESS step=52/100 model=1.73% elapsed=726.6s avg=17.30s/step eta_chunk=830s peak_rss_mib=2796.1 loss=54.5679512
+RUN_PROGRESS step=53/100 model=1.77% elapsed=743.8s avg=17.30s/step eta_chunk=813s peak_rss_mib=2796.1 loss=54.0099449
+RUN_PROGRESS step=54/100 model=1.80% elapsed=761.4s avg=17.30s/step eta_chunk=796s peak_rss_mib=2796.1 loss=65.6584778
+RUN_PROGRESS step=55/100 model=1.83% elapsed=778.9s avg=17.31s/step eta_chunk=779s peak_rss_mib=2796.1 loss=58.0690651
+RUN_PROGRESS step=56/100 model=1.87% elapsed=796.1s avg=17.31s/step eta_chunk=761s peak_rss_mib=2796.1 loss=53.3102074
+RUN_PROGRESS step=57/100 model=1.90% elapsed=813.5s avg=17.31s/step eta_chunk=744s peak_rss_mib=2796.1 loss=53.1154518
+RUN_PROGRESS step=58/100 model=1.93% elapsed=830.7s avg=17.31s/step eta_chunk=727s peak_rss_mib=2796.1 loss=60.0524521
+RUN_PROGRESS step=59/100 model=1.97% elapsed=848.0s avg=17.31s/step eta_chunk=710s peak_rss_mib=2796.1 loss=57.1655807
+RUN_PROGRESS step=60/100 model=2.00% elapsed=865.8s avg=17.32s/step eta_chunk=693s peak_rss_mib=2796.1 loss=59.4223022
+RUN_PROGRESS step=61/100 model=2.03% elapsed=883.0s avg=17.31s/step eta_chunk=675s peak_rss_mib=2796.1 loss=54.0995827
+RUN_PROGRESS step=62/100 model=2.07% elapsed=900.3s avg=17.31s/step eta_chunk=658s peak_rss_mib=2796.1 loss=58.5085068
+RUN_PROGRESS step=63/100 model=2.10% elapsed=918.3s avg=17.33s/step eta_chunk=641s peak_rss_mib=2796.1 loss=54.8649559
+RUN_PROGRESS step=64/100 model=2.13% elapsed=935.8s avg=17.33s/step eta_chunk=624s peak_rss_mib=2796.1 loss=63.4000092
+RUN_PROGRESS step=65/100 model=2.17% elapsed=953.1s avg=17.33s/step eta_chunk=607s peak_rss_mib=2796.1 loss=56.819046
+RUN_PROGRESS step=66/100 model=2.20% elapsed=970.8s avg=17.34s/step eta_chunk=589s peak_rss_mib=2796.1 loss=56.3096848
+RUN_PROGRESS step=67/100 model=2.23% elapsed=988.2s avg=17.34s/step eta_chunk=572s peak_rss_mib=2796.1 loss=58.1339912
+RUN_PROGRESS step=68/100 model=2.27% elapsed=1005.4s avg=17.33s/step eta_chunk=555s peak_rss_mib=2796.1 loss=54.601162
+RUN_PROGRESS step=69/100 model=2.30% elapsed=1022.7s avg=17.33s/step eta_chunk=537s peak_rss_mib=2796.1 loss=52.6343803
+RUN_PROGRESS step=70/100 model=2.33% elapsed=1039.9s avg=17.33s/step eta_chunk=520s peak_rss_mib=2796.1 loss=54.5407524
+RUN_PROGRESS step=71/100 model=2.37% elapsed=1057.3s avg=17.33s/step eta_chunk=503s peak_rss_mib=2796.1 loss=57.3609352
+RUN_PROGRESS step=72/100 model=2.40% elapsed=1075.0s avg=17.34s/step eta_chunk=485s peak_rss_mib=2796.1 loss=60.7217216
+RUN_PROGRESS step=73/100 model=2.43% elapsed=1091.9s avg=17.33s/step eta_chunk=468s peak_rss_mib=2796.1 loss=56.2609711
+RUN_PROGRESS step=74/100 model=2.47% elapsed=1108.7s avg=17.32s/step eta_chunk=450s peak_rss_mib=2796.1 loss=54.3541832
+RUN_PROGRESS step=75/100 model=2.50% elapsed=1125.9s avg=17.32s/step eta_chunk=433s peak_rss_mib=2796.1 loss=61.6586189
+PERSISTED step=75
+RUN_PROGRESS step=76/100 model=2.53% elapsed=1143.2s avg=17.32s/step eta_chunk=416s peak_rss_mib=2796.1 loss=61.7709656
+RUN_PROGRESS step=77/100 model=2.57% elapsed=1159.6s avg=17.31s/step eta_chunk=398s peak_rss_mib=2796.1 loss=51.8687782
+RUN_PROGRESS step=78/100 model=2.60% elapsed=1177.1s avg=17.31s/step eta_chunk=381s peak_rss_mib=2796.1 loss=53.1787643
+RUN_PROGRESS step=79/100 model=2.63% elapsed=1194.0s avg=17.30s/step eta_chunk=363s peak_rss_mib=2796.1 loss=54.6825981
+RUN_PROGRESS step=80/100 model=2.67% elapsed=1210.8s avg=17.30s/step eta_chunk=346s peak_rss_mib=2796.1 loss=49.3289108
+RUN_PROGRESS step=81/100 model=2.70% elapsed=1228.0s avg=17.30s/step eta_chunk=329s peak_rss_mib=2796.1 loss=56.8253174
+RUN_PROGRESS step=82/100 model=2.73% elapsed=1244.5s avg=17.29s/step eta_chunk=311s peak_rss_mib=2796.1 loss=58.5430832
+RUN_PROGRESS step=83/100 model=2.77% elapsed=1261.3s avg=17.28s/step eta_chunk=294s peak_rss_mib=2796.1 loss=60.1546249
+RUN_PROGRESS step=84/100 model=2.80% elapsed=1278.0s avg=17.27s/step eta_chunk=276s peak_rss_mib=2796.1 loss=52.5173988
+RUN_PROGRESS step=85/100 model=2.83% elapsed=1295.0s avg=17.27s/step eta_chunk=259s peak_rss_mib=2796.1 loss=56.9514313
+RUN_PROGRESS step=86/100 model=2.87% elapsed=1312.9s avg=17.27s/step eta_chunk=242s peak_rss_mib=2796.1 loss=53.7485275
+RUN_PROGRESS step=87/100 model=2.90% elapsed=1330.0s avg=17.27s/step eta_chunk=225s peak_rss_mib=2796.1 loss=52.8691902
+RUN_PROGRESS step=88/100 model=2.93% elapsed=1347.2s avg=17.27s/step eta_chunk=207s peak_rss_mib=2796.1 loss=53.2356949
+RUN_PROGRESS step=89/100 model=2.97% elapsed=1364.5s avg=17.27s/step eta_chunk=190s peak_rss_mib=2796.1 loss=52.2102623
+RUN_PROGRESS step=90/100 model=3.00% elapsed=1381.9s avg=17.27s/step eta_chunk=173s peak_rss_mib=2796.1 loss=57.0236168
+RUN_PROGRESS step=91/100 model=3.03% elapsed=1399.2s avg=17.27s/step eta_chunk=155s peak_rss_mib=2796.1 loss=56.9397545
+RUN_PROGRESS step=92/100 model=3.07% elapsed=1417.1s avg=17.28s/step eta_chunk=138s peak_rss_mib=2796.1 loss=57.2063332
+RUN_PROGRESS step=93/100 model=3.10% elapsed=1434.6s avg=17.28s/step eta_chunk=121s peak_rss_mib=2796.1 loss=53.5607605
+RUN_PROGRESS step=94/100 model=3.13% elapsed=1451.7s avg=17.28s/step eta_chunk=104s peak_rss_mib=2796.1 loss=57.2515907
+RUN_PROGRESS step=95/100 model=3.17% elapsed=1469.0s avg=17.28s/step eta_chunk=86s peak_rss_mib=2796.1 loss=58.9995003
+RUN_PROGRESS step=96/100 model=3.20% elapsed=1486.5s avg=17.28s/step eta_chunk=69s peak_rss_mib=2796.1 loss=57.3175163
+RUN_PROGRESS step=97/100 model=3.23% elapsed=1502.7s avg=17.27s/step eta_chunk=52s peak_rss_mib=2796.1 loss=55.888134
+RUN_PROGRESS step=98/100 model=3.27% elapsed=1519.9s avg=17.27s/step eta_chunk=35s peak_rss_mib=2796.1 loss=52.9359665
+RUN_PROGRESS step=99/100 model=3.30% elapsed=1537.0s avg=17.27s/step eta_chunk=17s peak_rss_mib=2796.1 loss=53.5521049
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/torch/utils/tensorboard/summary.py:386: DeprecationWarning: using `dtype=` in comparisons is only useful for `dtype=object` (and will do nothing for bool). This operation will fail in the future.
+  cum_counts = np.cumsum(np.greater(counts, 0, dtype=np.int32))
+INFO - 12/01/26 22:30:29 - 0:25:58 at base_trainer.py:142 - +-------------------------------------------------+
+                                                            |                      0_100                      |
+                                                            +-----------------+-------------+--------+--------+
+                                                            | name            | value       | weight | mean   |
+                                                            +-----------------+-------------+--------+--------+
+                                                            | avg_log_probs   | 191.004     | 25161  | 0.008  |
+                                                            | bij_reg         | 12134.766   | 25161  | 0.482  |
+                                                            | grad_norm       | 20922.631   | 6323   | 3.309  |
+                                                            | l_pr_loss       | -1910.044   | 25161  | -0.076 |
+                                                            | marginal        | -123027.328 | 25161  | -4.89  |
+                                                            | posterior_spans | 3705.722    | 25161  | 0.147  |
+                                                            | pr_loss         | 211366.375  | 25161  | 8.401  |
+                                                            | total_loss      | 1422932.75  | 25161  | 56.553 |
+                                                            | weight          | 25086.15    | 25161  | 0.997  |
+                                                            +-----------------+-------------+--------+--------+
+IMP - 12/01/26 22:30:29 - 0:25:58 at logger.py:65 - Model saved to /home/runner/work/_temp/extended/native/saved.0_100.latest.
+RUN_PROGRESS step=100/100 model=3.33% elapsed=1554.4s avg=17.27s/step eta_chunk=0s peak_rss_mib=2796.1 loss=54.5152931
+PERSISTED step=100
+RUN_COMPLETE 100
