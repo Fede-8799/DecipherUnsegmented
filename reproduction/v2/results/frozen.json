@@ -1,0 +1,10 @@
+{
+  "band": 5,
+  "features": "pcvd",
+  "bij": 100,
+  "threads": 4,
+  "selection_step": 10,
+  "seed": 74823,
+  "split_seed": 20261201,
+  "source_commit": "9bd683aeae614878bd872ccd7d392a03d41e2ad9"
+}

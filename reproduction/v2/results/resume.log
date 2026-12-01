@@ -1,0 +1,24 @@
+DIAGNOSTIC_PAIR /home/runner/work/_temp/arm-100/store/checkpoint.pt /home/runner/work/_temp/split-store/checkpoint.pt step 10
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/torch/_tensor.py:1255: UserWarning: Named tensors and all their associated APIs are an experimental feature and subject to change. Please do not use them for anything important until they are released as stable. (Triggered internally at ../c10/core/TensorImpl.h:1758.)
+  return super(Tensor, self).rename(names)
+RESUME_WEIGHTS max_abs=2.01165676117e-07 rms=5.10895604357e-10
+METRIC_DELTA pr_loss 0.001953125
+METRIC_DELTA pr_loss 0.0
+METRIC_DELTA bij_reg 0.0
+METRIC_DELTA bij_reg 0.0
+METRIC_DELTA total_loss 0.0
+METRIC_DELTA total_loss 0.0
+METRIC_DELTA grad_norm 0.000732421875
+METRIC_DELTA grad_norm 0.0
+METRIC_DELTA posterior_spans 3.0517578125e-05
+METRIC_DELTA posterior_spans 0.0
+METRIC_DELTA marginal 0.0
+METRIC_DELTA marginal 0.0
+METRIC_DELTA l_pr_loss 0.0
+METRIC_DELTA l_pr_loss 0.0
+METRIC_DELTA avg_log_probs 3.814697265625e-06
+METRIC_DELTA avg_log_probs 0.0
+METRIC_DELTA weight 0.0001220703125
+METRIC_DELTA weight 0.0
+EXACT_STATE_PASS optimizer schedule counters RNG sampler and identity
+LINEAR_B_NUMERICAL_GATE_PASS 2.0116567611694336e-07 5.108956043566063e-10
