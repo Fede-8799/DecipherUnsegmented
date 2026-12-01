@@ -1,0 +1,60 @@
+name: Linear B benchmark preflight
+on:
+  push:
+    branches: [reproduction/linear-b-validation]
+    paths:
+      - '.github/workflows/linear-b-preflight.yml'
+      - 'reproduction/linear_b_benchmark.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark-preflight:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify original corpus and deterministic partition
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o corpus.cog
+          python -m py_compile reproduction/linear_b_benchmark.py
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out split1
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out split2
+          diff -r split1 split2
+          cp split1/manifest.json evidence/
+      - name: Validate independent scorer using artificial controls
+        run: |
+          set -euo pipefail
+          PYTHONPATH=reproduction python - <<'PY'
+          from pathlib import Path
+          from linear_b_benchmark import score, read_json, write_json
+          root = Path('split1')
+          gold = read_json(root / 'gold/test.json')
+          for name, pred, expected in (
+              ('synthetic_perfect', {x: [ys[0]] for x, ys in gold.items()}, 1.0),
+              ('synthetic_abstain', {x: [] for x in gold}, 0.0)):
+              path = Path(name + '.json')
+              write_json(path, pred)
+              result = score(root, 'test', path)
+              assert all(v == expected for v in result['accuracy'].values())
+              write_json(Path('evidence') / (name + '_score.json'), result)
+          bad = Path('bad.json')
+          write_json(bad, {})
+          try:
+              score(root, 'test', bad)
+          except ValueError:
+              print('Incomplete predictions rejected')
+          else:
+              raise AssertionError('Incomplete predictions accepted')
+          print('PREFLIGHT_PASS: partition and scorer only; not model training')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linear-b-preflight
+          path: evidence/
