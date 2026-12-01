@@ -4,3 +4,5 @@ Validation commit ready; trigger the isolated diagnostic only. No training conti
 Corrected execution model: one continuous run from step 100 to 150; split resume snapshots at 109/110, 124/125, and 149/150. Cross-thread count is recorded and excluded from exact hidden-state equality; optimizer/RNG/sampler remain strict.
 
 Tolerance rule: at each checkpoint, empirical max absolute model-weight error is twice the largest measured same-thread continuous-versus-split resume error at that step. Optimizer, schedule, counters, RNG, sampler and evaluation iterator remain exact; thread count is recorded and may differ only in the cross-thread comparison. A cross-thread run is rejected on either hidden-state mismatch or weight error beyond that measured envelope.
+
+Same-host orchestration repair: use a single runner, sequential 2/4-thread continuations, source checkpoint pinned to 310da3e0c9159e18992666b845bf21d02b1c6e9f, save all 12 comparison snapshots, report exact-state mismatches at every comparison before failing. No change to model, RNG restore, optimizer or tolerance rule. A diagnostic pass is not production authorization.

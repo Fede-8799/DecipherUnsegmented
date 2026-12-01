@@ -12,6 +12,8 @@ def walk_diffs(a,b,path="",out=None):
         if not isinstance(b,torch.Tensor) or a.shape!=b.shape or a.dtype!=b.dtype:
             out.append((path,"tensor shape/dtype mismatch")); return out
         x,y=a.rename(None).double(),b.rename(None).double()
+        if not torch.isfinite(x).all() or not torch.isfinite(y).all():
+            out.append((path,"nonfinite tensor")); return out
         if not torch.equal(a.rename(None),b.rename(None)):
             delta=(x-y).abs()
             out.append((path,{"max_abs":float(delta.max()),"mean_abs":float(delta.mean()),
@@ -35,6 +37,8 @@ def exact(a,b,key):
 
 def tensor_summary(a,b):
     diffs=walk_diffs(a,b)
+    structural=[(p,v) for p,v in diffs if not isinstance(v,dict)]
+    if structural: raise AssertionError(f"MODEL_STRUCTURE_MISMATCH {structural[:20]}")
     tensors=[(p,v) for p,v in diffs if isinstance(v,dict)]
     if len(tensors)==0:
         return {"tensor_count":0,"max_abs":0.0,"mean_abs":0.0,"rms_abs":0.0,"max_rel":0.0,"different":0,"numel":0}
@@ -51,19 +55,23 @@ def compare_checkpoints(a,b,label):
     assert a["step"]==b["step"], (label,"step mismatch",a["step"],b["step"])
     if a["manifest"]!=b["manifest"] or a["variant"]!=b["variant"]:
         raise AssertionError((label,"scientific input/configuration mismatch"))
-    # Optimizer, annealing, counters, RNG, sampler, eval iterator and thread provenance are strict.
+    # Collect every exact-state mismatch, but never accept one.
+    exact_errors=[]
     for key in ("version","variant","manifest","step","phase","optimizer","schedule","counters","rng","pending","eval_batches"):
-        exact(a[key],b[key],key)
+        differences=walk_diffs(a[key],b[key],key)
+        if differences: exact_errors.extend(differences[:20])
     assert a["threads"] in (2,4) and b["threads"] in (2,4), (label,"invalid thread provenance")
     if "continuous/2 vs continuous/4" not in label:
         exact(a["threads"],b["threads"],"threads")
     metric_diffs=walk_diffs({m[0]:m[1:] for m in a["accum"]},{m[0]:m[1:] for m in b["accum"]},"accum")
     return {"label":label,"step":a["step"],"model":tensor_summary(a["model"],b["model"]),
+            "exact_state_pass":not exact_errors,"exact_state_errors":exact_errors,
             "metrics_equal":not metric_diffs,"metric_differences":metric_diffs[:20]}
 
 
 root=Path(sys.argv[1])
 all_results=[]
+failed=[]
 for step in (110,125,150):
     same_thread=[]
     for threads in (2,4):
@@ -74,12 +82,15 @@ for step in (110,125,150):
             print("NUMERICAL_COMPARISON",result,flush=True)
             same_thread.append(result)
             all_results.append(result)
+            if not result["exact_state_pass"]:
+                failed.append(f"same-thread exact state: {threads} threads step={step}")
     a=torch.load(root/f"diag-continuous-2/checkpoint-{step}-post_step.pt",map_location="cpu")
     b=torch.load(root/f"diag-continuous-4/checkpoint-{step}-post_step.pt",map_location="cpu")
     cross=compare_checkpoints(a,b,"continuous/2 vs continuous/4")
     envelope=max(r["model"]["max_abs"] for r in same_thread)
     tolerance=max(2.0*envelope,1e-12)
-    passed=cross["model"]["max_abs"]<=tolerance
+    passed=(cross["exact_state_pass"] and all(r["exact_state_pass"] for r in same_thread)
+            and math.isfinite(cross["model"]["max_abs"]) and cross["model"]["max_abs"]<=tolerance)
     report={"step":step,"same_thread_resume_envelope_max_abs":envelope,
             "empirical_weight_tolerance_max_abs":tolerance,
             "cross_thread_max_abs":cross["model"]["max_abs"],
@@ -88,4 +99,7 @@ for step in (110,125,150):
             "pass":passed,"cross_thread":cross}
     print("CROSS_THREAD_GATE",report,flush=True)
     if not passed:
-        raise SystemExit(f"CROSS_THREAD_NUMERICAL_GATE_FAILED step={step}")
+        failed.append(f"cross-thread numerical/exact state step={step}")
+if failed:
+    raise SystemExit("DIAGNOSTIC_GATE_FAILED: " + "; ".join(failed))
+print("DIAGNOSTIC_GATE_PASS: diagnostic only; scientific and production review still required",flush=True)

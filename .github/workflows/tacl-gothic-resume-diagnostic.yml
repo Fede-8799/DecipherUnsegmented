@@ -12,14 +12,7 @@ concurrency:
 jobs:
   gothic-pilot:
     runs-on: ubuntu-22.04
-    timeout-minutes: 55
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        threads: [2, 4]
-    env:
-      DIAG_THREADS: ${{ matrix.threads }}
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,27 +54,27 @@ jobs:
           fi
           test -s "$store/checkpoint.pt"
           test -s "$store/pilot-status.json"
-          test "$(nproc)" -ge "$DIAG_THREADS"
+          test "$(git -C "$store" rev-parse HEAD)" = 310da3e0c9159e18992666b845bf21d02b1c6e9f
+          sha256sum "$store/checkpoint.pt" | tee evidence/source-checkpoint.sha256
+          test "$(nproc)" -ge 4
           nproc
           lscpu
           free -m
           cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max 2>/dev/null || true
           cat /sys/fs/cgroup/cpu/cpu.cfs_quota_us /sys/fs/cgroup/cpu/cpu.cfs_period_us 2>/dev/null || true
-      - name: Compare isolated two-step continuations
+      - name: Run same-host continuous and interrupted continuations
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/tacl/activate-tacl.sh"
           base=$PWD
           cd "$RUNNER_TEMP/tacl/xib"
           python -m py_compile "$base/reproduction/diagnose_gothic_resume.py" "$base/reproduction/compare_gothic_resume_diagnostics.py"
-          for name in continuous split; do
-            mkdir -p "$RUNNER_TEMP/diag-$name-$DIAG_THREADS"
-            cp "$RUNNER_TEMP/gothic-checkpoints/checkpoint.pt" "$RUNNER_TEMP/diag-$name-$DIAG_THREADS/"
+          for threads in 2 4; do
+            for name in continuous split; do
+              mkdir -p "$RUNNER_TEMP/diag-$name-$threads"
+              cp "$RUNNER_TEMP/gothic-checkpoints/checkpoint.pt" "$RUNNER_TEMP/diag-$name-$threads/"
+            done
           done
-          if [ "$DIAG_THREADS" = 2 ]; then
-            mkdir -p "$RUNNER_TEMP/diag-continuous-4"
-            cp "$RUNNER_TEMP/gothic-checkpoints/checkpoint.pt" "$RUNNER_TEMP/diag-continuous-4/"
-          fi
           python -c 'import json,sys; assert json.load(open(sys.argv[1]))["completed_steps"] == 100' "$RUNNER_TEMP/gothic-checkpoints/pilot-status.json"
           diag_run() {
             extra="${4:-}"
@@ -92,18 +85,39 @@ jobs:
               --out "$RUNNER_TEMP/diag-out-$1-$2-$3" --store "$RUNNER_TEMP/diag-$1-$3" \
               --threads "$3" --source-threads "$source_threads" --allow-thread-change --target-step "$2" $extra --local-only --require-checkpoint 2>&1 | tee "$base/evidence/diag-$1-$2-$3.log"
           }
-          diag_run continuous 150 "$DIAG_THREADS" --checkpoint-every-step 2
-          for target in 110 125 150; do
-            diag_run split "$((target-1))" "$DIAG_THREADS" "" "$([ "$DIAG_THREADS" = 4 ] && [ "$target" = 110 ] && echo 2 || echo "$DIAG_THREADS")"
-            diag_run split "$target" "$DIAG_THREADS" "" "$DIAG_THREADS"
+          for threads in 2 4; do
+            diag_run continuous 150 "$threads" --checkpoint-every-step 2
+            for target in 110 125 150; do
+              source_threads="$threads"
+              if [ "$target" = 110 ]; then source_threads=2; fi
+              diag_run split "$((target-1))" "$threads" "" "$source_threads"
+              diag_run split "$target" "$threads" "" "$threads"
+            done
           done
-          if [ "$DIAG_THREADS" = 2 ]; then
-            diag_run continuous 150 4 --checkpoint-every-step 2
-          fi
-          python "$base/reproduction/compare_gothic_resume_diagnostics.py" "$RUNNER_TEMP" | tee "$base/evidence/diagnostic-comparison.log"
+      - name: Preserve selected diagnostic checkpoints
+        if: always()
+        run: |
+          set -euo pipefail
+          for threads in 2 4; do
+            for name in continuous split; do
+              dir="diag-$name-$threads"
+              mkdir -p "evidence/checkpoints/$dir"
+              for step in 110 125 150; do
+                file="checkpoint-$step-post_step.pt"
+                if [ -f "$RUNNER_TEMP/$dir/$file" ]; then
+                  cp "$RUNNER_TEMP/$dir/$file" "evidence/checkpoints/$dir/$file"
+                fi
+              done
+            done
+          done
+      - name: Compare checkpoints on the same runner
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/compare_gothic_resume_diagnostics.py "$PWD/evidence/checkpoints" | tee evidence/diagnostic-comparison.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: resume-diagnostic-${{ github.run_id }}-${{ matrix.threads }}threads
+          name: resume-diagnostic-${{ github.run_id }}-same-host
           path: evidence/
           retention-days: 7
