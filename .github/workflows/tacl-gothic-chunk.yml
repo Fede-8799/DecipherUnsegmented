@@ -61,6 +61,7 @@ jobs:
           fi
           test -s "$store/checkpoint.pt"
           test -s "$store/pilot-status.json"
+          test "$(nproc)" -ge 4
           nproc
           lscpu
           free -m
@@ -76,6 +77,8 @@ jobs:
           python -m py_compile "$base/reproduction/run_gothic_resumable.py"
           if [ "$VERIFY_RESUME" = "true" ]; then
             if python -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["completed_steps"] == 100 else 1)' "$RUNNER_TEMP/gothic-checkpoints/pilot-status.json"; then
+              test "$(git -C "$RUNNER_TEMP/gothic-checkpoints" rev-parse HEAD)" = 310da3e0c9159e18992666b845bf21d02b1c6e9f
+              sha256sum "$RUNNER_TEMP/gothic-checkpoints/checkpoint.pt" | tee "$base/evidence/source-checkpoint.sha256"
               mkdir -p "$RUNNER_TEMP/gate-continuous" "$RUNNER_TEMP/gate-split"
               cp "$RUNNER_TEMP/gothic-checkpoints/checkpoint.pt" "$RUNNER_TEMP/gate-continuous/"
               cp "$RUNNER_TEMP/gothic-checkpoints/checkpoint.pt" "$RUNNER_TEMP/gate-split/"
@@ -84,7 +87,7 @@ jobs:
                   --sample "$RUNNER_TEMP/gothic/sample" \
                   --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
                   --out "$RUNNER_TEMP/gate-out-$1-$2" --store "$RUNNER_TEMP/gate-$1" \
-                  --threads 2 --target-step "$2" --local-only --require-checkpoint
+                  --threads 4 --target-step "$2" --local-only --require-checkpoint --allow-validated-thread-transition
               }
               gate_run continuous 102
               gate_run split 101
@@ -95,11 +98,13 @@ jobs:
               echo "Checkpoint is no longer at 100; on a rerun the first-chunk gate has already been traversed."
             fi
           fi
+          transition=()
+          if [ "$VERIFY_RESUME" = "true" ]; then transition+=(--allow-validated-thread-transition); fi
           PYTHONUNBUFFERED=1 python "$base/reproduction/run_gothic_resumable.py" \
             --sample "$RUNNER_TEMP/gothic/sample" \
             --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
             --out "$RUNNER_TEMP/gothic-pilot" \
-            --store "$RUNNER_TEMP/gothic-checkpoints" --threads 2 --chunk-steps 100 --target-step "$TARGET_STEP" --require-checkpoint 2>&1 | tee "$base/evidence/pilot.log"
+            --store "$RUNNER_TEMP/gothic-checkpoints" --threads 4 --chunk-steps 100 --target-step "$TARGET_STEP" --require-checkpoint "${transition[@]}" 2>&1 | tee "$base/evidence/pilot.log"
       - name: Verify persisted target and evaluation
         run: |
           set -euo pipefail
