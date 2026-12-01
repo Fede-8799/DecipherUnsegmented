@@ -52,8 +52,11 @@ def compare_checkpoints(a,b,label):
     if a["manifest"]!=b["manifest"] or a["variant"]!=b["variant"]:
         raise AssertionError((label,"scientific input/configuration mismatch"))
     # Optimizer, annealing, counters, RNG, sampler, eval iterator and thread provenance are strict.
-    for key in ("version","variant","manifest","step","phase","optimizer","schedule","counters","rng","pending","eval_batches","threads"):
+    for key in ("version","variant","manifest","step","phase","optimizer","schedule","counters","rng","pending","eval_batches"):
         exact(a[key],b[key],key)
+    assert a["threads"] in (2,4) and b["threads"] in (2,4), (label,"invalid thread provenance")
+    if "continuous/2 vs continuous/4" not in label:
+        exact(a["threads"],b["threads"],"threads")
     metric_diffs=walk_diffs({m[0]:m[1:] for m in a["accum"]},{m[0]:m[1:] for m in b["accum"]},"accum")
     return {"label":label,"step":a["step"],"model":tensor_summary(a["model"],b["model"]),
             "metrics_equal":not metric_diffs,"metric_differences":metric_diffs[:20]}
