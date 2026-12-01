@@ -1,4 +1,4 @@
-name: Linear B 2019 lag2 transfer to TACL 2021
+name: Linear B 2019 lag2 transfer to TACL 2021 (axis fix)
 on:
   push:
     branches: [reproduction/linear-b-syllabic-lag2]
@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: linear-b-syllabic-transfer
+  group: linear-b-syllabic-transfer-named-axis-fix
   cancel-in-progress: false
 jobs:
   compare:
