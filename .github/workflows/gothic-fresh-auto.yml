@@ -1,0 +1,72 @@
+name: Gothic bij10 automatic checkpoint chain
+on:
+  push:
+    branches: [reproduction/gothic-fresh-bij10]
+    paths: ['.github/workflows/gothic-fresh-auto.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: gothic-fresh-auto-46749536154
+  cancel-in-progress: false
+jobs:
+  handover:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: '46749536154'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm both durable checkpoints before stopping old replicas
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > /tmp/original-run.json
+          python3 -c 'import json; p=json.load(open("/tmp/original-run.json")); assert p["id"]==46749536154 and p["head_branch"]=="reproduction/gothic-fresh-bij10" and p["head_sha"]=="1e209111b2815ad3c25623b149fcd0a21d922cb8"'
+          for seed in 74823 74824; do
+            ref="reproduction/gothic-fresh-evidence-$SOURCE_RUN-$seed"
+            git fetch --depth 1 origin "refs/heads/$ref"
+            git cat-file -e FETCH_HEAD:checkpoint.pt
+            test "$(git cat-file -s FETCH_HEAD:checkpoint.pt)" -gt 0
+            git show FETCH_HEAD:pilot-status.json > "/tmp/status-$seed.json"
+            python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["fresh_replication"]["seed"]==int(sys.argv[2]) and p["fresh_replication"]["bij_weight"]==10 and 0<p["completed_steps"]<=3000; print("DURABLE_CHECKPOINT",sys.argv[2],p["completed_steps"])' "/tmp/status-$seed.json" "$seed"
+          done
+      - name: Cancel only original two-replica workflow and wait for terminal state
+        run: |
+          set -euo pipefail
+          status="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq .status)"
+          if [[ "$status" != completed ]]; then
+            if ! gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/cancel"; then
+              test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq .status)" = completed
+            fi
+          fi
+          for i in $(seq 1 60); do
+            if [[ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq .status)" == completed ]]; then
+              echo "ORIGINAL_WRITERS_STOPPED"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Original workflow did not reach terminal status; refusing concurrent writes"
+          exit 1
+  stage_750:
+    needs: handover
+    uses: ./.github/workflows/gothic-fresh-stage.yml
+    with:
+      target: 750
+  stage_1500:
+    needs: stage_750
+    uses: ./.github/workflows/gothic-fresh-stage.yml
+    with:
+      target: 1500
+  stage_2250:
+    needs: stage_1500
+    uses: ./.github/workflows/gothic-fresh-stage.yml
+    with:
+      target: 2250
+  stage_3000:
+    needs: stage_2250
+    uses: ./.github/workflows/gothic-fresh-stage.yml
+    with:
+      target: 3000
