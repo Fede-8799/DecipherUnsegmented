@@ -85,6 +85,10 @@ def initialize(args):
         seq = IpaSequence("grc", p)
         _ = seq.feature_matrix
         groups.setdefault(str(seq), []).append(y)
+    syllabic_mode = os.environ.get("LB_SYLLABIC_MODE", "")
+    if syllabic_mode:
+        from syllabic_alignment import install
+        install(syllabic_mode, float(os.environ.get("LB_LAG_WEIGHT", "0.5")))
     manager = ExtractManager()
     source_charset = manager.dl_reg[manager.trainer.tracker.tasks[0]].dataset.corpus.char_sets["lb"]
     actual_vocab = [str(v) for v in manager.model.vocab.vocab]
@@ -102,6 +106,8 @@ def initialize(args):
     if os.environ.get("LB_V2") == "1":
         identity["v2"] = dict(band=g.alignment_band, features=g.feat_groups, bij=g.bij_reg_hyper)
         assert 0 <= g.alignment_band <= 20
+    if syllabic_mode:
+        identity["syllabic"] = dict(mode=syllabic_mode, lag=2, weight=float(os.environ.get("LB_LAG_WEIGHT", "0.5")))
     write_json(args.out/"adapter_identity.json", identity)
     return manager, identity
 
