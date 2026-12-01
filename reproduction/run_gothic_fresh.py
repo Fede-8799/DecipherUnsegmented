@@ -142,7 +142,9 @@ def main(args):
     set_random_seeds(g.random_seed)
     assert not (g.use_oracle or g.use_full_oracle or g.use_vc_oracle or g.segmented)
     assert not args.require_checkpoint and not args.continuation and args.threads == 4
-    assert args.bij_weight == 10 and args.lr_scale == 1.0
+    assert args.seed == 74825 and args.lr_scale == 1.0
+    assert args.target_step in (500,1000,1500,2000,2500,3000)
+    assert args.bij_weight == (100 if args.target_step <= 1000 else 50 if args.target_step <= 2000 else 10)
     assert g.random_seed == args.seed
     assert not args.resume or (args.evidence_run_id and args.evidence_run_id.isdigit())
     assert args.resume or args.evidence_run_id is None
@@ -164,8 +166,8 @@ def main(args):
                    evaluation_scope="same_10pct_transductive", configuration=g.as_dict(),
                    completed_steps=0, evaluations={})
     summary["configuration"] = json.loads(json.dumps(summary["configuration"], default=str))
-    summary["variant"] = "fresh_bij10_low_memory_100x4_v1"
-    summary["fresh_replication"] = dict(seed=args.seed, source_step=0, bij_weight=args.bij_weight, lr_scale=1.0, scope="same_10pct_transductive")
+    summary["variant"] = "fresh_scheduled_c_low_memory_100x4_v1"
+    summary["fresh_replication"] = dict(seed=args.seed, source_step=0, bij_schedule=[[1,1000,100],[1001,2000,50],[2001,3000,10]], lr_scale=1.0, scope="same_10pct_transductive")
     summary["note"] = "Nonlinear per-batch reductions and sampling can change gradients relative to 400x1."
     status_path = g.log_dir / "pilot-status.json"
     atomic_json(status_path, summary)
@@ -271,7 +273,14 @@ def main(args):
             assert saved["completed_steps"] == state["step"]
             assert saved["configuration"]["random_seed"] == args.seed
             # Paths and logging destinations change between runners; scientific settings must not.
-            ignore = {"data_path", "vocab_path", "log_dir"}
+            ignore = {"data_path", "vocab_path", "log_dir", "bij_reg_hyper"}
+            old_weight = saved["configuration"]["bij_reg_hyper"]
+            expected_old = 100 if state["step"] <= 1000 else 50 if state["step"] <= 2000 else 10
+            assert old_weight == expected_old
+            if old_weight != args.bij_weight:
+                assert state["phase"] == "post_step" and ((state["step"] == 1000 and old_weight == 100 and args.bij_weight == 50) or (state["step"] == 2000 and old_weight == 50 and args.bij_weight == 10)), "Unplanned schedule transition"
+                print(f"BIJ_TRANSITION step={state['step']} {old_weight}->{args.bij_weight}", flush=True)
+            current_configuration = summary["configuration"]
             assert {k:v for k,v in saved["configuration"].items() if k not in ignore} == {k:v for k,v in summary["configuration"].items() if k not in ignore}, "Configuration changed"
             assert json.loads((args.store / "pilot-status.json").read_text()) == saved, "Checkpoint/status mismatch"
             assert set(state["schedule"]) == set(schedule_names)
@@ -286,6 +295,7 @@ def main(args):
             manager.evaluator.dl.batch_sampler.idx_batches = state["eval_batches"]
             accum = Metrics(*(Metric(n, v, w, report_mean=r) for n,v,w,r in state["accum"]))
             summary.update(saved)
+            summary["configuration"] = current_configuration
             restore_rng(state["rng"])
             assert trainer.global_step == state["step"]
             print(f"RESUME_GATE_PASS seed={args.seed} step={trainer.global_step} phase={state['phase']}", flush=True)
@@ -300,6 +310,9 @@ def main(args):
         assert args.resume or start == 0, "Fresh replication must start at zero"
         target = min(g.num_steps, start + args.chunk_steps) if args.target_step is None else args.target_step
         assert 0 < target <= g.num_steps
+        assert start >= (0 if args.bij_weight == 100 else 1000 if args.bij_weight == 50 else 2000)
+        assert target <= (1000 if args.bij_weight == 100 else 2000 if args.bij_weight == 50 else 3000)
+        assert g.bij_reg_hyper == args.bij_weight
         if start >= target:
             print(f"TARGET_ALREADY_REACHED start={start} target={target}", flush=True)
             return
@@ -368,7 +381,7 @@ if __name__ == "__main__":
     cli.add_argument("--lr-scale", type=float, choices=(1.0,0.5), default=1.0)
     cli.add_argument("--bij-weight", type=float, choices=(100.0,50.0,25.0,10.0,0.0), default=100.0)
     cli.add_argument("--continuation", action="store_true")
-    cli.add_argument("--seed", type=int, required=True, choices=(74823,74824))
+    cli.add_argument("--seed", type=int, required=True, choices=(74825,))
     cli.add_argument("--resume", action="store_true")
     cli.add_argument("--evidence-run-id")
     main(cli.parse_args())
