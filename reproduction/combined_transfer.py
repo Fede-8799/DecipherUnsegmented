@@ -47,9 +47,10 @@ def install_shared_inventory(flow_path=None):
             if row:
                 total = sum(row.values())
                 if total > 0:
-                    probs = ll.new_full((vocab_size,),0.1/vocab_size)
+                    assert total <= 1.000001
+                    probs = ll.new_full((vocab_size,),(1.-0.9*total)/vocab_size)
                     for k,v in row.items():
-                        probs[int(k)] += 0.9*v/total
+                        probs[int(k)] += 0.9*v
                     bias[:,col] = (probs*vocab_size).log()
         ret.ll = torch.where(ll > -9999., ll + bias, ll).rename("vocab","viable")
         return ret
