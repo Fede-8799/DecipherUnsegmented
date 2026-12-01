@@ -259,7 +259,10 @@ def main(args):
         if checkpoint.exists():
             state = torch.load(checkpoint, map_location="cpu")
             assert state["version"] == 1 and state["variant"] == summary["variant"]
-            assert state["manifest"] == manifest and state["threads"] == args.threads
+            assert state["manifest"] == manifest
+            if state["threads"] != args.threads:
+                assert args.local_only and args.allow_thread_change, "Thread configuration mismatch"
+                print(f"DIAGNOSTIC_THREAD_CHANGE {state['threads']} -> {args.threads}; independent local copy only", flush=True)
             trainer.model.load_state_dict(state["model"], strict=True)
             trainer.optimizer.load_state_dict(state["optimizer"])
             for n, v in state["schedule"].items():
@@ -333,7 +336,8 @@ if __name__ == "__main__":
     for name in ("sample", "vocab", "out"):
         cli.add_argument(f"--{name}", required=True, type=lambda value: Path(value).resolve())
     cli.add_argument("--store", required=True, type=lambda v: Path(v).resolve())
-    cli.add_argument("--threads", type=int, default=2)
+    cli.add_argument("--threads", type=int, choices=[2,4], default=4)
+    cli.add_argument("--allow-thread-change", action="store_true")
     cli.add_argument("--chunk-steps", type=int, default=100)
     cli.add_argument("--target-step", type=int)
     cli.add_argument("--local-only", action="store_true")
