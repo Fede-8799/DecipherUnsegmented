@@ -1,0 +1,106 @@
+name: Gothic fresh checkpoint continuation stage
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: number
+permissions:
+  contents: write
+  actions: read
+jobs:
+  resume:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        seed: [74823, 74824]
+    concurrency:
+      group: gothic-fresh-resume-46749536154-${{ matrix.seed }}
+      cancel-in-progress: false
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+    env:
+      SEED: ${{ matrix.seed }}
+      SOURCE_RUN: '46749536154'
+      TARGET: ${{ inputs.target }}
+      GH_TOKEN: ${{ github.token }}
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard against concurrent checkpoint writers
+        id: gate
+        run: |
+          set -euo pipefail
+          status="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq .status)"
+          if [ "$status" != completed ]; then
+            echo "::error::Original workflow is still active; refusing to resume concurrently"
+            exit 1
+          fi
+          ref="reproduction/gothic-fresh-evidence-$SOURCE_RUN-$SEED"
+          git fetch --depth 1 origin "refs/heads/$ref"
+          git worktree add --detach "$RUNNER_TEMP/fresh-store" FETCH_HEAD
+          test -s "$RUNNER_TEMP/fresh-store/checkpoint.pt"
+          test -s "$RUNNER_TEMP/fresh-store/pilot-status.json"
+          python3 - "$RUNNER_TEMP/fresh-store/pilot-status.json" "$SEED" "$TARGET" <<'PY'
+          import json,sys,os
+          p=json.load(open(sys.argv[1]))
+          assert p["fresh_replication"]["seed"]==int(sys.argv[2])
+          assert p["fresh_replication"]["bij_weight"]==10
+          assert 0 < p["completed_steps"] <= 3000
+          target=int(sys.argv[3])
+          assert target in (750,1500,2250,3000)
+          # At stage boundaries 750/2250 evaluation is not due.
+          done=p["completed_steps"]>=target and (target%100!=0 or f"0_{target}" in p["evaluations"])
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("done="+str(done).lower()+"\n")
+          print("CHECKPOINT_FOUND",p["completed_steps"],"completed",done)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.done != 'true'
+        with:
+          python-version: '3.12'
+      - name: Install and validate pinned environment
+        if: steps.gate.outputs.done != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/validation
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Verify identical corpus
+        if: steps.gate.outputs.done != 'true'
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic" 2>&1 | tee evidence/data.log
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          test "$(nproc)" -ge 4
+      - name: Resume existing checkpoint to stage target
+        if: steps.gate.outputs.done != 'true'
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          python -m py_compile "$base/reproduction/run_gothic_fresh.py"
+          python "$base/reproduction/run_gothic_fresh.py" --sample "$RUNNER_TEMP/gothic/sample" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" --out "$RUNNER_TEMP/fresh-out" --store "$RUNNER_TEMP/fresh-store" --threads 4 --chunk-steps 3000 --target-step "$TARGET" --lr-scale 1.0 --bij-weight 10 --seed "$SEED" --resume --evidence-run-id "$SOURCE_RUN" 2>&1 | tee "$base/evidence/resume.log"
+          python -c 'import json,sys; p=json.load(open(sys.argv[1])); target=int(sys.argv[3]); assert p["completed_steps"]==target; assert target%100!=0 or f"0_{target}" in p["evaluations"]; assert p["fresh_replication"]["seed"]==int(sys.argv[2]); print("STAGE_COMPLETE",target,json.dumps(p["evaluations"].get(f"0_{target}")))' "$RUNNER_TEMP/fresh-store/pilot-status.json" "$SEED" "$TARGET"
+      - name: Collect status
+        if: always()
+        run: |
+          mkdir -p evidence
+          if [ -f "$RUNNER_TEMP/fresh-store/pilot-status.json" ]; then cp "$RUNNER_TEMP/fresh-store/pilot-status.json" evidence/; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-fresh-resume-${{ matrix.seed }}-${{ inputs.target }}-${{ github.run_id }}
+          path: evidence/
+          retention-days: 30
