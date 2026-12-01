@@ -144,6 +144,8 @@ def main(args):
     assert not args.require_checkpoint and not args.continuation and args.threads == 4
     assert args.bij_weight == 10 and args.lr_scale == 1.0
     assert g.random_seed == args.seed
+    assert not args.resume or (args.evidence_run_id and args.evidence_run_id.isdigit())
+    assert args.resume or args.evidence_run_id is None
     if not args.local_only:
         assert os.environ.get('GITHUB_RUN_ID','').isdigit()
     assert g.bij_reg_hyper == args.bij_weight
@@ -251,15 +253,51 @@ def main(args):
         if not args.local_only:
             subprocess.run(["git", "-C", str(args.store), "add", "checkpoint.pt", "pilot-status.json"], check=True)
             subprocess.run(["git", "-C", str(args.store), "commit", "-m", f"Gothic checkpoint {step} {phase}"], check=True)
-            subprocess.run(["git", "-C", str(args.store), "push", "origin", "HEAD:refs/heads/reproduction/gothic-fresh-evidence-"+os.environ["GITHUB_RUN_ID"]+"-"+str(args.seed)], check=True)
+            subprocess.run(["git", "-C", str(args.store), "push", "origin", "HEAD:refs/heads/reproduction/gothic-fresh-evidence-"+(args.evidence_run_id or os.environ["GITHUB_RUN_ID"])+"-"+str(args.seed)], check=True)
         print(f"PERSISTED step={step} phase={phase}", flush=True)
 
     def resumable_train(dl_reg):
         accum = Metrics()
-        if checkpoint.exists():
+        if args.resume:
+            if not checkpoint.is_file():
+                raise RuntimeError("Required checkpoint missing; refusing fresh start")
+            state = torch.load(checkpoint, map_location="cpu")
+            assert state["version"] == 1 and state["variant"] == summary["variant"]
+            assert state["manifest"] == manifest and state["threads"] == args.threads == 4
+            assert state["phase"] in ("post_step", "pre_eval")
+            assert 0 < state["step"] <= g.num_steps
+            saved = state["summary"]
+            assert saved["fresh_replication"] == summary["fresh_replication"]
+            assert saved["completed_steps"] == state["step"]
+            assert saved["configuration"]["random_seed"] == args.seed
+            # Paths and logging destinations change between runners; scientific settings must not.
+            ignore = {"data_path", "vocab_path", "log_dir"}
+            assert {k:v for k,v in saved["configuration"].items() if k not in ignore} == {k:v for k,v in summary["configuration"].items() if k not in ignore}, "Configuration changed"
+            assert json.loads((args.store / "pilot-status.json").read_text()) == saved, "Checkpoint/status mismatch"
+            assert set(state["schedule"]) == set(schedule_names)
+            assert set(state["counters"]) == set(tracker_names)
+            trainer.model.load_state_dict(state["model"], strict=True)
+            trainer.optimizer.load_state_dict(state["optimizer"])
+            for n, v in state["schedule"].items():
+                setattr(trainer, n, v)
+            for n, v in state["counters"].items():
+                trainer.tracker[n]._pbar.count = v
+            sampler.pending = state["pending"]
+            manager.evaluator.dl.batch_sampler.idx_batches = state["eval_batches"]
+            accum = Metrics(*(Metric(n, v, w, report_mean=r) for n,v,w,r in state["accum"]))
+            summary.update(saved)
+            restore_rng(state["rng"])
+            assert trainer.global_step == state["step"]
+            print(f"RESUME_GATE_PASS seed={args.seed} step={trainer.global_step} phase={state['phase']}", flush=True)
+            if state["phase"] == "pre_eval":
+                trainer.try_check(accum)
+                ev = trainer.try_evaluate()
+                trainer.try_save(ev)
+                persist(accum, "post_step")
+        elif checkpoint.exists():
             raise RuntimeError("Fresh replication refuses an existing checkpoint")
         start = trainer.global_step
-        assert start == 0, "Fresh replication must start at zero"
+        assert args.resume or start == 0, "Fresh replication must start at zero"
         target = min(g.num_steps, start + args.chunk_steps) if args.target_step is None else args.target_step
         assert 0 < target <= g.num_steps
         if start >= target:
@@ -331,4 +369,6 @@ if __name__ == "__main__":
     cli.add_argument("--bij-weight", type=float, choices=(100.0,50.0,25.0,10.0,0.0), default=100.0)
     cli.add_argument("--continuation", action="store_true")
     cli.add_argument("--seed", type=int, required=True, choices=(74823,74824))
+    cli.add_argument("--resume", action="store_true")
+    cli.add_argument("--evidence-run-id")
     main(cli.parse_args())
