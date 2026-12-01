@@ -1,0 +1,55 @@
+name: Linear B training resume smoke
+on:
+  push:
+    branches: [reproduction/linear-b-validation]
+    paths:
+      - '.github/workflows/linear-b-resume-smoke.yml'
+      - 'reproduction/linear_b_resume_smoke.py'
+      - 'reproduction/verify_linear_b_resume_smoke.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linear-b-resume-smoke
+  cancel-in-progress: false
+jobs:
+  resume-smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned blind corpus
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o corpus.cog
+          python -m py_compile reproduction/linear_b_adapter.py
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out split
+          cp split/manifest.json evidence/
+          mv split/blind "$RUNNER_TEMP/blind"
+          rm -rf split corpus.cog
+      - name: Install pinned TACL environment
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+      - name: Compare continuous training and fresh-process checkpoint resume
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/linear_b_resume_smoke.py" --blind "$RUNNER_TEMP/blind" --out "$base/evidence/continuous" --target 4 2>&1 | tee "$base/evidence/continuous.log"
+          python "$base/reproduction/linear_b_resume_smoke.py" --blind "$RUNNER_TEMP/blind" --out "$base/evidence/split" --target 2 2>&1 | tee "$base/evidence/split.log"
+          python "$base/reproduction/linear_b_resume_smoke.py" --blind "$RUNNER_TEMP/blind" --out "$base/evidence/resumed" --target 4 --resume "$base/evidence/split/checkpoint.pt" 2>&1 | tee "$base/evidence/resumed.log"
+          python "$base/reproduction/verify_linear_b_resume_smoke.py" "$base/evidence/continuous/checkpoint.pt" "$base/evidence/resumed/checkpoint.pt" 2>&1 | tee "$base/evidence/comparison.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linear-b-resume-smoke
+          path: evidence/
