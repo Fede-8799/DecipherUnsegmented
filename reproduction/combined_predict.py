@@ -19,7 +19,7 @@ for k in SCHEDULE:
 train=read_json(blind/"train.json")
 words=sorted(random.Random(20261201).sample(train,round(len(train)*.10)))
 scores={}
-predict(manager,identity,words,full_ranks=dict.fromkeys(words,[]),score_rows=scores)
+predict(manager,identity,words,full_ranks=dict.fromkeys(words,[]),score_rows=scores,score_limit=None)
 assert sha(ckpt)==digest
 ids={s:i for i,s in enumerate(identity["source_ids"])}
 rows={",".join(str(ids[s]) for s in w):scores.get(w,[]) for w in words}
