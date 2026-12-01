@@ -1,7 +1,7 @@
 name: TACL Gothic isolated resume diagnostic
 on:
   push:
-    branches: [reproduction/tacl2021-validation]
+    branches: [reproduction/numerical-resume-validation]
     paths: ['reproduction/GOTHIC_RESUME_DIAGNOSTIC']
   workflow_dispatch:
 permissions:
@@ -74,22 +74,28 @@ jobs:
           base=$PWD
           cd "$RUNNER_TEMP/tacl/xib"
           python -m py_compile "$base/reproduction/diagnose_gothic_resume.py" "$base/reproduction/compare_gothic_resume_diagnostics.py"
-          for name in continuous repeat split; do
-            mkdir -p "$RUNNER_TEMP/diag-$name"
-            cp "$RUNNER_TEMP/gothic-checkpoints/checkpoint.pt" "$RUNNER_TEMP/diag-$name/"
+          for name in continuous split; do
+            mkdir -p "$RUNNER_TEMP/diag-$name-$DIAG_THREADS"
+            cp "$RUNNER_TEMP/gothic-checkpoints/checkpoint.pt" "$RUNNER_TEMP/diag-$name-$DIAG_THREADS/"
           done
           python -c 'import json,sys; assert json.load(open(sys.argv[1]))["completed_steps"] == 100' "$RUNNER_TEMP/gothic-checkpoints/pilot-status.json"
           diag_run() {
             PYTHONUNBUFFERED=1 python "$base/reproduction/diagnose_gothic_resume.py" \
               --sample "$RUNNER_TEMP/gothic/sample" \
               --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
-              --out "$RUNNER_TEMP/diag-out-$1-$2" --store "$RUNNER_TEMP/diag-$1" \
-              --threads "$DIAG_THREADS" --allow-thread-change --target-step "$2" --local-only --require-checkpoint 2>&1 | tee "$base/evidence/diag-$1-$2.log"
+              --out "$RUNNER_TEMP/diag-out-$1-$2-$3" --store "$RUNNER_TEMP/diag-$1-$3" \
+              --threads "$3" --source-threads "$DIAG_THREADS" --allow-thread-change --target-step "$2" --local-only --require-checkpoint 2>&1 | tee "$base/evidence/diag-$1-$2-$3.log"
           }
-          diag_run continuous 102
-          diag_run repeat 102
-          diag_run split 101
-          diag_run split 102
+          for target in 110 125 150; do
+            diag_run continuous "$target" "$DIAG_THREADS"
+            diag_run split "$((target-1))" "$DIAG_THREADS"
+            diag_run split "$target" "$DIAG_THREADS"
+          done
+          if [ "$DIAG_THREADS" = 2 ]; then
+            diag_run continuous 110 4
+            diag_run continuous 125 4
+            diag_run continuous 150 4
+          fi
           python "$base/reproduction/compare_gothic_resume_diagnostics.py" "$RUNNER_TEMP" | tee "$base/evidence/diagnostic-comparison.log"
       - uses: actions/upload-artifact@v4
         if: always()
