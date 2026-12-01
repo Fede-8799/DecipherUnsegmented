@@ -1,0 +1,66 @@
+name: Linear B early development evaluation (500)
+on:
+  push:
+    branches: [reproduction/linear-b-validation]
+    paths:
+      - '.github/workflows/linear-b-early-dev-500.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linear-b-early-dev-500
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned blind inputs and immutable checkpoint
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o corpus.cog
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out split
+          cp split/manifest.json evidence/
+          mv split/blind "$RUNNER_TEMP/blind"
+          rm -rf split corpus.cog
+          rm "$RUNNER_TEMP/blind/test.json"
+          git fetch --depth 1 origin 0f6e22fb452f67f083edbbd51f31318167310a16
+          git show FETCH_HEAD:checkpoint.pt > "$RUNNER_TEMP/checkpoint.pt"
+          git show FETCH_HEAD:linear-b-status.json > evidence/source-status.json
+          sha256sum "$RUNNER_TEMP/checkpoint.pt" > evidence/checkpoint.sha256
+          echo 0f6e22fb452f67f083edbbd51f31318167310a16 > evidence/source-commit.txt
+      - name: Install pinned environment
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+      - name: Evaluate frozen model on 92 blind dev forms
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          python -c 'import torch,json,sys; s=torch.load(sys.argv[1],map_location="cpu"); assert s["run_id"]=="46674757422" and s["step"]==500 and s["phase"]=="post_step" and s["threads"]==4; json.dump(s["identity"],open(sys.argv[2],"w"),ensure_ascii=False); print("PINNED_CHECKPOINT_PASS step=500")' "$RUNNER_TEMP/checkpoint.pt" "$RUNNER_TEMP/identity.json"
+          python "$base/reproduction/linear_b_adapter.py" --blind "$RUNNER_TEMP/blind" --out "$RUNNER_TEMP/prediction" --checkpoint "$RUNNER_TEMP/checkpoint.pt" --expected-identity "$RUNNER_TEMP/identity.json" --split dev 2>&1 | tee "$base/evidence/inference.log"
+          cp "$RUNNER_TEMP/prediction/predictions.json" "$base/evidence/dev-predictions.json"
+          sha256sum -c "$base/evidence/checkpoint.sha256"
+      - name: Score only dev predictions after inference
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o corpus.cog
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out score-data
+          python reproduction/linear_b_benchmark.py score --out score-data --split dev --predictions evidence/dev-predictions.json | tee evidence/dev-score.json
+          rm -rf corpus.cog score-data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linear-b-early-dev-500
+          path: evidence/
+          retention-days: 30
