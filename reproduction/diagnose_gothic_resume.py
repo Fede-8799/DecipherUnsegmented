@@ -314,7 +314,7 @@ def main(args):
             trainer.try_check(accum)
             ev = trainer.try_evaluate()
             trainer.try_save(ev)
-            if args.local_only or step % 25 == 0 or step == target:
+            if args.checkpoint_every_step or (not args.local_only and step % 25 == 0) or step == target:
                 persist(accum, "post_step")
 
     with patch.object(trainer, "train", resumable_train), \
@@ -342,6 +342,7 @@ if __name__ == "__main__":
     cli.add_argument("--allow-thread-change", action="store_true")
     cli.add_argument("--chunk-steps", type=int, default=100)
     cli.add_argument("--source-threads", type=int, choices=[2, 4])
+    cli.add_argument("--checkpoint-every-step", action="store_true")
     cli.add_argument("--target-step", type=int)
     cli.add_argument("--local-only", action="store_true")
     cli.add_argument("--require-checkpoint", action="store_true")
