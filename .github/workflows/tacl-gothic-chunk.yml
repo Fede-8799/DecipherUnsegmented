@@ -1,0 +1,126 @@
+name: TACL Gothic checkpoint chunk
+
+on:
+  workflow_call:
+    inputs:
+      target_step:
+        required: true
+        type: number
+      verify_resume:
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  gothic-pilot:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 55
+    env:
+      TARGET_STEP: ${{ inputs.target_step }}
+      VERIFY_RESUME: ${{ inputs.verify_resume }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned TACL environment
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/validation
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          cp "$RUNNER_TEMP/tacl/installed.txt" evidence/
+      - name: Verify the FinalPgm acceptance gate
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Rebuild the independent inputs and verify the deterministic sample
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic" 2>&1 | tee evidence/data.log
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+      - name: Prepare persistent checkpoint worktree
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ref=refs/heads/reproduction/gothic-checkpoints-v3
+          store="$RUNNER_TEMP/gothic-checkpoints"
+          if git ls-remote --exit-code origin "$ref"; then
+            git fetch --depth 1 origin "$ref"
+            git worktree add --detach "$store" FETCH_HEAD
+          else
+            rc=$?
+            test "$rc" = 2
+            git worktree add --detach "$store" HEAD
+          fi
+          test -s "$store/checkpoint.pt"
+          test -s "$store/pilot-status.json"
+          nproc
+          lscpu
+          free -m
+          cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max 2>/dev/null || true
+          cat /sys/fs/cgroup/cpu/cpu.cfs_quota_us /sys/fs/cgroup/cpu/cpu.cfs_period_us 2>/dev/null || true
+      - name: Train and evaluate FinalPgm on the Gothic sample
+        timeout-minutes: 50
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          python -m py_compile "$base/reproduction/run_gothic_resumable.py"
+          if [ "$VERIFY_RESUME" = "true" ]; then
+            if python -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["completed_steps"] == 100 else 1)' "$RUNNER_TEMP/gothic-checkpoints/pilot-status.json"; then
+              mkdir -p "$RUNNER_TEMP/gate-continuous" "$RUNNER_TEMP/gate-split"
+              cp "$RUNNER_TEMP/gothic-checkpoints/checkpoint.pt" "$RUNNER_TEMP/gate-continuous/"
+              cp "$RUNNER_TEMP/gothic-checkpoints/checkpoint.pt" "$RUNNER_TEMP/gate-split/"
+              gate_run() {
+                PYTHONUNBUFFERED=1 python "$base/reproduction/run_gothic_resumable.py" \
+                  --sample "$RUNNER_TEMP/gothic/sample" \
+                  --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
+                  --out "$RUNNER_TEMP/gate-out-$1-$2" --store "$RUNNER_TEMP/gate-$1" \
+                  --threads 2 --target-step "$2" --local-only --require-checkpoint
+              }
+              gate_run continuous 102
+              gate_run split 101
+              gate_run split 102
+              python "$base/reproduction/verify_gothic_resume.py" \
+                "$RUNNER_TEMP/gate-continuous/checkpoint.pt" "$RUNNER_TEMP/gate-split/checkpoint.pt"
+            else
+              echo "Checkpoint is no longer at 100; on a rerun the first-chunk gate has already been traversed."
+            fi
+          fi
+          PYTHONUNBUFFERED=1 python "$base/reproduction/run_gothic_resumable.py" \
+            --sample "$RUNNER_TEMP/gothic/sample" \
+            --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
+            --out "$RUNNER_TEMP/gothic-pilot" \
+            --store "$RUNNER_TEMP/gothic-checkpoints" --threads 2 --chunk-steps 100 --target-step "$TARGET_STEP" --require-checkpoint 2>&1 | tee "$base/evidence/pilot.log"
+      - name: Verify persisted target and evaluation
+        run: |
+          set -euo pipefail
+          python -c 'import json,sys; p=json.load(open(sys.argv[1])); n=int(sys.argv[2]); assert p["completed_steps"] >= n and "0_"+str(n) in p["evaluations"], p["completed_steps"]; print("TARGET VERIFIED", n, p["evaluations"]["0_"+str(n)])' "$RUNNER_TEMP/gothic-checkpoints/pilot-status.json" "$TARGET_STEP"
+      - name: Collect status, metrics and the latest native checkpoint
+        if: always()
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/gothic-pilot"
+          mkdir -p evidence/pilot
+          for path in pilot-status.json log; do
+            if test -f "$dir/$path"; then cp "$dir/$path" evidence/pilot/; fi
+          done
+          if test -d "$dir"; then
+            latest=$(find "$dir" -maxdepth 1 -name '*.latest' | sort -V | tail -1)
+            if test -n "$latest"; then cp "$latest" evidence/pilot/; fi
+            find "$dir" -maxdepth 1 -name '*tfevents*' -exec cp {} evidence/pilot/ \;
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tacl-gothic-pilot-${{ github.run_id }}-${{ inputs.target_step }}-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 30
