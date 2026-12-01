@@ -1,0 +1,1 @@
+Diagnose exact resume failure from step 100 with three isolated continuations and full numerical and RNG comparison. Read-only workflow; no production checkpoint writes or full training restart.
