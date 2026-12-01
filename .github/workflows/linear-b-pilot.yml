@@ -1,0 +1,237 @@
+name: Linear B gated 3000-step pilot
+on:
+  push:
+    branches: [reproduction/linear-b-validation]
+    paths:
+      - '.github/workflows/linear-b-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: linear-b-3000-pilot
+  cancel-in-progress: false
+jobs:
+  numerical-gate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned blind inputs
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o corpus.cog
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out split
+          cp split/manifest.json evidence/
+          mv split/blind "$RUNNER_TEMP/blind"
+          rm -rf split corpus.cog
+          rm "$RUNNER_TEMP/blind/test.json"
+          python -m py_compile reproduction/run_linear_b_pilot.py reproduction/verify_linear_b_resume_gate.py
+      - name: Install pinned environment
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+      - name: Independent numerical acceptance gate
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          test "$(nproc)" -ge 4
+          runner="$base/reproduction/run_linear_b_pilot.py"
+          python "$runner" --blind "$RUNNER_TEMP/blind" --out "$RUNNER_TEMP/continuous-out" --store "$base/evidence/continuous" --target 20 2>&1 | tee "$base/evidence/continuous.log"
+          python "$runner" --blind "$RUNNER_TEMP/blind" --out "$RUNNER_TEMP/split-out" --store "$base/evidence/split" --target 10 2>&1 | tee "$base/evidence/split.log"
+          python "$runner" --blind "$RUNNER_TEMP/blind" --out "$RUNNER_TEMP/resume-out" --store "$base/evidence/resumed" --target 20 --resume "$base/evidence/split/checkpoint.pt" 2>&1 | tee "$base/evidence/resumed.log"
+          python "$base/reproduction/verify_linear_b_resume_gate.py" "$base/evidence/continuous/checkpoint.pt" "$base/evidence/resumed/checkpoint.pt" 2>&1 | tee "$base/evidence/gate.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linear-b-independent-gate
+          path: evidence/
+          retention-days: 30
+  step-100:
+    name: Linear B to 100
+    needs: numerical-gate
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 100
+  step-200:
+    name: Linear B to 200
+    needs: step-100
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 200
+  step-300:
+    name: Linear B to 300
+    needs: step-200
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 300
+  step-400:
+    name: Linear B to 400
+    needs: step-300
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 400
+  step-500:
+    name: Linear B to 500
+    needs: step-400
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 500
+  step-600:
+    name: Linear B to 600
+    needs: step-500
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 600
+  step-700:
+    name: Linear B to 700
+    needs: step-600
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 700
+  step-800:
+    name: Linear B to 800
+    needs: step-700
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 800
+  step-900:
+    name: Linear B to 900
+    needs: step-800
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 900
+  step-1000:
+    name: Linear B to 1000
+    needs: step-900
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 1000
+  step-1100:
+    name: Linear B to 1100
+    needs: step-1000
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 1100
+  step-1200:
+    name: Linear B to 1200
+    needs: step-1100
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 1200
+  step-1300:
+    name: Linear B to 1300
+    needs: step-1200
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 1300
+  step-1400:
+    name: Linear B to 1400
+    needs: step-1300
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 1400
+  step-1500:
+    name: Linear B to 1500
+    needs: step-1400
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 1500
+  step-1600:
+    name: Linear B to 1600
+    needs: step-1500
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 1600
+  step-1700:
+    name: Linear B to 1700
+    needs: step-1600
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 1700
+  step-1800:
+    name: Linear B to 1800
+    needs: step-1700
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 1800
+  step-1900:
+    name: Linear B to 1900
+    needs: step-1800
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 1900
+  step-2000:
+    name: Linear B to 2000
+    needs: step-1900
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 2000
+  step-2100:
+    name: Linear B to 2100
+    needs: step-2000
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 2100
+  step-2200:
+    name: Linear B to 2200
+    needs: step-2100
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 2200
+  step-2300:
+    name: Linear B to 2300
+    needs: step-2200
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 2300
+  step-2400:
+    name: Linear B to 2400
+    needs: step-2300
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 2400
+  step-2500:
+    name: Linear B to 2500
+    needs: step-2400
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 2500
+  step-2600:
+    name: Linear B to 2600
+    needs: step-2500
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 2600
+  step-2700:
+    name: Linear B to 2700
+    needs: step-2600
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 2700
+  step-2800:
+    name: Linear B to 2800
+    needs: step-2700
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 2800
+  step-2900:
+    name: Linear B to 2900
+    needs: step-2800
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 2900
+  step-3000:
+    name: Linear B to 3000
+    needs: step-2900
+    uses: ./.github/workflows/linear-b-pilot-chunk.yml
+    with:
+      target: 3000
