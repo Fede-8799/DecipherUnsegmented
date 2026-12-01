@@ -1,4 +1,4 @@
-name: Linear B combined 2019 strategies on TACL 2021
+name: Linear B combined 2019 strategies on TACL 2021 (axis fix)
 on:
   push:
     branches: [reproduction/linear-b-syllabic-lag2]
@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: linear-b-combined-transfer
+  group: linear-b-combined-transfer-named-axis-fix
   cancel-in-progress: false
 jobs:
   restart:
