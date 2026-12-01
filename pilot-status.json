@@ -200,6 +200,33 @@
           "matches": 7
         }
       }
+    },
+    "0_300": {
+      "original_evaluator": {
+        "f1": 0.008398653255655949,
+        "matches": 15.0,
+        "precision": 0.005124701059087377,
+        "recall": 0.023255813953127816,
+        "total_correct": 645.0,
+        "total_pred": 2927.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.015503875968992248,
+          "eligible_gold": 645,
+          "matches": 10
+        },
+        "A@10": {
+          "accuracy": 0.018604651162790697,
+          "eligible_gold": 645,
+          "matches": 12
+        },
+        "A@5": {
+          "accuracy": 0.015503875968992248,
+          "eligible_gold": 645,
+          "matches": 10
+        }
+      }
     }
   },
   "note": "Nonlinear per-batch reductions and sampling can change gradients relative to 400x1.",
