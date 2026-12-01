@@ -1,0 +1,41 @@
+name: Gothic replica C 100-50-10 automatic checkpoint chain
+on:
+  push:
+    branches: [reproduction/gothic-fresh-scheduled-c]
+    paths: ['.github/workflows/gothic-scheduled-c.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gothic-scheduled-c
+  cancel-in-progress: false
+jobs:
+  stage_500:
+    uses: ./.github/workflows/gothic-scheduled-c-stage.yml
+    with:
+      target: 500
+  stage_1000:
+    needs: stage_500
+    uses: ./.github/workflows/gothic-scheduled-c-stage.yml
+    with:
+      target: 1000
+  stage_1500:
+    needs: stage_1000
+    uses: ./.github/workflows/gothic-scheduled-c-stage.yml
+    with:
+      target: 1500
+  stage_2000:
+    needs: stage_1500
+    uses: ./.github/workflows/gothic-scheduled-c-stage.yml
+    with:
+      target: 2000
+  stage_2500:
+    needs: stage_2000
+    uses: ./.github/workflows/gothic-scheduled-c-stage.yml
+    with:
+      target: 2500
+  stage_3000:
+    needs: stage_2500
+    uses: ./.github/workflows/gothic-scheduled-c-stage.yml
+    with:
+      target: 3000
