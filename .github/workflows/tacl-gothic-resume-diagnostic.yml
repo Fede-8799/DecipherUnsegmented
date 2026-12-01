@@ -85,19 +85,20 @@ jobs:
           python -c 'import json,sys; assert json.load(open(sys.argv[1]))["completed_steps"] == 100' "$RUNNER_TEMP/gothic-checkpoints/pilot-status.json"
           diag_run() {
             extra="${4:-}"
+            source_threads="$5"
             PYTHONUNBUFFERED=1 python "$base/reproduction/diagnose_gothic_resume.py" \
               --sample "$RUNNER_TEMP/gothic/sample" \
               --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
               --out "$RUNNER_TEMP/diag-out-$1-$2-$3" --store "$RUNNER_TEMP/diag-$1-$3" \
-              --threads "$3" --source-threads "$DIAG_THREADS" --allow-thread-change --target-step "$2" $extra --local-only --require-checkpoint 2>&1 | tee "$base/evidence/diag-$1-$2-$3.log"
+              --threads "$3" --source-threads "$source_threads" --allow-thread-change --target-step "$2" $extra --local-only --require-checkpoint 2>&1 | tee "$base/evidence/diag-$1-$2-$3.log"
           }
-          diag_run continuous 150 "$DIAG_THREADS" --checkpoint-every-step
+          diag_run continuous 150 "$DIAG_THREADS" --checkpoint-every-step 2
           for target in 110 125 150; do
-            diag_run split "$((target-1))" "$DIAG_THREADS"
-            diag_run split "$target" "$DIAG_THREADS"
+            diag_run split "$((target-1))" "$DIAG_THREADS" "" "$([ "$DIAG_THREADS" = 4 ] && [ "$target" = 110 ] && echo 2 || echo "$DIAG_THREADS")"
+            diag_run split "$target" "$DIAG_THREADS" "" "$DIAG_THREADS"
           done
           if [ "$DIAG_THREADS" = 2 ]; then
-            diag_run continuous 150 4 --checkpoint-every-step
+            diag_run continuous 150 4 --checkpoint-every-step 2
           fi
           python "$base/reproduction/compare_gothic_resume_diagnostics.py" "$RUNNER_TEMP" | tee "$base/evidence/diagnostic-comparison.log"
       - uses: actions/upload-artifact@v4
