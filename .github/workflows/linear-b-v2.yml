@@ -1,0 +1,188 @@
+name: Linear B v2 gated 3000 steps
+on:
+  push:
+    branches: [reproduction/linear-b-optimized-v2]
+    paths: ['.github/workflows/linear-b-v2.yml']
+permissions:
+  contents: write
+concurrency:
+  group: linear-b-optimized-v2-training
+  cancel-in-progress: false
+jobs:
+  validation:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 100
+    env:
+      BANDS_COMMIT: refs/heads/reproduction/linear-b-v2-evidence-46711217864
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash reproduction/v2/setup.sh
+      - name: Resolve completed frozen-band experiment
+        run: |
+          for attempt in {1..20}; do
+            git fetch --quiet --depth 1 origin "$BANDS_COMMIT"
+            if git cat-file -e FETCH_HEAD:reproduction/v2/results/band-5.json 2>/dev/null; then
+              echo "BANDS_COMMIT=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
+      - run: bash reproduction/v2/gate.sh
+      - name: Show diagnostic output on failure
+        if: failure()
+        run: |
+          for f in reproduction/v2/results/*.log; do test -f "$f" && tail -12 "$f"; done
+  step-100:
+    needs: validation
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 100
+  step-200:
+    needs: step-100
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 200
+  step-300:
+    needs: step-200
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 300
+  step-400:
+    needs: step-300
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 400
+  step-500:
+    needs: step-400
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 500
+  step-600:
+    needs: step-500
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 600
+  step-700:
+    needs: step-600
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 700
+  step-800:
+    needs: step-700
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 800
+  step-900:
+    needs: step-800
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 900
+  step-1000:
+    needs: step-900
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 1000
+  step-1100:
+    needs: step-1000
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 1100
+  step-1200:
+    needs: step-1100
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 1200
+  step-1300:
+    needs: step-1200
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 1300
+  step-1400:
+    needs: step-1300
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 1400
+  step-1500:
+    needs: step-1400
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 1500
+  step-1600:
+    needs: step-1500
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 1600
+  step-1700:
+    needs: step-1600
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 1700
+  step-1800:
+    needs: step-1700
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 1800
+  step-1900:
+    needs: step-1800
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 1900
+  step-2000:
+    needs: step-1900
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 2000
+  step-2100:
+    needs: step-2000
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 2100
+  step-2200:
+    needs: step-2100
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 2200
+  step-2300:
+    needs: step-2200
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 2300
+  step-2400:
+    needs: step-2300
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 2400
+  step-2500:
+    needs: step-2400
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 2500
+  step-2600:
+    needs: step-2500
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 2600
+  step-2700:
+    needs: step-2600
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 2700
+  step-2800:
+    needs: step-2700
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 2800
+  step-2900:
+    needs: step-2800
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 2900
+  step-3000:
+    needs: step-2900
+    uses: ./.github/workflows/linear-b-v2-chunk.yml
+    with:
+      target: 3000
