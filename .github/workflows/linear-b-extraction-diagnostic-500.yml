@@ -1,0 +1,120 @@
+name: Linear B extraction diagnostic (500)
+on:
+  push:
+    branches: [reproduction/linear-b-validation]
+    paths:
+      - '.github/workflows/linear-b-extraction-diagnostic-500.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linear-b-extraction-diagnostic-500
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned blind inputs and immutable checkpoint
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o corpus.cog
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out split
+          cp split/manifest.json evidence/
+          mv split/blind "$RUNNER_TEMP/blind"
+          rm -rf split corpus.cog
+          rm "$RUNNER_TEMP/blind/test.json"
+          git fetch --depth 1 origin 0f6e22fb452f67f083edbbd51f31318167310a16
+          git show FETCH_HEAD:checkpoint.pt > "$RUNNER_TEMP/checkpoint.pt"
+          git show FETCH_HEAD:linear-b-status.json > evidence/source-status.json
+          sha256sum "$RUNNER_TEMP/checkpoint.pt" > evidence/checkpoint.sha256
+          echo 0f6e22fb452f67f083edbbd51f31318167310a16 > evidence/source-commit.txt
+      - name: Install pinned environment
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+      - name: Evaluate frozen model on 92 blind dev forms
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python - <<'PY'
+          from pathlib import Path
+          s=Path("reproduction/linear_b_adapter.py").read_text()
+          block = "            values = ret.extracted.matches.raw_ll[0,0,len(x)-g.min_word_length].rename(None)\n            order = torch.argsort(values, descending=True, stable=True).tolist()\n            reachable = []\n            for j in order:\n                if torch.isfinite(values[j]) and float(values[j]) > -9999:\n                    reachable.extend(identity[\"ipa_groups\"][identity[\"reference_ids\"][j]])\n            DIAGNOSTICS[x] = {\"eligible\": True, \"native_selected\": selected, \"reachable\": reachable}\n            if not selected:\n"
+          edits=[
+              ("SCHEDULE = (","DIAGNOSTICS = {}\nSCHEDULE = ("),
+              ("                ranks[x] = []\n                continue","                ranks[x] = []\n                DIAGNOSTICS[x] = {'eligible': False, 'reason': 'unseen_sign' if set(x)-known else 'source_length'}\n                continue"),
+              ("            if not selected:\n",block),
+              ("    assert set(ranks) == set(inputs)","    assert set(ranks) == set(inputs) == set(DIAGNOSTICS)\n    write_json(args.out/'diagnostics.json', DIAGNOSTICS)")
+          ]
+          for before,after in edits:
+              assert s.count(before)==1,before
+              s=s.replace(before,after)
+          p=Path("reproduction/linear_b_diagnostic_tmp.py")
+          compile(s,str(p),"exec")
+          p.write_text(s)
+          PY
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          python -c 'import torch,json,sys; s=torch.load(sys.argv[1],map_location="cpu"); assert s["run_id"]=="46674757422" and s["step"]==500 and s["phase"]=="post_step" and s["threads"]==4; json.dump(s["identity"],open(sys.argv[2],"w"),ensure_ascii=False); print("PINNED_CHECKPOINT_PASS step=500")' "$RUNNER_TEMP/checkpoint.pt" "$RUNNER_TEMP/identity.json"
+          python "$base/reproduction/linear_b_diagnostic_tmp.py" --blind "$RUNNER_TEMP/blind" --out "$RUNNER_TEMP/prediction" --checkpoint "$RUNNER_TEMP/checkpoint.pt" --expected-identity "$RUNNER_TEMP/identity.json" --split dev 2>&1 | tee "$base/evidence/inference.log"
+          cp "$RUNNER_TEMP/prediction/predictions.json" "$base/evidence/dev-predictions.json"
+          cp "$RUNNER_TEMP/prediction/diagnostics.json" "$base/evidence/diagnostics.json"
+          sha256sum -c "$base/evidence/checkpoint.sha256"
+      - name: Score only dev predictions after inference
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o corpus.cog
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out score-data
+          python reproduction/linear_b_benchmark.py score --out score-data --split dev --predictions evidence/dev-predictions.json | tee evidence/dev-score.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from collections import Counter
+          gold=json.loads(Path("score-data/gold/dev.json").read_text())
+          d=json.loads(Path("evidence/diagnostics.json").read_text())
+          p=json.loads(Path("evidence/dev-predictions.json").read_text())
+          assert set(gold)==set(d)==set(p) and len(gold)==92
+          counts=Counter()
+          hits=Counter()
+          for x,ys in gold.items():
+              row=d[x]
+              if not row["eligible"]:
+                  counts[row["reason"]]+=1
+                  continue
+              counts["eligible"]+=1
+              ranked=row["reachable"]
+              counts["any_candidate"]+=bool(ranked)
+              reach=set(ys)&set(ranked)
+              counts["gold_reachable"]+=bool(reach)
+              counts["gold_unreachable"]+=not bool(reach)
+              counts["native_selected"]+=bool(row["native_selected"])
+              counts["native_rejected_with_reachable_gold"]+=bool(reach) and not row["native_selected"]
+              counts["gold_edges"]+=len(ys)
+              counts["reachable_gold_edges"]+=len(reach)
+              if row["native_selected"]:
+                  assert p[x]==ranked[:10]
+              else:
+                  assert p[x]==[]
+              rank=next((i for i,y in enumerate(ranked,1) if y in ys),None)
+              for k in (1,5,10,50,100):
+                  hits[str(k)]+=rank is not None and rank<=k
+          result={"n":len(gold),"counts":dict(counts),"forced_full_span_hits":dict(hits),"native_predictions_unchanged_within_run":True,"warning":"Forced full span is diagnostic only; it is not the original decoder or an independent final test."}
+          print("DIAGNOSTIC_RESULT "+json.dumps(result,sort_keys=True))
+          Path("evidence/diagnostic-summary.json").write_text(json.dumps(result,indent=2))
+          PY
+          rm -rf corpus.cog score-data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linear-b-extraction-diagnostic-500
+          path: evidence/
+          retention-days: 30
