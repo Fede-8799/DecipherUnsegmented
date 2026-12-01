@@ -13,7 +13,7 @@
     "scope": "same_10pct_transductive",
     "source_step": 2000
   },
-  "completed_steps": 2100,
+  "completed_steps": 2125,
   "configuration": {
     "accum_gradients": 4,
     "adapt_softmax": true,
@@ -83,7 +83,7 @@
     "known_lang": "pgm",
     "l_pr_hyper": 10.0,
     "learning_rate": 0.2,
-    "log_dir": "/home/runner/work/_temp/out-tenth-bij",
+    "log_dir": "/home/runner/work/_temp/continuation-out",
     "log_level": "INFO",
     "lost_lang": "got",
     "main_loss_hyper": 0.0,
@@ -144,6 +144,10 @@
     "wc_hyper": 0.0,
     "weight_hyper": 0.0,
     "window_size": 3
+  },
+  "continuation": {
+    "selected_weight": 10.0,
+    "selection_step": 2100
   },
   "data": {
     "corpus_sha256": "8d24bc4e1c94eef2d94f49fa1b75937ca65477a4ac13b33edbfbc198cea45298",
@@ -732,11 +736,11 @@
   "note": "Nonlinear per-batch reductions and sampling can change gradients relative to 400x1.",
   "reference_vocab_size": 633,
   "training": {
-    "avg_log_probs": 0.2771056890487671,
-    "bij_reg": 0.015871956944465637,
-    "grad_norm": 1.6860743761062622,
-    "posterior_spans": 0.6770371794700623,
-    "total_loss": -2.6123368740081787
+    "avg_log_probs": 0.2840532660484314,
+    "bij_reg": 0.009300654754042625,
+    "grad_norm": 0.7651920914649963,
+    "posterior_spans": 0.7387123703956604,
+    "total_loss": -2.7475264072418213
   },
   "variant": "resumable_low_memory_100x4_v1"
 }
