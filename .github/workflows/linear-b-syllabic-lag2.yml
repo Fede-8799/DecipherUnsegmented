@@ -1,0 +1,74 @@
+name: Linear B 2019 lag2 transfer to TACL 2021
+on:
+  push:
+    branches: [reproduction/linear-b-syllabic-lag2]
+    paths: ['.github/workflows/linear-b-syllabic-lag2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: linear-b-syllabic-transfer
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [baseline, lag2, lag2_reverse]
+    env:
+      ARM: ${{ matrix.arm }}
+      LB_BAND: 5
+      LB_FEATURES: pcvd
+      LB_V2: 1
+      LB_BIJ: 100
+      LB_LAG_WEIGHT: '0.5'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash reproduction/v2/setup.sh
+      - name: Unit tests and blinded reproducibility gate
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          if [[ "$ARM" != baseline ]]; then export LB_SYLLABIC_MODE="$ARM"; fi
+          mkdir -p "$GITHUB_WORKSPACE/lag2-evidence"
+          e="$GITHUB_WORKSPACE/lag2-evidence"
+          python reproduction/syllabic_alignment.py | tee "$e/unit.log"
+          cd "$RUNNER_TEMP/tacl/xib"
+          train="$GITHUB_WORKSPACE/reproduction/run_linear_b_pilot.py"
+          python "$train" --blind "$DATA/blind" --out "$RUNNER_TEMP/continuous" --store "$RUNNER_TEMP/continuous-store" --target 10 2>&1 | tee "$e/continuous.log"
+          python "$train" --blind "$DATA/blind" --out "$RUNNER_TEMP/split" --store "$RUNNER_TEMP/split-store" --target 5 2>&1 | tee "$e/split.log"
+          python "$train" --blind "$DATA/blind" --out "$RUNNER_TEMP/restart" --store "$RUNNER_TEMP/split-store" --resume "$RUNNER_TEMP/split-store/checkpoint.pt" --target 10 2>&1 | tee "$e/restart.log"
+          python "$GITHUB_WORKSPACE/reproduction/verify_linear_b_resume_gate.py" "$RUNNER_TEMP/continuous-store/checkpoint.pt" "$RUNNER_TEMP/split-store/checkpoint.pt" | tee "$e/resume.log"
+          cp "$RUNNER_TEMP/continuous/adapter_identity.json" "$e/identity.json"
+      - name: Blind training and scoring at steps 10 and 100
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          if [[ "$ARM" != baseline ]]; then export LB_SYLLABIC_MODE="$ARM"; fi
+          e="$GITHUB_WORKSPACE/lag2-evidence"
+          store="$RUNNER_TEMP/continuous-store"
+          cd "$RUNNER_TEMP/tacl/xib"
+          for step in 10 100; do
+            if [[ "$step" == 100 ]]; then
+              python "$GITHUB_WORKSPACE/reproduction/run_linear_b_pilot.py" --blind "$DATA/blind" --out "$RUNNER_TEMP/extended" --store "$store" --resume "$store/checkpoint.pt" --target 100 2>&1 | tee "$e/extended.log"
+            fi
+            python "$V2/predict.py" "$DATA/blind" "$store/checkpoint.pt" "$RUNNER_TEMP/pred-$step"
+            python "$V2/score.py" "$RUNNER_TEMP/pred-$step/ranks.json" "$DATA/dev-labels.json" "$e/step-$step.json"
+            gzip -nc "$RUNNER_TEMP/pred-$step/ranks.json" > "$e/ranks-$step.json.gz"
+            cp "$store/linear-b-status.json" "$e/status-$step.json"
+            cp "$store/checkpoint.pt" "$e/checkpoint-$step.pt"
+            git -C "$GITHUB_WORKSPACE" add -f lag2-evidence
+            git -C "$GITHUB_WORKSPACE" commit -m "Record syllabic experiment $ARM step $step"
+            git -C "$GITHUB_WORKSPACE" push origin "HEAD:refs/heads/reproduction/linear-b-lag2-evidence-$GITHUB_RUN_ID-$ARM"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lag2-${{ matrix.arm }}-${{ github.run_id }}
+          path: lag2-evidence/
+          retention-days: 30
