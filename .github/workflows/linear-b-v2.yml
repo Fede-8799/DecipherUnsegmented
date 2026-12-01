@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 100
     env:
-      BANDS_COMMIT: refs/heads/reproduction/linear-b-v2-evidence-46711217864
+      BANDS_COMMIT: 489c98adc1bcd18b4c482ecfeef839214d3d477a
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,7 +35,7 @@ jobs:
       - name: Show diagnostic output on failure
         if: failure()
         run: |
-          for f in reproduction/v2/results/*.log; do test -f "$f" && tail -12 "$f"; done
+          for f in reproduction/v2/results/*.log; do if test -f "$f"; then tail -12 "$f"; fi; done
   step-100:
     needs: validation
     uses: ./.github/workflows/linear-b-v2-chunk.yml
