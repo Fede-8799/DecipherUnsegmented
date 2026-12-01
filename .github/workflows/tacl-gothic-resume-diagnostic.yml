@@ -13,6 +13,13 @@ jobs:
   gothic-pilot:
     runs-on: ubuntu-22.04
     timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        threads: [2, 4]
+    env:
+      DIAG_THREADS: ${{ matrix.threads }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -54,6 +61,7 @@ jobs:
           fi
           test -s "$store/checkpoint.pt"
           test -s "$store/pilot-status.json"
+          test "$(nproc)" -ge "$DIAG_THREADS"
           nproc
           lscpu
           free -m
@@ -76,7 +84,7 @@ jobs:
               --sample "$RUNNER_TEMP/gothic/sample" \
               --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
               --out "$RUNNER_TEMP/diag-out-$1-$2" --store "$RUNNER_TEMP/diag-$1" \
-              --threads 2 --target-step "$2" --local-only --require-checkpoint 2>&1 | tee "$base/evidence/diag-$1-$2.log"
+              --threads "$DIAG_THREADS" --allow-thread-change --target-step "$2" --local-only --require-checkpoint 2>&1 | tee "$base/evidence/diag-$1-$2.log"
           }
           diag_run continuous 102
           diag_run repeat 102
@@ -86,6 +94,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: resume-diagnostic-${{ github.run_id }}
+          name: resume-diagnostic-${{ github.run_id }}-${{ matrix.threads }}threads
           path: evidence/
           retention-days: 7
