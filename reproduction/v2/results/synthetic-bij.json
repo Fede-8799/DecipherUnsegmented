@@ -1,0 +1,284 @@
+{
+  "bij_mode": "square",
+  "loss_multiplier": 100.0,
+  "matrices": [
+    {
+      "case": "one_to_one_identity",
+      "column_gradient": [
+        0.0,
+        0.0
+      ],
+      "column_sums": [
+        1.0,
+        1.0
+      ],
+      "matrix_known_to_lost": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "raw_penalty": 0.0,
+      "row_stochastic_lower_bound": 0.0,
+      "weighted_loss_at_10_source_glyphs": 0.0
+    },
+    {
+      "case": "one_to_one_permuted",
+      "column_gradient": [
+        0.0,
+        0.0
+      ],
+      "column_sums": [
+        1.0,
+        1.0
+      ],
+      "matrix_known_to_lost": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "raw_penalty": 0.0,
+      "row_stochastic_lower_bound": 0.0,
+      "weighted_loss_at_10_source_glyphs": 0.0
+    },
+    {
+      "case": "balanced_diffuse",
+      "column_gradient": [
+        0.0,
+        0.0
+      ],
+      "column_sums": [
+        1.0,
+        1.0
+      ],
+      "matrix_known_to_lost": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5
+        ]
+      ],
+      "raw_penalty": 0.0,
+      "row_stochastic_lower_bound": 0.0,
+      "weighted_loss_at_10_source_glyphs": 0.0
+    },
+    {
+      "case": "one_to_two_equal_split",
+      "column_gradient": [
+        -1.0,
+        -1.0
+      ],
+      "column_sums": [
+        0.5,
+        0.5
+      ],
+      "matrix_known_to_lost": [
+        [
+          0.5,
+          0.5
+        ]
+      ],
+      "raw_penalty": 0.5,
+      "row_stochastic_lower_bound": 0.5,
+      "weighted_loss_at_10_source_glyphs": 5.0
+    },
+    {
+      "case": "one_to_two_unequal_split",
+      "column_gradient": [
+        -0.19999999999999996,
+        -1.8
+      ],
+      "column_sums": [
+        0.9,
+        0.1
+      ],
+      "matrix_known_to_lost": [
+        [
+          0.9,
+          0.1
+        ]
+      ],
+      "raw_penalty": 0.8200000000000001,
+      "row_stochastic_lower_bound": 0.5,
+      "weighted_loss_at_10_source_glyphs": 8.200000000000001
+    },
+    {
+      "case": "two_to_one_collision",
+      "column_gradient": [
+        2.0
+      ],
+      "column_sums": [
+        2.0
+      ],
+      "matrix_known_to_lost": [
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ],
+      "raw_penalty": 1.0,
+      "row_stochastic_lower_bound": 1.0,
+      "weighted_loss_at_10_source_glyphs": 10.0
+    },
+    {
+      "case": "two_to_one_with_unused_column",
+      "column_gradient": [
+        2.0,
+        -2.0
+      ],
+      "column_sums": [
+        2.0,
+        0.0
+      ],
+      "matrix_known_to_lost": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "raw_penalty": 2.0,
+      "row_stochastic_lower_bound": 0.0,
+      "weighted_loss_at_10_source_glyphs": 20.0
+    },
+    {
+      "case": "two_to_one_redistributed",
+      "column_gradient": [
+        1.0,
+        -1.0
+      ],
+      "column_sums": [
+        1.5,
+        0.5
+      ],
+      "matrix_known_to_lost": [
+        [
+          1,
+          0
+        ],
+        [
+          0.5,
+          0.5
+        ]
+      ],
+      "raw_penalty": 0.5,
+      "row_stochastic_lower_bound": 0.0,
+      "weighted_loss_at_10_source_glyphs": 5.0
+    },
+    {
+      "case": "mixed_relations_balanced",
+      "column_gradient": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "column_sums": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "matrix_known_to_lost": [
+        [
+          0.5,
+          0.5,
+          0
+        ],
+        [
+          0.5,
+          0,
+          0.5
+        ],
+        [
+          0,
+          0.5,
+          0.5
+        ]
+      ],
+      "raw_penalty": 0.0,
+      "row_stochastic_lower_bound": 0.0,
+      "weighted_loss_at_10_source_glyphs": 0.0
+    },
+    {
+      "case": "uniform_two_rows_four_columns",
+      "column_gradient": [
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0
+      ],
+      "column_sums": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "matrix_known_to_lost": [
+        [
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ],
+        [
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ]
+      ],
+      "raw_penalty": 1.0,
+      "row_stochastic_lower_bound": 1.0,
+      "weighted_loss_at_10_source_glyphs": 10.0
+    },
+    {
+      "case": "uniform_four_rows_two_columns",
+      "column_gradient": [
+        2.0,
+        2.0
+      ],
+      "column_sums": [
+        2.0,
+        2.0
+      ],
+      "matrix_known_to_lost": [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5
+        ]
+      ],
+      "raw_penalty": 2.0,
+      "row_stochastic_lower_bound": 2.0,
+      "weighted_loss_at_10_source_glyphs": 20.0
+    }
+  ],
+  "weight_by": "char"
+}
