@@ -1,0 +1,78 @@
+{
+  "candidate_union_after": 18,
+  "candidate_union_before": 17,
+  "capacity": 1,
+  "cost": "normalized expected edit distance; TACL lexical hypotheses plus direct likelihood",
+  "decay": 0.9,
+  "demand": 18,
+  "eligible_rows": 74,
+  "hard": {
+    "1,17,51,27": {
+      "739": 1.0
+    },
+    "1,22,49,55,11": {
+      "703": 1.0
+    },
+    "1,32,49,41,49": {
+      "197": 1.0
+    },
+    "14,19": {
+      "69": 1.0
+    },
+    "19,14": {
+      "309": 1.0
+    },
+    "2,31,59,48": {
+      "96": 1.0
+    },
+    "2,39,5,49,39": {
+      "914": 1.0
+    },
+    "2,54,30,44,46,20,24": {
+      "855": 1.0
+    },
+    "2,59,56": {
+      "193": 1.0
+    },
+    "25,53": {
+      "746": 1.0
+    },
+    "31,50,68,54,43": {
+      "307": 1.0
+    },
+    "32,41,55,51,13": {
+      "1088": 1.0
+    },
+    "32,45,6,3,12,5": {
+      "1032": 1.0
+    },
+    "38,47,50,13": {
+      "1023": 1.0
+    },
+    "4,26,50,1,31": {
+      "185": 1.0
+    },
+    "4,55,51,27": {
+      "697": 1.0
+    },
+    "43,19,38": {
+      "752": 1.0
+    },
+    "49,4": {
+      "105": 1.0
+    }
+  },
+  "matched": 18,
+  "mean_cost": 0.6734207296399256,
+  "posterior_k": 20,
+  "quantized_cost": 12.0,
+  "random_added": 1,
+  "reference_words": 1416,
+  "requested_demand": 18,
+  "seed": 74823,
+  "source_rows": 74,
+  "top_k": 5,
+  "topology": "global candidate union complete bipartite",
+  "total_cost": 12.12157313351866,
+  "uniform_initialization": true
+}
