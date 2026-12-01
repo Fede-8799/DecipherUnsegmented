@@ -1,0 +1,3 @@
+4
+MemTotal:       16372436 kB
+SwapTotal:       3145724 kB

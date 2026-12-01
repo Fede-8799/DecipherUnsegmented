@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "case": "alphabetic_identity",
+      "hard_min": 0.0,
+      "hard_min_expected": 0.0,
+      "one2two": false,
+      "softmin": 0.05882415920495987
+    },
+    {
+      "case": "alphabetic_insertion",
+      "hard_min": 3.0,
+      "hard_min_expected": 3.0,
+      "one2two": false,
+      "softmin": 3.0741965770721436
+    },
+    {
+      "case": "alphabetic_deletion",
+      "hard_min": 3.0,
+      "hard_min_expected": 3.0,
+      "one2two": false,
+      "softmin": 3.0741965770721436
+    },
+    {
+      "case": "alphabetic_leading_insertion",
+      "hard_min": 3.0,
+      "hard_min_expected": 3.0,
+      "one2two": false,
+      "softmin": 3.0587351322174072
+    },
+    {
+      "case": "explicit_substitution",
+      "hard_min": 1.25,
+      "hard_min_expected": 1.25,
+      "one2two": false,
+      "softmin": 1.3594427108764648
+    },
+    {
+      "case": "first_state_outside_band",
+      "hard_min": 9999.900390625,
+      "hard_min_expected": 9999.9,
+      "one2two": false,
+      "softmin": 9999.900390625
+    },
+    {
+      "case": "two_greek_units_one_glyph",
+      "hard_min": 2.5,
+      "hard_min_expected": 2.5,
+      "one2two": true,
+      "softmin": 2.500046491622925
+    },
+    {
+      "case": "syllabic_compression_within_band",
+      "hard_min": 7.0,
+      "hard_min_expected": 7.0,
+      "one2two": true,
+      "softmin": 7.000334739685059
+    },
+    {
+      "case": "syllabic_compression_outside_band",
+      "hard_min": 9999.900390625,
+      "hard_min_expected": 9999.9,
+      "one2two": true,
+      "softmin": 9999.900390625
+    },
+    {
+      "case": "one_greek_unit_two_glyphs",
+      "hard_min": 1.0,
+      "hard_min_expected": 1.0,
+      "one2two": true,
+      "softmin": 1.0
+    },
+    {
+      "case": "fused_insertion_is_ordered",
+      "hard_min": 24.0,
+      "hard_min_expected": 24.0,
+      "one2two": true,
+      "softmin": 24.0
+    },
+    {
+      "case": "no_plain_insertion_if_glyphs_exceed_double",
+      "hard_min": 9999.900390625,
+      "hard_min_expected": 9999.9,
+      "one2two": true,
+      "softmin": 9999.900390625
+    },
+    {
+      "case": "leading_deletion_then_substitution",
+      "hard_min": 1.75,
+      "hard_min_expected": 1.75,
+      "one2two": true,
+      "softmin": 1.750023365020752
+    }
+  ],
+  "checked_dp_cells": 294,
+  "max_absolute_error_float32": 0.0003906250003637979,
+  "max_absolute_error_reachable_float32": 1.4045914369376078e-06,
+  "pilot_configuration": {
+    "one2two": true,
+    "use_new_model": true,
+    "use_softmin": true
+  }
+}
