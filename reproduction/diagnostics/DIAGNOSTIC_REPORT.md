@@ -145,3 +145,49 @@ cardinalità e direzioni controllate.
 Ripetere l'audit da root con `PYTHONPATH=reproduction`, passando allo script
 `test03_extraction_audit.py` lo ZIP del run, il JSON train/dev preparato
 per il Test 1, il JSON dei risultati del Test 1 e il percorso di output.
+
+## Test 4 · Regolarizzazione biunivoca
+
+**Ipotesi.** Il termine biunivoco penalizza relazioni sillabiche utili
+quando concentrano la massa su pochi segni o ne lasciano altri scoperti.
+
+**Metodo.** Invocato l'`ExtractAnalyzer` originale su 11 matrici sintetiche.
+Nella configurazione del pilota, le righe rappresentano le unità IPA greche,
+le colonne i segni Lineare B, compresa la colonna riservata `<DELETE>`.
+Per somme di colonna (s_j), il termine `square` è la somma dei quadrati
+di (s_j - 1). La derivata rispetto a ogni cella della colonna è
+(2(s_j - 1)). Il trainer divide per il numero di segni sorgente del
+batch e moltiplica il termine per 100.
+
+| Matrice | Somme di colonna | Penalità grezza |
+| --- | --- | ---: |
+| Uno a uno, identità o permutazione | 1, 1 | 0 |
+| Uno a due, distribuzione 50/50 | 0,5, 0,5 | 0,50 |
+| Uno a due, distribuzione 90/10 | 0,9, 0,1 | 0,82 |
+| Due a uno | 2 | 1 |
+| Due a uno con una colonna inutilizzata | 2, 0 | 2 |
+| Relazioni multiple bilanciate | 1, 1, 1 | 0 |
+| Matrice uniforme 2×2 | 1, 1 | 0 |
+
+**Risultato.** Valori e gradienti coincidono con la formula in 11 casi
+su 11. Per una matrice con (m) righe normalizzate e (n) colonne,
+la massa totale è (m). Per Cauchy–Schwarz la penalità minima è
+((m-n)^2/n), raggiunta quando ogni colonna ha massa (m/n). La piccola
+costante aggiunta dal modello a ciascuna cella sposta la massa totale
+di (mn × 10^{-8}).
+[JSON](test04_bijective_regularizer.json) e [log](test04_bijective_regularizer.log).
+
+**Esito.** Confermata la penalizzazione degli sbilanciamenti locali.
+Falsificata l'ipotesi più forte secondo cui la funzione penalizza tutte
+le relazioni multiple. Penalizza masse di colonna lontane da 1 e può
+premiare la diffusione senza migliorare alcuna associazione linguistica.
+
+**Limiti.** Le matrici sono sintetiche. Il test isola il termine quadratico
+e lascia indeterminata la sua responsabilità nello score a 500 step.
+
+**Esperimento successivo.** Verificare le unità, gli ID e le collisioni
+fonetiche effettivamente prodotti dall'adattatore.
+
+Con l'ambiente TACL attivo, anteporre la directory `upstream/xib`
+dell'installazione a `PYTHONPATH` ed eseguire
+`python reproduction/diagnostics/test04_bijective_regularizer.py /tmp/lb-test04.json`.
