@@ -1,0 +1,22 @@
+DIAGNOSTIC_PAIR /home/runner/work/_temp/continuous-store/checkpoint.pt /home/runner/work/_temp/split-store/checkpoint.pt step 10
+RESUME_WEIGHTS max_abs=1.11758708954e-07 rms=2.71510754284e-10
+METRIC_DELTA pr_loss 0.0
+METRIC_DELTA pr_loss 0.0
+METRIC_DELTA bij_reg 0.0
+METRIC_DELTA bij_reg 0.0
+METRIC_DELTA total_loss 0.0
+METRIC_DELTA total_loss 0.0
+METRIC_DELTA grad_norm 0.0001220703125
+METRIC_DELTA grad_norm 0.0
+METRIC_DELTA posterior_spans 0.0
+METRIC_DELTA posterior_spans 0.0
+METRIC_DELTA marginal 0.0
+METRIC_DELTA marginal 0.0
+METRIC_DELTA l_pr_loss 7.62939453125e-06
+METRIC_DELTA l_pr_loss 0.0
+METRIC_DELTA avg_log_probs 4.76837158203125e-07
+METRIC_DELTA avg_log_probs 0.0
+METRIC_DELTA weight 0.0
+METRIC_DELTA weight 0.0
+EXACT_STATE_PASS optimizer schedule counters RNG sampler and identity
+LINEAR_B_NUMERICAL_GATE_PASS 1.1175870895385742e-07 2.715107542839755e-10
