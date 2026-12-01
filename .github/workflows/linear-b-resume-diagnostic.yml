@@ -1,0 +1,66 @@
+name: Linear B twenty-step numerical diagnostic
+on:
+  push:
+    branches: [reproduction/linear-b-validation]
+    paths:
+      - '.github/workflows/linear-b-resume-diagnostic.yml'
+      - 'reproduction/linear_b_resume_diagnostic.py'
+      - 'reproduction/verify_linear_b_resume_diagnostic.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linear-b-resume-diagnostic
+  cancel-in-progress: false
+jobs:
+  resume-diagnostic:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned blind corpus
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o corpus.cog
+          python -m py_compile reproduction/linear_b_adapter.py
+          python reproduction/linear_b_benchmark.py prepare --source corpus.cog --out split
+          cp split/manifest.json evidence/
+          mv split/blind "$RUNNER_TEMP/blind"
+          rm -rf split corpus.cog
+      - name: Install pinned TACL environment
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+      - name: Compare continuous training and fresh-process checkpoint resume
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          runner="$base/reproduction/linear_b_resume_diagnostic.py"
+          compare="$base/reproduction/compare_linear_b_resume_diagnostic.py"
+          for name in continuous_a continuous_b; do
+            python "$runner" --blind "$RUNNER_TEMP/blind" --out "$base/evidence/$name" --target 20 2>&1 | tee "$base/evidence/$name.log"
+          done
+          python "$runner" --blind "$RUNNER_TEMP/blind" --out "$base/evidence/split5" --target 5 2>&1 | tee "$base/evidence/split5.log"
+          python "$runner" --blind "$RUNNER_TEMP/blind" --out "$base/evidence/split10" --target 10 --resume "$base/evidence/split5/checkpoint.pt" 2>&1 | tee "$base/evidence/split10.log"
+          python "$runner" --blind "$RUNNER_TEMP/blind" --out "$base/evidence/split20" --target 20 --resume "$base/evidence/split10/checkpoint.pt" 2>&1 | tee "$base/evidence/split20.log"
+          for step in 5 10 20; do
+            python "$compare" "$base/evidence/continuous_a/checkpoint-$step.pt" "$base/evidence/continuous_b/checkpoint-$step.pt" 2>&1 | tee -a "$base/evidence/comparison.log"
+            for name in continuous_a continuous_b; do
+              python "$compare" "$base/evidence/$name/checkpoint-$step.pt" "$base/evidence/split$step/checkpoint.pt" 2>&1 | tee -a "$base/evidence/comparison.log"
+            done
+          done
+          echo "DIAGNOSTIC_GATE_PASS: numerical calibration only; no production training launched"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linear-b-resume-diagnostic
+          path: evidence/
