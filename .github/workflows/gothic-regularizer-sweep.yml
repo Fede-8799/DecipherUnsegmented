@@ -1,0 +1,150 @@
+name: Gothic regularizer sweep and selected continuation to 3000
+on:
+  push:
+    branches: [reproduction/gothic-accuracy-campaign]
+    paths:
+      - '.github/workflows/gothic-regularizer-sweep.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gothic-accuracy-campaign
+  cancel-in-progress: false
+jobs:
+  campaign:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and validate pinned environment
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/validation
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Reconstruct and verify identical corpus
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic" 2>&1 | tee evidence/data.log
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          test "$(nproc)" -ge 4
+      - name: Freeze source checkpoint and historical control
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/source"
+          git fetch --depth 1 origin 7bf293fd1c987806bcfb3be6f4a6692f30f21170
+          git show FETCH_HEAD:checkpoint.pt > "$RUNNER_TEMP/source/checkpoint.pt"
+          git show FETCH_HEAD:pilot-status.json > evidence/source-status.json
+          sha256sum "$RUNNER_TEMP/source/checkpoint.pt" > evidence/source-checkpoint.sha256
+          git fetch --depth 1 origin c523c880572810f456478420bd96876bbd75bf87
+          git show FETCH_HEAD:pilot-status.json > evidence/historical-control.json
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -c 'import torch,sys; p=torch.load(sys.argv[1],map_location="cpu"); assert p["step"]==2000 and p["phase"]=="post_step" and p["threads"]==4; print("SOURCE_GATE_PASS")' "$RUNNER_TEMP/source/checkpoint.pt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git worktree add --detach "$RUNNER_TEMP/accuracy-evidence" HEAD
+      - name: Sequential controlled experiments and incremental commits
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          python -m py_compile "$base/reproduction/run_gothic_accuracy_extended.py"
+          for spec in 'half-bij 1.0 50' 'tenth-bij 1.0 10' 'zero-bij 1.0 0'; do
+            read -r variant lr bij <<< "$spec"
+            out="$RUNNER_TEMP/out-$variant"
+            store="$RUNNER_TEMP/store-$variant"
+            dest="$RUNNER_TEMP/accuracy-evidence/reproduction/accuracy-results/$variant"
+            mkdir -p "$store" "$dest" "$base/evidence/$variant"
+            cp "$RUNNER_TEMP/source/checkpoint.pt" "$store/checkpoint.pt"
+            echo "EXPERIMENT_START $variant"
+            python "$base/reproduction/run_gothic_accuracy_extended.py" --sample "$RUNNER_TEMP/gothic/sample" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" --out "$out" --store "$store" --threads 4 --chunk-steps 100 --target-step 2100 --local-only --require-checkpoint --lr-scale "$lr" --bij-weight "$bij" 2>&1 | tee "$base/evidence/$variant/run.log"
+            python -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["completed_steps"]==2100 and "0_2100" in p["evaluations"]; print("ACCURACY_RESULT",json.dumps({"variant":p["accuracy_campaign"],"evaluation":p["evaluations"]["0_2100"],"training":p["training"]},sort_keys=True))' "$store/pilot-status.json"
+            sha256sum -c "$base/evidence/source-checkpoint.sha256"
+            cp "$store/pilot-status.json" "$dest/"
+            cp "$store/checkpoint.pt" "$dest/"
+            cp "$base/evidence/source-checkpoint.sha256" "$dest/"
+            cp "$base/evidence/historical-control.json" "$dest/"
+            gzip -c "$base/evidence/$variant/run.log" > "$dest/run.log.gz"
+            cp "$store/pilot-status.json" "$base/evidence/$variant/"
+            git -C "$RUNNER_TEMP/accuracy-evidence" add "reproduction/accuracy-results/$variant"
+            git -C "$RUNNER_TEMP/accuracy-evidence" commit -m "Gothic accuracy campaign: completed $variant at 2100"
+            git -C "$RUNNER_TEMP/accuracy-evidence" push origin "HEAD:refs/heads/reproduction/gothic-accuracy-evidence-$GITHUB_RUN_ID"
+            echo "EXPERIMENT_SAVED $variant"
+          done
+      - name: Freeze best regularizer at matched step 2100
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          dir="$RUNNER_TEMP/accuracy-evidence/reproduction/accuracy-results"
+          git fetch --depth 1 origin dee123fe374ecfc0b2e885601a95abce2bd99948
+          for variant in control quarter-bij; do
+            mkdir -p "$dir/$variant"
+            for f in pilot-status.json checkpoint.pt source-checkpoint.sha256; do
+              git show "FETCH_HEAD:reproduction/accuracy-results/$variant/$f" > "$dir/$variant/$f"
+            done
+          done
+          python - "$dir" "$RUNNER_TEMP/source/checkpoint.pt" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          import torch
+          root=Path(sys.argv[1])
+          source_hash=hashlib.sha256(Path(sys.argv[2]).read_bytes()).hexdigest()
+          rows=[]
+          for name,weight in [('control',100),('half-bij',50),('quarter-bij',25),('tenth-bij',10),('zero-bij',0)]:
+              path=root/name
+              assert (path/'source-checkpoint.sha256').read_text().split()[0]==source_hash
+              p=json.loads((path/'pilot-status.json').read_text())
+              s=torch.load(path/'checkpoint.pt',map_location='cpu')
+              cfg=p['accuracy_campaign']
+              assert p['completed_steps']==s['step']==2100 and s['phase']=='post_step' and s['threads']==4
+              assert s['summary']['accuracy_campaign']==cfg and cfg['source_step']==2000 and cfg['lr_scale']==1 and cfg['bij_weight']==weight
+              e=p['evaluations']['0_2100']
+              assert e==s['summary']['evaluations']['0_2100']
+              k=e['prefix_top_k_diagnostic']
+              assert all(k[f'A@{n}']['eligible_gold']==645 for n in (1,5,10))
+              rows.append(dict(name=name,weight=weight,top1=k['A@1']['accuracy'],top5=k['A@5']['accuracy'],top10=k['A@10']['accuracy'],f1=e['original_evaluator']['f1']))
+          best=max(rows,key=lambda r:(r['top1'],r['top10'],r['f1'],r['weight']))
+          result=dict(source_sha256=source_hash,selection_step=2100,criterion='max Top1, then Top10, then native F1, then larger regularizer',scope='exploratory same 10% transductive corpus; one seed',arms=rows,selected=best)
+          (root/'selection.json').write_text(json.dumps(result,indent=2)+'\n')
+          print('SELECTION_RESULT',json.dumps(result,sort_keys=True))
+          PY
+          cp "$dir/selection.json" evidence/selection.json
+          git -C "$RUNNER_TEMP/accuracy-evidence" add reproduction/accuracy-results
+          git -C "$RUNNER_TEMP/accuracy-evidence" commit -m "Freeze selection among five regularizer arms"
+          git -C "$RUNNER_TEMP/accuracy-evidence" push origin "HEAD:refs/heads/reproduction/gothic-accuracy-evidence-$GITHUB_RUN_ID"
+      - name: Continue selected checkpoint to step 3000
+        timeout-minutes: 225
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base=$PWD
+          dir="$RUNNER_TEMP/accuracy-evidence/reproduction/accuracy-results"
+          read -r variant weight <<< "$(python -c 'import json,sys; s=json.load(open(sys.argv[1]))["selected"]; print(s["name"],s["weight"])' "$dir/selection.json")"
+          store="$RUNNER_TEMP/accuracy-continuation"
+          git worktree add --detach "$store" HEAD
+          cp "$dir/$variant/checkpoint.pt" "$store/checkpoint.pt"
+          cp "$dir/$variant/pilot-status.json" "$store/pilot-status.json"
+          cp "$dir/selection.json" "$store/selection.json"
+          git -C "$store" add checkpoint.pt pilot-status.json selection.json
+          git -C "$store" commit -m "Freeze selected Gothic checkpoint at 2100"
+          git -C "$store" push origin "HEAD:refs/heads/reproduction/gothic-accuracy-continuation-$GITHUB_RUN_ID"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_gothic_accuracy_extended.py" --sample "$RUNNER_TEMP/gothic/sample" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" --out "$RUNNER_TEMP/continuation-out" --store "$store" --threads 4 --chunk-steps 900 --target-step 3000 --require-checkpoint --continuation --lr-scale 1.0 --bij-weight "$weight" 2>&1 | tee "$base/evidence/continuation.log"
+          python -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["completed_steps"]==3000 and "0_3000" in p["evaluations"]; print("FINAL_RESULT",json.dumps(p["evaluations"]["0_3000"]))' "$store/pilot-status.json"
+          cp "$store/pilot-status.json" "$base/evidence/final-status.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-accuracy-campaign-${{ github.run_id }}
+          path: evidence/
+          retention-days: 30
