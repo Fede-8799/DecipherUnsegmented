@@ -6,6 +6,8 @@ from pathlib import Path
 from linear_b_benchmark import read_json, sha, write_json
 from frozen_flow.protocol import DEMAND, DEV, PROTOCOL, SEEDS, VARIANTS
 
+DEV_LABELS_SHA256 = "23dd896a0f5ecd7d078caeb2a06dbec238e06ede23b764de7cf26ce0a93047a4"
+
 
 def verified(root):
     freezes = {}
@@ -89,8 +91,7 @@ if __name__ == "__main__":
     args.out.mkdir(parents=True, exist_ok=True)
     write_json(args.out / "freeze-ledger.json", {d.name: m for d, m in manifests.items()})
     if args.dev:
-        known_gold_hash = "23dd896a0f5ecd7d078caeb2a06dbec238e06ede23b764de7cf26ce0a93047a4"
-        if sha(args.dev) != known_gold_hash:
+        if sha(args.dev) != DEV_LABELS_SHA256:
             raise ValueError("Unrecognized dev partition")
         labels = read_json(args.dev)
         for path, manifest in manifests.items():
