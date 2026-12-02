@@ -37,19 +37,16 @@ def select_threads(root):
     print((root / "selection.json").read_text(), flush=True)
 
 
-def rank(args):
+def integrated_ranker(checkpoint, blind, work_dir):
     from xib.aligned_corpus.char_set import CharSetFactory
     from xib.aligned_corpus.data_loader import AlignedTextBatch
     from xib.training.evaluator import AlignedExtractEvaluator
 
-    checkpoint = args.checkpoint
-    digest = sha(checkpoint)
     state = torch.load(checkpoint, map_location="cpu")
     expected = state["identity"]
     config = {key: expected[key] for key in ("seed", "band", "threads", "norm_ratio", "edit_penalty")}
-    work_dir = args.ranks.parent / "inference"
     work_dir.mkdir(parents=True, exist_ok=True)
-    model, _, _, actual = prepare_model(SimpleNamespace(blind=args.blind, out=work_dir, **config))
+    model, _, _, actual = prepare_model(SimpleNamespace(blind=blind, out=work_dir, **config))
     trainer = state["trainer"]
     if state["version"] != 1 or actual != expected or trainer["epochs_done"] != 0:
         raise ValueError("Ranker requires a matching checkpoint at a completed round boundary")
@@ -63,14 +60,21 @@ def rank(args):
     keys = [str(form) for form in model.vocab.vocab]
     identity = dict(reference_ids=keys, source_ids=actual["source_charset"],
                     ipa_groups=dict(zip(keys, actual["greek_aliases"])))
+    return manager, identity, trainer["updates"], trainer["rounds_done"], trainer["schedule"]["lag_mode"], actual["seed"]
+
+
+def rank(args):
+    checkpoint = args.checkpoint
+    digest = sha(checkpoint)
+    manager, identity, updates, rounds, _, _ = integrated_ranker(checkpoint, args.blind, args.ranks.parent / "inference")
     words = read_json(args.blind / "dev.json")
     full = dict.fromkeys(words, [])
     started = time.monotonic()
     native = predict(manager, identity, words, full_ranks=full)
     if sha(checkpoint) != digest:
         raise RuntimeError("Checkpoint changed during ranking")
-    write_json(args.ranks, dict(native=native, full=full, step=trainer["updates"],
-                                checkpoint=digest, rounds=trainer["rounds_done"],
+    write_json(args.ranks, dict(native=native, full=full, step=updates,
+                                checkpoint=digest, rounds=rounds,
                                 seconds=time.monotonic() - started,
                                 peak_rss_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024))
 

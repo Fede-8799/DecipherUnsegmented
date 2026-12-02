@@ -1,0 +1,182 @@
+[
+  {
+    "archived_sha256": "e8d1ac7e21bfa29b1776872a271ddb4ef1b2c0383264b2ff3811aaa7eae44bd3",
+    "axes_sha256": "faa8835a645307c522a2d1d9692878dd28dbfe233a35e461fcca74613a482d9a",
+    "checkpoint": "d488542d08aa0eb032949a16b8529050b1500a87301bf6ffa98b6785d605d2c9",
+    "dev_sha256": "06582f418b9e7ec16b2e95c8fe0f61f419cff5b4e21ba710e71d0514e75b3300",
+    "predictions_sha256": "768c9292d2db9ef13fc06df45cc764be005742e462d8c5dccfada853515199d8",
+    "protocol": "linear-b-frozen-dev-v1",
+    "raw_sha256": "ca27868191415040351cb842347a49d0d20f8ec4c7d7233dd41fd5536f775cb9",
+    "replay": {
+      "identical_full_lists": 92,
+      "identical_native_lists": 92,
+      "identical_top_10": 92
+    },
+    "seed": 74825,
+    "step": 50,
+    "summary": {
+      "assigned": 46,
+      "assigned_above_quantized_minimum": 14,
+      "assigned_changed_on_quantized_tie": 4,
+      "assigned_same_edit": 22,
+      "assigned_same_lexical": 7,
+      "distinct_edit_top1": 38,
+      "distinct_lexical_top1": 50,
+      "edit_changed_top1": 83,
+      "eligible": 91,
+      "n": 92,
+      "solver": {
+        "candidate_union": 135,
+        "demand": 46,
+        "full_graph_fallback": false,
+        "mean_cost": 0.6853943534811296,
+        "supplemented": 0
+      }
+    },
+    "variant": "lag1"
+  },
+  {
+    "archived_sha256": "de945edbc370b9a2f91f29351e76393136335ab32360dd440624c7846f23cfb7",
+    "axes_sha256": "49b614780f8fbf97934973aa65c08b2c23a149263567b13c3b8f0bcef80dd6bc",
+    "checkpoint": "563ea93362861a030ec99b2d945fd62571107da2a68b571684dbffb966fe325a",
+    "dev_sha256": "06582f418b9e7ec16b2e95c8fe0f61f419cff5b4e21ba710e71d0514e75b3300",
+    "predictions_sha256": "3e85d02675282dae4bbe97790e87ec994e2b1e796ae64f03d39f6185d2f53a0b",
+    "protocol": "linear-b-frozen-dev-v1",
+    "raw_sha256": "a3f6b022127d477293868bca008cbe00ff272a4b4ebd3d9bdae14b87fa476df5",
+    "replay": {
+      "identical_full_lists": 86,
+      "identical_native_lists": 92,
+      "identical_top_10": 92
+    },
+    "seed": 74823,
+    "step": 50,
+    "summary": {
+      "assigned": 46,
+      "assigned_above_quantized_minimum": 20,
+      "assigned_changed_on_quantized_tie": 4,
+      "assigned_same_edit": 23,
+      "assigned_same_lexical": 13,
+      "distinct_edit_top1": 35,
+      "distinct_lexical_top1": 40,
+      "edit_changed_top1": 47,
+      "eligible": 91,
+      "n": 92,
+      "solver": {
+        "candidate_union": 92,
+        "demand": 46,
+        "full_graph_fallback": false,
+        "mean_cost": 0.503836291398098,
+        "supplemented": 0
+      }
+    },
+    "variant": "tacl"
+  },
+  {
+    "archived_sha256": "5bdbf96c44bd3f1f8430ac93b1852f36a19a2e328d0453322bcc473853977dfa",
+    "axes_sha256": "ce4d8ca02e3185a496bfacd1a287d9115c417d5f1e22c3f17b8e903156b4f093",
+    "checkpoint": "5456fe90143892aa5ce0f73238e86028836c73871b64dce8a00096f5b4fdfd4f",
+    "dev_sha256": "06582f418b9e7ec16b2e95c8fe0f61f419cff5b4e21ba710e71d0514e75b3300",
+    "predictions_sha256": "f694259e7d565630c335d776f3e515715f3710731e5a06256017d6ac2aa2df86",
+    "protocol": "linear-b-frozen-dev-v1",
+    "raw_sha256": "9d68d3b8353757047ceb51c3e18ad6e81e1075d7ac921a6896d1b525965b7c51",
+    "replay": {
+      "identical_full_lists": 92,
+      "identical_native_lists": 92,
+      "identical_top_10": 92
+    },
+    "seed": 74824,
+    "step": 50,
+    "summary": {
+      "assigned": 46,
+      "assigned_above_quantized_minimum": 21,
+      "assigned_changed_on_quantized_tie": 5,
+      "assigned_same_edit": 21,
+      "assigned_same_lexical": 16,
+      "distinct_edit_top1": 35,
+      "distinct_lexical_top1": 33,
+      "edit_changed_top1": 43,
+      "eligible": 91,
+      "n": 92,
+      "solver": {
+        "candidate_union": 87,
+        "demand": 46,
+        "full_graph_fallback": false,
+        "mean_cost": 0.5250451656616821,
+        "supplemented": 0
+      }
+    },
+    "variant": "tacl"
+  },
+  {
+    "archived_sha256": "49d3b21a511e3998fa04fc3eae5cb38f8a36e65d321a1a6ed104b936b66e53c0",
+    "axes_sha256": "cff6b69c86aa3af5e523cc6cb26633f5ec492fe4398072f35ce749ed70ce49e4",
+    "checkpoint": "50d8e21c7d054ef0aad308721c2a22989c24f6fafcc2843be676b5dc1477c64c",
+    "dev_sha256": "06582f418b9e7ec16b2e95c8fe0f61f419cff5b4e21ba710e71d0514e75b3300",
+    "predictions_sha256": "fcbc47179b95fd6c5043136c0eb8807d75779a8b5742e39d4e30a6d18005d0ba",
+    "protocol": "linear-b-frozen-dev-v1",
+    "raw_sha256": "8990fd0195d7a7b3d56766d82c7fcda797079671da958a085f5b55e5fbc8bd02",
+    "replay": {
+      "identical_full_lists": 83,
+      "identical_native_lists": 92,
+      "identical_top_10": 92
+    },
+    "seed": 74825,
+    "step": 50,
+    "summary": {
+      "assigned": 46,
+      "assigned_above_quantized_minimum": 23,
+      "assigned_changed_on_quantized_tie": 1,
+      "assigned_same_edit": 20,
+      "assigned_same_lexical": 14,
+      "distinct_edit_top1": 32,
+      "distinct_lexical_top1": 40,
+      "edit_changed_top1": 51,
+      "eligible": 91,
+      "n": 92,
+      "solver": {
+        "candidate_union": 90,
+        "demand": 46,
+        "full_graph_fallback": false,
+        "mean_cost": 0.5100699498341176,
+        "supplemented": 0
+      }
+    },
+    "variant": "tacl"
+  },
+  {
+    "archived_sha256": "9e6ccb22b7f32c4a6fcb367476916887a2332ea0bd6d3c6164e06ab1ebdd4f14",
+    "axes_sha256": "0fc904b2a523106fc84c4eedd134c2e9f20a8c79c29983870f45392d079ece0a",
+    "checkpoint": "cf074c048d781268f0228bb86c98b0097ca17021f8a4aad591a5ae981fe53e22",
+    "dev_sha256": "06582f418b9e7ec16b2e95c8fe0f61f419cff5b4e21ba710e71d0514e75b3300",
+    "predictions_sha256": "d3baa21880349435f26cc7c5b9afe0a977b477aeb6ab461eca0b872d77fdf34e",
+    "protocol": "linear-b-frozen-dev-v1",
+    "raw_sha256": "ccdbf19ce67771f134e34f82c18ecaa9039914d5a7318c5fffdd65082b678c47",
+    "replay": {
+      "identical_full_lists": 85,
+      "identical_native_lists": 92,
+      "identical_top_10": 92
+    },
+    "seed": 74826,
+    "step": 50,
+    "summary": {
+      "assigned": 46,
+      "assigned_above_quantized_minimum": 24,
+      "assigned_changed_on_quantized_tie": 4,
+      "assigned_same_edit": 20,
+      "assigned_same_lexical": 16,
+      "distinct_edit_top1": 32,
+      "distinct_lexical_top1": 39,
+      "edit_changed_top1": 41,
+      "eligible": 91,
+      "n": 92,
+      "solver": {
+        "candidate_union": 92,
+        "demand": 46,
+        "full_graph_fallback": false,
+        "mean_cost": 0.5172808285214933,
+        "supplemented": 0
+      }
+    },
+    "variant": "tacl"
+  }
+]
