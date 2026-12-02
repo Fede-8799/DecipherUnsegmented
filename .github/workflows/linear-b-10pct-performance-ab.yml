@@ -1,0 +1,44 @@
+name: Linear B 10 percent performance A-B
+on:
+  push:
+    branches: [reproduction/linear-b-10pct-performance-ab]
+    paths: ['.github/workflows/linear-b-10pct-performance-ab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-lists
+          run-id: '46861691124'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/data/blind
+      - uses: actions/download-artifact@v4
+        with:
+          name: checkpoint-50
+          run-id: '46901648187'
+          github-token: ${{ github.token }}
+          path: evidence
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Benchmark identical checkpoint and three optimizer updates per variant
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          python reproduction/linear_b_long_10pct.py sample "$DATA/blind" "$DATA/sample10"
+          python reproduction/benchmark_linear_b_10pct.py --blind "$DATA/sample10" --checkpoint evidence/checkpoint.pt --out benchmark
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linear-b-performance-report
+          path: |
+            benchmark/report.json
+            benchmark/*.log
+            benchmark/*/metrics.json
+          if-no-files-found: warn
+          retention-days: 30
