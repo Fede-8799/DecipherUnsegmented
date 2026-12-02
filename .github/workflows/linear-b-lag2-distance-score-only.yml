@@ -1,0 +1,37 @@
+name: Linear B distance ablations - score only
+on:
+  push:
+    branches: [reproduction/linear-b-lag2-distance-ablation]
+    paths: ['.github/workflows/linear-b-lag2-distance-score-only.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  score:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a8143f1cba0eed01d6cf61d4d520313ed57859fc
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: distance-*
+          run-id: '46931414703'
+          github-token: ${{ github.token }}
+          path: all
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Verify frozen predictions and evaluate dev only
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o "$RUNNER_TEMP/source.cog"
+          python reproduction/v2/prepare.py "$RUNNER_TEMP/source.cog" "$RUNNER_TEMP/data"
+          python reproduction/distance_ablation.py score all "$RUNNER_TEMP/data/dev-labels.json" results.json
+          cat results.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distance-ablation-dev-results
+          path: results.json
+          if-no-files-found: error
