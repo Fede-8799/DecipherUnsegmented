@@ -1,0 +1,21 @@
+name: Gothic replica D continuation 3000 to 4000
+on:
+  push:
+    branches: [reproduction/gothic-replica-d-4000]
+    paths: ['.github/workflows/gothic-replica-d-4000.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gothic-replica-d-continuation-4000
+  cancel-in-progress: false
+jobs:
+  stage_3500:
+    uses: ./.github/workflows/gothic-replica-d-4000-stage.yml
+    with:
+      target: 3500
+  stage_4000:
+    needs: stage_3500
+    uses: ./.github/workflows/gothic-replica-d-4000-stage.yml
+    with:
+      target: 4000
