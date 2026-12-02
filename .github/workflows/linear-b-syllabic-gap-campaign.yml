@@ -1,0 +1,405 @@
+name: Linear B syllabic gap 3000 and coefficient sweep
+on:
+  push:
+    branches: [reproduction/linear-b-lag2-distance-ablation]
+    paths: ['.github/workflows/linear-b-syllabic-gap-campaign.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  D_100:
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 50
+      target: 100
+  D_200:
+    needs: D_100
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 100
+      target: 200
+  D_300:
+    needs: D_200
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 200
+      target: 300
+  D_400:
+    needs: D_300
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 300
+      target: 400
+  D_500:
+    needs: D_400
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 400
+      target: 500
+  D_600:
+    needs: D_500
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 500
+      target: 600
+  D_700:
+    needs: D_600
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 600
+      target: 700
+  D_800:
+    needs: D_700
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 700
+      target: 800
+  D_900:
+    needs: D_800
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 800
+      target: 900
+  D_1000:
+    needs: D_900
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 900
+      target: 1000
+  D_1100:
+    needs: D_1000
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 1000
+      target: 1100
+  D_1200:
+    needs: D_1100
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 1100
+      target: 1200
+  D_1300:
+    needs: D_1200
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 1200
+      target: 1300
+  D_1400:
+    needs: D_1300
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 1300
+      target: 1400
+  D_1500:
+    needs: D_1400
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 1400
+      target: 1500
+  D_1600:
+    needs: D_1500
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 1500
+      target: 1600
+  D_1700:
+    needs: D_1600
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 1600
+      target: 1700
+  D_1800:
+    needs: D_1700
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 1700
+      target: 1800
+  D_1900:
+    needs: D_1800
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 1800
+      target: 1900
+  D_2000:
+    needs: D_1900
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 1900
+      target: 2000
+  D_2100:
+    needs: D_2000
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 2000
+      target: 2100
+  D_2200:
+    needs: D_2100
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 2100
+      target: 2200
+  D_2300:
+    needs: D_2200
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 2200
+      target: 2300
+  D_2400:
+    needs: D_2300
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 2300
+      target: 2400
+  D_2500:
+    needs: D_2400
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 2400
+      target: 2500
+  D_2600:
+    needs: D_2500
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 2500
+      target: 2600
+  D_2700:
+    needs: D_2600
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 2600
+      target: 2700
+  D_2800:
+    needs: D_2700
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 2700
+      target: 2800
+  D_2900:
+    needs: D_2800
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 2800
+      target: 2900
+  D_3000:
+    needs: D_2900
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.50'
+      arm: 'D'
+      previous: 2900
+      target: 3000
+  A_100:
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 50
+      target: 100
+  A_200:
+    needs: A_100
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 100
+      target: 200
+  A_300:
+    needs: A_200
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 200
+      target: 300
+  A_400:
+    needs: A_300
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 300
+      target: 400
+  A_500:
+    needs: A_400
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 400
+      target: 500
+  w000_100:
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 0
+      target: 100
+  w000_200:
+    needs: w000_100
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 100
+      target: 200
+  w000_300:
+    needs: w000_200
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 200
+      target: 300
+  w000_400:
+    needs: w000_300
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 300
+      target: 400
+  w000_500:
+    needs: w000_400
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 400
+      target: 500
+  w025_100:
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 0
+      target: 100
+  w025_200:
+    needs: w025_100
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 100
+      target: 200
+  w025_300:
+    needs: w025_200
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 200
+      target: 300
+  w025_400:
+    needs: w025_300
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 300
+      target: 400
+  w025_500:
+    needs: w025_400
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 400
+      target: 500
+  w075_100:
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 0
+      target: 100
+  w075_200:
+    needs: w075_100
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 100
+      target: 200
+  w075_300:
+    needs: w075_200
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 200
+      target: 300
+  w075_400:
+    needs: w075_300
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 300
+      target: 400
+  w075_500:
+    needs: w075_400
+    uses: ./.github/workflows/linear-b-syllabic-gap-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 400
+      target: 500
