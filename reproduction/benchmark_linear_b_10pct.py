@@ -125,8 +125,10 @@ def compare(actual, expected):
             if len(x) != len(y):
                 fail(path, "strict_nonfloat"); return
             for i,(v,w) in enumerate(zip(x,y)): walk(v,w,path+(i,))
-        elif isinstance(x, (torch.Tensor,np.ndarray)):
-            x,y = torch.as_tensor(x),torch.as_tensor(y)
+        elif isinstance(x, np.ndarray):
+            if x.dtype != y.dtype or not np.array_equal(x,y):
+                fail(path,"strict_nonfloat")
+        elif isinstance(x, torch.Tensor):
             if x.shape!=y.shape or x.dtype!=y.dtype:
                 fail(path,"strict_nonfloat"); return
             if torch.equal(x,y): return
