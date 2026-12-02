@@ -1,0 +1,16 @@
+name: Install frozen Linear B runtime
+description: Reconstruct the pinned CPU runtime without reading paired data.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: |
+        set -euo pipefail
+        test "$(nproc)" -eq 4
+        python -m pip -q install uv==0.13.9
+        uv python install 3.8.20
+        PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" > "$RUNNER_TEMP/install.log" 2>&1 || { tail -60 "$RUNNER_TEMP/install.log"; exit 1; }
+        "$RUNNER_TEMP/tacl/venv/bin/python" -m pip install --no-deps ortools==9.10.4067 rapidfuzz==3.9.7

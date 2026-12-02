@@ -1,0 +1,79 @@
+name: Linear B bounded checkpoint recovery
+on:
+  workflow_call:
+    inputs:
+      variant: {type: string, required: true}
+      seed: {type: number, required: true}
+      original-job: {type: number, required: true}
+      stage: {type: number, required: true}
+jobs:
+  resume:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    env:
+      VARIANT: ${{ inputs.variant }}
+      SEED: ${{ inputs.seed }}
+      STAGE: ${{ inputs.stage }}
+      THREADS: "4"
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Identify the immutable source of this chunk
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGINAL_JOB: ${{ inputs.original-job }}
+        run: |
+          set -euo pipefail
+          if ((STAGE == 1)); then
+            while true; do
+              gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$ORIGINAL_JOB" > "$RUNNER_TEMP/job.json"
+              jq -e --arg name "$VARIANT seed $SEED" '.run_id == 46772130483 and .name == $name' "$RUNNER_TEMP/job.json" > /dev/null
+              if jq -e '.status == "completed"' "$RUNNER_TEMP/job.json" > /dev/null; then break; fi
+              sleep 60
+            done
+            echo "run=46772130483" >> "$GITHUB_OUTPUT"
+            echo "name=evidence-$VARIANT-$SEED" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+            echo "name=resume-$((STAGE-1))-$VARIANT-$SEED" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.source.outputs.name }}
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          path: evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-lists
+          path: ${{ runner.temp }}/data/blind
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Resume from the verified optimizer, flow and RNG state
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          read -r start target <<< "$(python reproduction/frozen_flow/recovery.py evidence "$VARIANT" "$SEED")"
+          test -n "$target"
+          echo "start=$start target=$target source=${{ steps.source.outputs.name }}"
+          if ((target > 0)); then
+            bash reproduction/mit2019_campaign_train.sh "$target"
+          fi
+          read -r end next <<< "$(python reproduction/frozen_flow/recovery.py evidence "$VARIANT" "$SEED")"
+          test -n "$next"
+          if ((target > 0)); then test "$end" -eq "$target"; fi
+          if ((STAGE == 3)); then test "$end" -eq 50 && test "$next" -eq 0; fi
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: resume-${{ inputs.stage }}-${{ inputs.variant }}-${{ inputs.seed }}
+          path: |
+            evidence/checkpoint.pt
+            evidence/status.json
+            evidence/ranks.json
+            evidence/updates-*.log
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30

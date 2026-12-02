@@ -1,0 +1,50 @@
+name: Linear B frozen lexical, expected-edit and global predictions
+on:
+  workflow_call:
+    inputs:
+      variant: {type: string, required: true}
+      seed: {type: number, required: true}
+      source-run: {type: string, required: true}
+      source-name: {type: string, required: true}
+jobs:
+  freeze:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      VARIANT: ${{ inputs.variant }}
+      SEED: ${{ inputs.seed }}
+      PYTHONUNBUFFERED: "1"
+      PYTHONHASHSEED: "0"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.source-name }}
+          run-id: ${{ inputs.source-run }}
+          github-token: ${{ github.token }}
+          path: evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-lists
+          path: ${{ runner.temp }}/data/blind
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Replay frozen weights and assign on blind dev only
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          python reproduction/frozen_flow/capture.py evidence "$DATA/blind" frozen "$VARIANT" "$SEED"
+          cp evidence/ranks.json frozen/ranks.json
+          python reproduction/frozen_flow/decide.py frozen frozen/ranks.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frozen-${{ inputs.variant }}-${{ inputs.seed }}
+          path: |
+            frozen/axes.json
+            frozen/raw.npy
+            frozen/predictions.json
+            frozen/freeze.json
+            frozen/ranks.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30

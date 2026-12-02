@@ -1,0 +1,105 @@
+name: Linear B frozen diagnostic and bounded recovery
+on:
+  push:
+    branches: [reproduction/linear-b-mit2019-complete]
+    paths: [.github/workflows/linear-b-frozen-flow.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: linear-b-frozen-recovery
+  cancel-in-progress: false
+jobs:
+  inputs:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: evidence-lag1-74825
+          run-id: "46772130483"
+          github-token: ${{ github.token }}
+          path: anchor
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Verify the blind lists and synthetic oracles
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          python reproduction/frozen_flow/blind_inputs.py anchor "$DATA/blind"
+          python -m pytest -q reproduction/mit2019 reproduction/frozen_flow
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blind-lists
+          path: ${{ runner.temp }}/data/blind/*.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+  ready:
+    name: Frozen original ${{ matrix.variant }} ${{ matrix.seed }}
+    needs: inputs
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {variant: lag1, seed: 74825}
+          - {variant: tacl, seed: 74823}
+          - {variant: tacl, seed: 74824}
+          - {variant: tacl, seed: 74825}
+          - {variant: tacl, seed: 74826}
+    uses: ./.github/workflows/linear-b-frozen-predict.yml
+    with:
+      source-run: "46772130483"
+      source-name: evidence-${{ matrix.variant }}-${{ matrix.seed }}
+      variant: ${{ matrix.variant }}
+      seed: ${{ matrix.seed }}
+  restore:
+    name: Recover ${{ matrix.variant }} ${{ matrix.seed }}
+    needs: inputs
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {variant: lag2, seed: 74823, job: 143101078744}
+          - {variant: lag2, seed: 74824, job: 143101078645}
+          - {variant: lag2, seed: 74825, job: 143101078615}
+          - {variant: lag1, seed: 74823, job: 143101078913}
+          - {variant: lag1, seed: 74824, job: 143101078952}
+          - {variant: lag1, seed: 74826, job: 143101079108}
+          - {variant: lag2, seed: 74826, job: 143101078757}
+    uses: ./.github/workflows/linear-b-frozen-replica.yml
+    with:
+      variant: ${{ matrix.variant }}
+      seed: ${{ matrix.seed }}
+      original-job: ${{ matrix.job }}
+  score:
+    needs: [ready, restore]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: reproduction:reproduction/diagnostics
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frozen-*
+          path: all
+      - name: Verify the twelve sealed bundles before retrieving paired data
+        run: python3 reproduction/frozen_flow/score.py all --out scores
+      - name: Score once on dev and reproduce the historical evaluator
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o "$RUNNER_TEMP/source.cog"
+          python3 reproduction/v2/prepare.py "$RUNNER_TEMP/source.cog" "$RUNNER_TEMP/data"
+          python3 reproduction/frozen_flow/score.py all --dev "$RUNNER_TEMP/data/dev-labels.json" --out scores | tee -a "$GITHUB_STEP_SUMMARY"
+          for dir in all/frozen-*; do
+            python3 reproduction/v2/score.py "$dir/ranks.json" "$RUNNER_TEMP/data/dev-labels.json" "scores/original-$(basename "$dir").json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linear-b-dev-results
+          path: scores/*.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30

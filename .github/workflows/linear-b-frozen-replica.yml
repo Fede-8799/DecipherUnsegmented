@@ -1,0 +1,39 @@
+name: Linear B resume and freeze one replica
+on:
+  workflow_call:
+    inputs:
+      variant: {type: string, required: true}
+      seed: {type: number, required: true}
+      original-job: {type: number, required: true}
+jobs:
+  first:
+    uses: ./.github/workflows/linear-b-frozen-chunk.yml
+    with:
+      variant: ${{ inputs.variant }}
+      seed: ${{ inputs.seed }}
+      original-job: ${{ inputs.original-job }}
+      stage: 1
+  second:
+    needs: first
+    uses: ./.github/workflows/linear-b-frozen-chunk.yml
+    with:
+      variant: ${{ inputs.variant }}
+      seed: ${{ inputs.seed }}
+      original-job: ${{ inputs.original-job }}
+      stage: 2
+  final:
+    needs: second
+    uses: ./.github/workflows/linear-b-frozen-chunk.yml
+    with:
+      variant: ${{ inputs.variant }}
+      seed: ${{ inputs.seed }}
+      original-job: ${{ inputs.original-job }}
+      stage: 3
+  freeze:
+    needs: final
+    uses: ./.github/workflows/linear-b-frozen-predict.yml
+    with:
+      variant: ${{ inputs.variant }}
+      seed: ${{ inputs.seed }}
+      source-run: ${{ github.run_id }}
+      source-name: resume-3-${{ inputs.variant }}-${{ inputs.seed }}
