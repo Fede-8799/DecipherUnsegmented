@@ -1,0 +1,85 @@
+name: Linear B Lag2 four cost ablations 50 updates
+on:
+  push:
+    branches: [reproduction/linear-b-lag2-distance-ablation]
+    paths: ['.github/workflows/linear-b-lag2-distance-ablation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [A, B, C, D]
+    env:
+      PYTHONHASHSEED: '0'
+      PYTHONUNBUFFERED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-lists
+          run-id: '46861691124'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/data/blind
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Train blind from identical initialization and freeze predictions
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          python reproduction/distance_ablation.py selftest
+          mkdir -p evidence
+          python reproduction/linear_b_long_lag2_10pct.py sample "$DATA/blind" "$DATA/sample10"
+          cp "$DATA/sample10/sample.json" evidence/sample.json
+          python reproduction/linear_b_long_lag2_10pct.py check evidence "$DATA/sample10" 0
+          python reproduction/distance_ablation.py train --arm '${{ matrix.arm }}' --blind "$DATA/sample10" --out evidence --threads 4 --rounds 300 --epochs-per-round 10 --seed 74824 --lag lag2 --final-demand 37 --increment 8 --warmup-rounds 2 --until-update 50 2>&1 | tee evidence/train.log
+          python reproduction/linear_b_long_lag2_10pct.py check evidence "$DATA/sample10" 50
+          python reproduction/distance_ablation.py freeze --arm '${{ matrix.arm }}' evidence "$DATA/sample10" 50 frozen
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: evidence-${{ matrix.arm }}
+          path: |
+            evidence/checkpoint.pt
+            evidence/status.json
+            evidence/sample.json
+            evidence/train.log
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distance-${{ matrix.arm }}
+          path: |
+            frozen/raw.npy
+            frozen/axes.json
+            frozen/predictions.json
+            frozen/ranks.json
+            frozen/freeze.json
+          if-no-files-found: error
+  score:
+    needs: train
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: distance-*
+          path: all
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Verify four frozen predictions and evaluate only the dev partition
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o "$RUNNER_TEMP/source.cog"
+          python3 reproduction/v2/prepare.py "$RUNNER_TEMP/source.cog" "$RUNNER_TEMP/data"
+          source reproduction/v2/env.sh
+          python reproduction/distance_ablation.py score all "$RUNNER_TEMP/data/dev-labels.json" results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distance-ablation-dev-results
+          path: results.json
+          if-no-files-found: error
