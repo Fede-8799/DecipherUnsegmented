@@ -42,3 +42,4 @@ jobs:
             benchmark/*/metrics.json
           if-no-files-found: warn
           retention-days: 30
+# Explicit benchmark launch requested; rerun push trigger.
