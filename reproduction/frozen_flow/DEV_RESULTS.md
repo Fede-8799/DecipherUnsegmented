@@ -31,6 +31,8 @@ I due successi del flusso Lag2 riguardano due parole diverse. Entrambe avevano g
 
 Tutti e dodici i solver dev hanno soddisfatto la domanda di 46 con capacità unitaria, utilizzando l'unione dei candidati prevista dal protocollo. Le unioni contenevano da 86 a 208 colonne e in ciascun caso erano sufficienti. In modalità di segmentazione nativa il controllo TACL accetta rispettivamente 1, 1, 0 e 1 parole intere. Le otto repliche integrate ne accettano zero. I Top 1, 5 e 10 del decoder nativo danno zero successi in tutte le repliche. Il ranking a parola intera permette di verificare quali cognati il modello sappia proporre anche quando il decoder si astiene.
 
+Il controllo di sensibilità su TACL 74824 aveva congelato due matching di costo 2389, con 39 coppie comuni su 46. Dopo lo scoring abbiamo ricostruito entrambi dal grafo pubblicato, verificato gli hash delle coppie e ricondotto le colonne IPA alle grafie del bundle. Entrambi ottengono **0/46**, anche accettando tutti gli alias. Su questo checkpoint la scelta fra i due ottimi cambia le predizioni e lascia invariato il conteggio dei successi. [Grafo e hash fissati prima dello scoring](tacl-74824-sensitivity.json)
+
 ## Dove si perde il segnale
 
 In Lag2 il punteggio lessicale colloca un cognato nella Top 10 in **12 osservazioni su 368**, corrispondenti a **11 parole distinte**. Il riordinamento per distanza attesa conserva 3 di quei successi, ne perde 9 e ne introduce 1. Il saldo è 4 su 368. Fra i quattro semi i successi lessicali sono 7, 1, 3 e 1. La flessione precede il vincolo globale ed è misurata a parità di pesi e di candidati. Individua una perdita nella decisione a vocabolario chiuso al passo 50. Rimane aperta la causa del debole ordinamento lessicale iniziale.
