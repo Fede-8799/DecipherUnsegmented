@@ -52,6 +52,10 @@ def weighted_matrix(forms, arm):
         raise ValueError("Expected nonempty IPA forms")
     tokens = sorted(set(t for f in forms for t in f))
     ids = {t:i for i,t in enumerate(tokens)}
+    classified=sum(cls(t)>=0 for t in tokens)
+    print("IPA_COST_CLASSES",arm,"classified",classified,"total",len(tokens),"unknown",[t for t in tokens if cls(t)<0],flush=True)
+    if classified == 0:
+        raise ValueError("No recognized IPA classes; refusing a vacuous weighted distance")
     substitution = np.ones((len(tokens),len(tokens)),dtype=np.float64)
     np.fill_diagonal(substitution,0.0)
     if arm=="C":
@@ -93,7 +97,7 @@ def weighted_matrix(forms, arm):
 
 def selftest():
     from mit2019.flow import distance_matrix
-    forms=[tuple(s) for s in ("a","e","p","b","s","pr","pir","pris","piris")]
+    forms=[tuple(s) for s in ("a","e","p","b","s","pr","pir","pirs","piris")]
     c=weighted_matrix(forms,"C")
     d=weighted_matrix(forms,"D")
     baseline=distance_matrix(forms)
