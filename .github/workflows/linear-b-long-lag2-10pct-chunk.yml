@@ -1,0 +1,76 @@
+name: Linear B Lag2 10 percent bounded chunk
+on:
+  workflow_call:
+    inputs:
+      previous: {type: number, required: true}
+      target: {type: number, required: true}
+      milestone: {type: boolean, required: true}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    env:
+      PREVIOUS: ${{ inputs.previous }}
+      TARGET: ${{ inputs.target }}
+      PYTHONHASHSEED: "0"
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-lists
+          run-id: "46861691124"
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/data/blind
+      - uses: actions/download-artifact@v4
+        if: inputs.previous > 0
+        with:
+          name: checkpoint-${{ inputs.previous }}
+          path: evidence
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Verify input hashes and resume exact training state
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          mkdir -p evidence
+          python reproduction/linear_b_long_lag2_10pct.py sample "$DATA/blind" "$DATA/sample10"
+          cp "$DATA/sample10/sample.json" evidence/sample.json
+          python reproduction/linear_b_long_lag2_10pct.py check evidence "$DATA/sample10" "$PREVIOUS"
+          flags=()
+          if (( PREVIOUS > 0 )); then flags+=(--resume); fi
+          if (( TARGET < 3000 )); then flags+=(--until-update "$TARGET"); fi
+          python -m mit2019.run --blind "$DATA/sample10" --out evidence --threads 4 --rounds 300 --epochs-per-round 10 --seed 74824 --lag lag2 --final-demand 37 --increment 8 --warmup-rounds 2 "${flags[@]}" 2>&1 | tee "evidence/updates-$TARGET.log"
+          python reproduction/linear_b_long_lag2_10pct.py check evidence "$DATA/sample10" "$TARGET"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: checkpoint-${{ inputs.target }}
+          path: |
+            evidence/checkpoint.pt
+            evidence/status.json
+            evidence/sample.json
+            evidence/updates-${{ inputs.target }}.log
+          if-no-files-found: error
+          retention-days: 30
+      - name: Capture fixed-weight predictions at prespecified milestones
+        if: inputs.milestone
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          python reproduction/linear_b_long_lag2_10pct.py freeze evidence "$DATA/sample10" "$TARGET" milestone
+      - uses: actions/upload-artifact@v4
+        if: inputs.milestone
+        with:
+          name: milestone-${{ inputs.target }}
+          path: |
+            milestone/raw.npy
+            milestone/axes.json
+            milestone/predictions.json
+            milestone/ranks.json
+            milestone/freeze.json
+          if-no-files-found: error
+          retention-days: 30
