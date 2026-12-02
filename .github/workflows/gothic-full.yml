@@ -1,0 +1,86 @@
+name: Gothic full corpus 100-10 automatic checkpoint chain
+on:
+  push:
+    branches: [reproduction/gothic-full-corpus-100-10]
+    paths: ['.github/workflows/gothic-full.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gothic-full-corpus-100-10
+  cancel-in-progress: false
+jobs:
+  stage_200:
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 200
+  stage_400:
+    needs: stage_200
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 400
+  stage_600:
+    needs: stage_400
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 600
+  stage_800:
+    needs: stage_600
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 800
+  stage_1000:
+    needs: stage_800
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 1000
+  stage_1200:
+    needs: stage_1000
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 1200
+  stage_1400:
+    needs: stage_1200
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 1400
+  stage_1600:
+    needs: stage_1400
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 1600
+  stage_1800:
+    needs: stage_1600
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 1800
+  stage_2000:
+    needs: stage_1800
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 2000
+  stage_2200:
+    needs: stage_2000
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 2200
+  stage_2400:
+    needs: stage_2200
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 2400
+  stage_2600:
+    needs: stage_2400
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 2600
+  stage_2800:
+    needs: stage_2600
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 2800
+  stage_3000:
+    needs: stage_2800
+    uses: ./.github/workflows/gothic-full-stage.yml
+    with:
+      target: 3000
