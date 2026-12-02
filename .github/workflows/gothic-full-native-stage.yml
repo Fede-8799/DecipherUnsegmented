@@ -1,0 +1,131 @@
+name: Gothic native batch and IPA audited checkpoint stage
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: number
+permissions:
+  contents: write
+jobs:
+  train:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    concurrency:
+      group: gothic-full-native-batch-ipa-${{ github.run_id }}
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ inputs.target }}
+      SEED: '74823'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open isolated checkpoint store
+        id: gate
+        run: |
+          set -euo pipefail
+          ref="reproduction/gothic-fresh-evidence-$GITHUB_RUN_ID-$SEED"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "refs/heads/$ref" > /tmp/ref; then
+            git fetch --depth 1 origin "refs/heads/$ref"
+            git worktree add --detach "$RUNNER_TEMP/fresh-store" FETCH_HEAD
+            test -s "$RUNNER_TEMP/fresh-store/checkpoint.pt"
+            test -s "$RUNNER_TEMP/fresh-store/pilot-status.json"
+            echo "resume=true" >> "$GITHUB_OUTPUT"
+            python3 - "$RUNNER_TEMP/fresh-store/pilot-status.json" "$TARGET" <<'PY'
+          import json,sys,os
+          p=json.load(open(sys.argv[1]))
+          assert p["fresh_replication"]["seed"]==74823
+          assert p["configuration"]["char_per_batch"]==400 and p["configuration"]["accum_gradients"]==1
+          assert p["fresh_replication"]["bij_schedule"]==[[1,2000,100],[2001,3000,10]]
+          target=int(sys.argv[2])
+          assert target in (200,400,600,800,1000,1200,1400,1600,1800,2000,2200,2400,2600,2800,3000)
+          step=p["completed_steps"]
+          assert 0<step<=3000
+          done=step>=target and f"0_{target}" in p["evaluations"]
+          assert done or target-200<=step<=target
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("done="+str(done).lower()+"\n")
+          print("CHECKPOINT_FOUND",step,"completed",done)
+          PY
+          else
+            test "$TARGET" = 200
+            git worktree add --detach "$RUNNER_TEMP/fresh-store" HEAD
+            test ! -e "$RUNNER_TEMP/fresh-store/checkpoint.pt"
+            echo "resume=false" >> "$GITHUB_OUTPUT"
+            echo "done=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.done != 'true'
+        with:
+          python-version: '3.12'
+      - name: Install and validate pinned environment
+        if: steps.gate.outputs.done != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/validation
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Verify identical corpus
+        if: steps.gate.outputs.done != 'true'
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic" 2>&1 | tee evidence/data.log
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          python - "$RUNNER_TEMP/gothic" <<'PY'
+          import json,sys,hashlib,shutil,csv
+          from pathlib import Path
+          root=Path(sys.argv[1]); source=root/"independent"/"gothic-pgm.tsv"
+          m=json.loads((root/"sample"/"manifest.json").read_text())
+          assert hashlib.sha256(source.read_bytes()).hexdigest()==m["corpus_sha256"]
+          with source.open(encoding="utf-8",newline="") as f:
+              rows=list(csv.DictReader(f,delimiter="\t"))
+          assert len(rows)==m["total_rows"]==47729
+          assert len({r["sentence_idx"] for r in rows})==m["total_sentences"]==3879
+          out=root/"full"; out.mkdir(); shutil.copyfile(source,out/"train_100pct.tsv")
+          m.update(train_rows=m["total_rows"],train_sentences=m["total_sentences"],train_fraction=1.0,train_sha256=m["corpus_sha256"],note="Full reconstructed corpus; transductive evaluation, no independent holdout. Previous 90% holdout now included in training.")
+          m.pop("heldout_sha256",None)
+          (out/"manifest.json").write_text(json.dumps(m,indent=2,sort_keys=True)+"\n")
+          print("FULL_CORPUS_GATE",m["train_rows"],m["train_sentences"],m["train_sha256"])
+          PY
+          test "$(nproc)" -ge 4
+      - name: Audit native objective and IPA corpus before training
+        if: inputs.target == 200 && steps.gate.outputs.done != 'true'
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/audit_gothic_native_ipa.py "$RUNNER_TEMP/gothic" "$RUNNER_TEMP/tacl/upstream/xib" evidence/native-ipa-audit.json
+      - name: Train or resume scheduled weight
+        if: steps.gate.outputs.done != 'true'
+        env:
+          RESUME: ${{ steps.gate.outputs.resume }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          if (( TARGET <= 2000 )); then weight=100; else weight=10; fi
+          flags=()
+          if [[ "$RESUME" == true ]]; then flags=(--resume --evidence-run-id "$GITHUB_RUN_ID"); fi
+          python -m py_compile "$base/reproduction/run_gothic_full_native.py"
+          python "$base/reproduction/run_gothic_full_native.py" --sample "$RUNNER_TEMP/gothic/full" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" --out "$RUNNER_TEMP/fresh-out" --store "$RUNNER_TEMP/fresh-store" --threads 4 --chunk-steps 200 --target-step "$TARGET" --lr-scale 1.0 --bij-weight "$weight" --seed "$SEED" "${flags[@]}" 2>&1 | tee "$base/evidence/train.log"
+          python -c 'import json,sys; p=json.load(open(sys.argv[1])); t=int(sys.argv[2]); assert p["completed_steps"]==t and f"0_{t}" in p["evaluations"]; print("STAGE_COMPLETE",t,p["evaluations"][f"0_{t}"])' "$RUNNER_TEMP/fresh-store/pilot-status.json" "$TARGET"
+      - name: Collect status
+        if: always()
+        run: |
+          mkdir -p evidence
+          if [ -f "$RUNNER_TEMP/fresh-store/pilot-status.json" ]; then cp "$RUNNER_TEMP/fresh-store/pilot-status.json" evidence/; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-full-native-batch-ipa-${{ inputs.target }}-${{ github.run_id }}
+          path: evidence/
+          retention-days: 30
