@@ -144,7 +144,7 @@ def main(args):
     assert not args.require_checkpoint and not args.continuation and args.threads == 4
     assert args.seed == 74825 and args.lr_scale == 1.0
     assert args.target_step in (500,1000,1500,2000,2500,3000)
-    assert args.bij_weight == (100 if args.target_step <= 1000 else 50 if args.target_step <= 2000 else 10)
+    assert args.bij_weight == (1000 if args.target_step <= 2000 else 10)
     assert g.random_seed == args.seed
     assert not args.resume or (args.evidence_run_id and args.evidence_run_id.isdigit())
     assert args.resume or args.evidence_run_id is None
@@ -166,8 +166,8 @@ def main(args):
                    evaluation_scope="same_10pct_transductive", configuration=g.as_dict(),
                    completed_steps=0, evaluations={})
     summary["configuration"] = json.loads(json.dumps(summary["configuration"], default=str))
-    summary["variant"] = "fresh_scheduled_c_low_memory_100x4_v1"
-    summary["fresh_replication"] = dict(seed=args.seed, source_step=0, bij_schedule=[[1,1000,100],[1001,2000,50],[2001,3000,10]], lr_scale=1.0, scope="same_10pct_transductive")
+    summary["variant"] = "fresh_scheduled_1000_10_low_memory_100x4_v1"
+    summary["fresh_replication"] = dict(seed=args.seed, source_step=0, bij_schedule=[[1,2000,1000],[2001,3000,10]], lr_scale=1.0, scope="same_10pct_transductive")
     summary["note"] = "Nonlinear per-batch reductions and sampling can change gradients relative to 400x1."
     status_path = g.log_dir / "pilot-status.json"
     atomic_json(status_path, summary)
@@ -275,10 +275,10 @@ def main(args):
             # Paths and logging destinations change between runners; scientific settings must not.
             ignore = {"data_path", "vocab_path", "log_dir", "bij_reg_hyper"}
             old_weight = saved["configuration"]["bij_reg_hyper"]
-            expected_old = 100 if state["step"] <= 1000 else 50 if state["step"] <= 2000 else 10
+            expected_old = 1000 if state["step"] <= 2000 else 10
             assert old_weight == expected_old
             if old_weight != args.bij_weight:
-                assert state["phase"] == "post_step" and ((state["step"] == 1000 and old_weight == 100 and args.bij_weight == 50) or (state["step"] == 2000 and old_weight == 50 and args.bij_weight == 10)), "Unplanned schedule transition"
+                assert state["phase"] == "post_step" and (state["step"] == 2000 and old_weight == 1000 and args.bij_weight == 10), "Unplanned schedule transition"
                 print(f"BIJ_TRANSITION step={state['step']} {old_weight}->{args.bij_weight}", flush=True)
             current_configuration = summary["configuration"]
             assert {k:v for k,v in saved["configuration"].items() if k not in ignore} == {k:v for k,v in summary["configuration"].items() if k not in ignore}, "Configuration changed"
@@ -310,8 +310,8 @@ def main(args):
         assert args.resume or start == 0, "Fresh replication must start at zero"
         target = min(g.num_steps, start + args.chunk_steps) if args.target_step is None else args.target_step
         assert 0 < target <= g.num_steps
-        assert start >= (0 if args.bij_weight == 100 else 1000 if args.bij_weight == 50 else 2000)
-        assert target <= (1000 if args.bij_weight == 100 else 2000 if args.bij_weight == 50 else 3000)
+        assert start >= (0 if args.bij_weight == 1000 else 2000)
+        assert target <= (2000 if args.bij_weight == 1000 else 3000)
         assert g.bij_reg_hyper == args.bij_weight
         if start >= target:
             print(f"TARGET_ALREADY_REACHED start={start} target={target}", flush=True)
