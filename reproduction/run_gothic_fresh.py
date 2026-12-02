@@ -130,7 +130,7 @@ def main(args):
     sys.argv[1:] = ["--cfg", "FinalPgm", "--data_path", str(corpus), "--vocab_path", str(args.vocab),
                     "--log_dir", str(args.out)]
     sys.argv.extend(["--char_per_batch", "100", "--accum_gradients", "4", "--eval_interval", "100", "--check_interval", "100", "--no_save_alignment"])
-    sys.argv.extend(["--bij_reg_hyper", str(args.bij_weight), "--random_seed", str(args.seed)])
+    sys.argv.extend(["--bij_reg_hyper", str(args.bij_weight), "--random_seed", str(args.seed), "--num_steps", "4000"])
     initiate(reg, logger=True, log_dir=True, log_level=True, gpus=True, random_seed=True, commit_id=True)
     patch_named_tensors()
     register_tensor_cls(LogTensor)
@@ -143,7 +143,7 @@ def main(args):
     assert not (g.use_oracle or g.use_full_oracle or g.use_vc_oracle or g.segmented)
     assert not args.require_checkpoint and not args.continuation and args.threads == 4
     assert args.seed == 74825 and args.lr_scale == 1.0
-    assert args.target_step in (500,1000,1500,2000,2500,3000)
+    assert args.target_step in (3500,4000) and args.resume
     assert args.bij_weight == (1000 if args.target_step <= 2000 else 10)
     assert g.random_seed == args.seed
     assert not args.resume or (args.evidence_run_id and args.evidence_run_id.isdigit())
@@ -151,7 +151,7 @@ def main(args):
     if not args.local_only:
         assert os.environ.get('GITHUB_RUN_ID','').isdigit()
     assert g.bij_reg_hyper == args.bij_weight
-    assert g.num_steps == 3000 and g.num_rounds == 1 and g.inference_mode == "old"
+    assert g.num_steps == 4000 and g.num_rounds == 1 and g.inference_mode == "old"
     assert not g.save_model_ret and g.span_candidates == "all"
     assert g.char_per_batch == 100 and g.accum_gradients == 4, "Low-memory override did not take effect"
     print("LOW MEMORY PILOT: char_per_batch=100, accum_gradients=4; not an exact large-batch reproduction", flush=True)
@@ -167,7 +167,7 @@ def main(args):
                    completed_steps=0, evaluations={})
     summary["configuration"] = json.loads(json.dumps(summary["configuration"], default=str))
     summary["variant"] = "fresh_scheduled_1000_10_low_memory_100x4_v1"
-    summary["fresh_replication"] = dict(seed=args.seed, source_step=0, bij_schedule=[[1,2000,1000],[2001,3000,10]], lr_scale=1.0, scope="same_10pct_transductive")
+    summary["fresh_replication"] = dict(seed=args.seed, source_step=0, bij_schedule=[[1,2000,1000],[2001,4000,10]], lr_scale=1.0, scope="same_10pct_transductive")
     summary["note"] = "Nonlinear per-batch reductions and sampling can change gradients relative to 400x1."
     status_path = g.log_dir / "pilot-status.json"
     atomic_json(status_path, summary)
@@ -269,11 +269,15 @@ def main(args):
             assert state["phase"] in ("post_step", "pre_eval")
             assert 0 < state["step"] <= g.num_steps
             saved = state["summary"]
-            assert saved["fresh_replication"] == summary["fresh_replication"]
+            current_replication = summary["fresh_replication"]
+            old_replication = dict(current_replication, bij_schedule=[[1,2000,1000],[2001,3000,10]])
+            old_goal = saved["configuration"]["num_steps"]
+            assert (old_goal == 3000 and state["step"] == 3000 and state["phase"] == "post_step" and saved["fresh_replication"] == old_replication) or (old_goal == 4000 and saved["fresh_replication"] == current_replication)
+            assert state["step"] >= 3000 and state["counters"]["round"] == 0
             assert saved["completed_steps"] == state["step"]
             assert saved["configuration"]["random_seed"] == args.seed
             # Paths and logging destinations change between runners; scientific settings must not.
-            ignore = {"data_path", "vocab_path", "log_dir", "bij_reg_hyper"}
+            ignore = {"data_path", "vocab_path", "log_dir", "bij_reg_hyper", "num_steps"}
             old_weight = saved["configuration"]["bij_reg_hyper"]
             expected_old = 1000 if state["step"] <= 2000 else 10
             assert old_weight == expected_old
@@ -296,6 +300,7 @@ def main(args):
             accum = Metrics(*(Metric(n, v, w, report_mean=r) for n,v,w,r in state["accum"]))
             summary.update(saved)
             summary["configuration"] = current_configuration
+            summary["fresh_replication"] = current_replication
             restore_rng(state["rng"])
             assert trainer.global_step == state["step"]
             print(f"RESUME_GATE_PASS seed={args.seed} step={trainer.global_step} phase={state['phase']}", flush=True)
@@ -311,7 +316,7 @@ def main(args):
         target = min(g.num_steps, start + args.chunk_steps) if args.target_step is None else args.target_step
         assert 0 < target <= g.num_steps
         assert start >= (0 if args.bij_weight == 1000 else 2000)
-        assert target <= (2000 if args.bij_weight == 1000 else 3000)
+        assert target <= 4000 and start >= 3000 and args.bij_weight == 10
         assert g.bij_reg_hyper == args.bij_weight
         if start >= target:
             print(f"TARGET_ALREADY_REACHED start={start} target={target}", flush=True)
@@ -363,7 +368,7 @@ def main(args):
             stop_heartbeat.set()
     assert summary["completed_steps"] > 0
     manager.trainer.metric_writer.close()
-    summary["status"] = "completed" if summary["completed_steps"] == 3000 else "chunk_completed"
+    summary["status"] = "completed" if summary["completed_steps"] == 4000 else "chunk_completed"
     atomic_json(status_path, summary)
 
 
