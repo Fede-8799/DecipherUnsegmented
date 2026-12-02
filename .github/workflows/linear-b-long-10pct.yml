@@ -1,0 +1,482 @@
+name: Linear B Lag1 10 percent 3000-update campaign
+on:
+  push:
+    branches: [reproduction/linear-b-lag1-10pct-3000]
+    paths: ['.github/workflows/linear-b-long-10pct.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: linear-b-lag1-long-3000
+  cancel-in-progress: true
+jobs:
+  step_20:
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 0
+      target: 20
+      milestone: false
+  step_40:
+    needs: step_20
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 20
+      target: 40
+      milestone: false
+  step_50:
+    needs: step_40
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 40
+      target: 50
+      milestone: true
+  step_100:
+    needs: step_50
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 50
+      target: 100
+      milestone: true
+  step_150:
+    needs: step_100
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 100
+      target: 150
+      milestone: false
+  step_200:
+    needs: step_150
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 150
+      target: 200
+      milestone: true
+  step_250:
+    needs: step_200
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 200
+      target: 250
+      milestone: false
+  step_300:
+    needs: step_250
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 250
+      target: 300
+      milestone: true
+  step_350:
+    needs: step_300
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 300
+      target: 350
+      milestone: false
+  step_400:
+    needs: step_350
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 350
+      target: 400
+      milestone: true
+  step_450:
+    needs: step_400
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 400
+      target: 450
+      milestone: false
+  step_500:
+    needs: step_450
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 450
+      target: 500
+      milestone: true
+  step_550:
+    needs: step_500
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 500
+      target: 550
+      milestone: false
+  step_600:
+    needs: step_550
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 550
+      target: 600
+      milestone: true
+  step_650:
+    needs: step_600
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 600
+      target: 650
+      milestone: false
+  step_700:
+    needs: step_650
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 650
+      target: 700
+      milestone: true
+  step_750:
+    needs: step_700
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 700
+      target: 750
+      milestone: false
+  step_800:
+    needs: step_750
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 750
+      target: 800
+      milestone: true
+  step_850:
+    needs: step_800
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 800
+      target: 850
+      milestone: false
+  step_900:
+    needs: step_850
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 850
+      target: 900
+      milestone: true
+  step_950:
+    needs: step_900
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 900
+      target: 950
+      milestone: false
+  step_1000:
+    needs: step_950
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 950
+      target: 1000
+      milestone: true
+  step_1050:
+    needs: step_1000
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1000
+      target: 1050
+      milestone: false
+  step_1100:
+    needs: step_1050
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1050
+      target: 1100
+      milestone: true
+  step_1150:
+    needs: step_1100
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1100
+      target: 1150
+      milestone: false
+  step_1200:
+    needs: step_1150
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1150
+      target: 1200
+      milestone: true
+  step_1250:
+    needs: step_1200
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1200
+      target: 1250
+      milestone: false
+  step_1300:
+    needs: step_1250
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1250
+      target: 1300
+      milestone: true
+  step_1350:
+    needs: step_1300
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1300
+      target: 1350
+      milestone: false
+  step_1400:
+    needs: step_1350
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1350
+      target: 1400
+      milestone: true
+  step_1450:
+    needs: step_1400
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1400
+      target: 1450
+      milestone: false
+  step_1500:
+    needs: step_1450
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1450
+      target: 1500
+      milestone: true
+  step_1550:
+    needs: step_1500
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1500
+      target: 1550
+      milestone: false
+  step_1600:
+    needs: step_1550
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1550
+      target: 1600
+      milestone: true
+  step_1650:
+    needs: step_1600
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1600
+      target: 1650
+      milestone: false
+  step_1700:
+    needs: step_1650
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1650
+      target: 1700
+      milestone: true
+  step_1750:
+    needs: step_1700
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1700
+      target: 1750
+      milestone: false
+  step_1800:
+    needs: step_1750
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1750
+      target: 1800
+      milestone: true
+  step_1850:
+    needs: step_1800
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1800
+      target: 1850
+      milestone: false
+  step_1900:
+    needs: step_1850
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1850
+      target: 1900
+      milestone: true
+  step_1950:
+    needs: step_1900
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1900
+      target: 1950
+      milestone: false
+  step_2000:
+    needs: step_1950
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 1950
+      target: 2000
+      milestone: true
+  step_2050:
+    needs: step_2000
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2000
+      target: 2050
+      milestone: false
+  step_2100:
+    needs: step_2050
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2050
+      target: 2100
+      milestone: true
+  step_2150:
+    needs: step_2100
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2100
+      target: 2150
+      milestone: false
+  step_2200:
+    needs: step_2150
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2150
+      target: 2200
+      milestone: true
+  step_2250:
+    needs: step_2200
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2200
+      target: 2250
+      milestone: false
+  step_2300:
+    needs: step_2250
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2250
+      target: 2300
+      milestone: true
+  step_2350:
+    needs: step_2300
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2300
+      target: 2350
+      milestone: false
+  step_2400:
+    needs: step_2350
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2350
+      target: 2400
+      milestone: true
+  step_2450:
+    needs: step_2400
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2400
+      target: 2450
+      milestone: false
+  step_2500:
+    needs: step_2450
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2450
+      target: 2500
+      milestone: true
+  step_2550:
+    needs: step_2500
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2500
+      target: 2550
+      milestone: false
+  step_2600:
+    needs: step_2550
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2550
+      target: 2600
+      milestone: true
+  step_2650:
+    needs: step_2600
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2600
+      target: 2650
+      milestone: false
+  step_2700:
+    needs: step_2650
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2650
+      target: 2700
+      milestone: true
+  step_2750:
+    needs: step_2700
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2700
+      target: 2750
+      milestone: false
+  step_2800:
+    needs: step_2750
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2750
+      target: 2800
+      milestone: true
+  step_2850:
+    needs: step_2800
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2800
+      target: 2850
+      milestone: false
+  step_2900:
+    needs: step_2850
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2850
+      target: 2900
+      milestone: true
+  step_2950:
+    needs: step_2900
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2900
+      target: 2950
+      milestone: false
+  step_3000:
+    needs: step_2950
+    uses: ./.github/workflows/linear-b-long-10pct-chunk.yml
+    with:
+      previous: 2950
+      target: 3000
+      milestone: true
+  score:
+    needs: step_3000
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: reproduction:reproduction/diagnostics
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require successful original blind evaluation before opening dev labels
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/46861691124 --jq '.conclusion' | grep -x success
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: milestone-*
+          path: all
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Score the preregistered milestones on dev only
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o "$RUNNER_TEMP/source.cog"
+          python3 reproduction/v2/prepare.py "$RUNNER_TEMP/source.cog" "$RUNNER_TEMP/data"
+          python3 - <<'PY'
+          import pathlib,json,sys
+          paths=list(pathlib.Path("all").glob("milestone-*"))
+          assert {int(p.name.split("-")[-1]) for p in paths}=={50,*range(100,3001,100)}
+          PY
+          source reproduction/v2/env.sh
+          python reproduction/linear_b_long_10pct.py score all "$RUNNER_TEMP/data/dev-labels.json" scores.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: long-dev-results
+          path: scores.json
+          if-no-files-found: error
+          retention-days: 30
