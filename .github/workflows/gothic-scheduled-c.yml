@@ -1,13 +1,13 @@
-name: Gothic replica C 100-50-10 automatic checkpoint chain
+name: Gothic replica D 1000-10 automatic checkpoint chain
 on:
   push:
-    branches: [reproduction/gothic-fresh-scheduled-c]
+    branches: [reproduction/gothic-fresh-scheduled-1000-10]
     paths: ['.github/workflows/gothic-scheduled-c.yml']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: gothic-scheduled-c
+  group: gothic-scheduled-1000-10
   cancel-in-progress: false
 jobs:
   stage_500:
