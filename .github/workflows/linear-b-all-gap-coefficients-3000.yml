@@ -1,0 +1,877 @@
+name: Linear B all four remaining gap coefficients to 3000
+on:
+  push:
+    branches: [reproduction/linear-b-all-gap-coefficients-3000]
+    paths: ['.github/workflows/linear-b-all-gap-coefficients-3000.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: linear-b-all-gap-coefficients-3000
+  cancel-in-progress: false
+jobs:
+  A_wait1:
+    uses: ./.github/workflows/linear-b-gap-wait-source.yml
+    with:
+      arm: 'A'
+      source_run: '46953938463'
+      wait_minutes: 300
+      fail_if_missing: false
+  A_wait2:
+    needs: A_wait1
+    uses: ./.github/workflows/linear-b-gap-wait-source.yml
+    with:
+      arm: 'A'
+      source_run: '46953938463'
+      wait_minutes: 330
+      fail_if_missing: true
+  A_600:
+    needs: A_wait2
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 500
+      target: 600
+      source_run: '46953938463'
+  A_700:
+    needs: A_600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 600
+      target: 700
+  A_800:
+    needs: A_700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 700
+      target: 800
+  A_900:
+    needs: A_800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 800
+      target: 900
+  A_1000:
+    needs: A_900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 900
+      target: 1000
+  A_1100:
+    needs: A_1000
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 1000
+      target: 1100
+  A_1200:
+    needs: A_1100
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 1100
+      target: 1200
+  A_1300:
+    needs: A_1200
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 1200
+      target: 1300
+  A_1400:
+    needs: A_1300
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 1300
+      target: 1400
+  A_1500:
+    needs: A_1400
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 1400
+      target: 1500
+  A_1600:
+    needs: A_1500
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 1500
+      target: 1600
+  A_1700:
+    needs: A_1600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 1600
+      target: 1700
+  A_1800:
+    needs: A_1700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 1700
+      target: 1800
+  A_1900:
+    needs: A_1800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 1800
+      target: 1900
+  A_2000:
+    needs: A_1900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 1900
+      target: 2000
+  A_2100:
+    needs: A_2000
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 2000
+      target: 2100
+  A_2200:
+    needs: A_2100
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 2100
+      target: 2200
+  A_2300:
+    needs: A_2200
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 2200
+      target: 2300
+  A_2400:
+    needs: A_2300
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 2300
+      target: 2400
+  A_2500:
+    needs: A_2400
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 2400
+      target: 2500
+  A_2600:
+    needs: A_2500
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 2500
+      target: 2600
+  A_2700:
+    needs: A_2600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 2600
+      target: 2700
+  A_2800:
+    needs: A_2700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 2700
+      target: 2800
+  A_2900:
+    needs: A_2800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 2800
+      target: 2900
+  A_3000:
+    needs: A_2900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '1.00'
+      arm: 'A'
+      previous: 2900
+      target: 3000
+  w000_wait1:
+    uses: ./.github/workflows/linear-b-gap-wait-source.yml
+    with:
+      arm: 'w000'
+      source_run: '46953938463'
+      wait_minutes: 300
+      fail_if_missing: false
+  w000_wait2:
+    needs: w000_wait1
+    uses: ./.github/workflows/linear-b-gap-wait-source.yml
+    with:
+      arm: 'w000'
+      source_run: '46953938463'
+      wait_minutes: 330
+      fail_if_missing: true
+  w000_600:
+    needs: w000_wait2
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 500
+      target: 600
+      source_run: '46953938463'
+  w000_700:
+    needs: w000_600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 600
+      target: 700
+  w000_800:
+    needs: w000_700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 700
+      target: 800
+  w000_900:
+    needs: w000_800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 800
+      target: 900
+  w000_1000:
+    needs: w000_900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 900
+      target: 1000
+  w000_1100:
+    needs: w000_1000
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 1000
+      target: 1100
+  w000_1200:
+    needs: w000_1100
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 1100
+      target: 1200
+  w000_1300:
+    needs: w000_1200
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 1200
+      target: 1300
+  w000_1400:
+    needs: w000_1300
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 1300
+      target: 1400
+  w000_1500:
+    needs: w000_1400
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 1400
+      target: 1500
+  w000_1600:
+    needs: w000_1500
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 1500
+      target: 1600
+  w000_1700:
+    needs: w000_1600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 1600
+      target: 1700
+  w000_1800:
+    needs: w000_1700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 1700
+      target: 1800
+  w000_1900:
+    needs: w000_1800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 1800
+      target: 1900
+  w000_2000:
+    needs: w000_1900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 1900
+      target: 2000
+  w000_2100:
+    needs: w000_2000
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 2000
+      target: 2100
+  w000_2200:
+    needs: w000_2100
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 2100
+      target: 2200
+  w000_2300:
+    needs: w000_2200
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 2200
+      target: 2300
+  w000_2400:
+    needs: w000_2300
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 2300
+      target: 2400
+  w000_2500:
+    needs: w000_2400
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 2400
+      target: 2500
+  w000_2600:
+    needs: w000_2500
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 2500
+      target: 2600
+  w000_2700:
+    needs: w000_2600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 2600
+      target: 2700
+  w000_2800:
+    needs: w000_2700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 2700
+      target: 2800
+  w000_2900:
+    needs: w000_2800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 2800
+      target: 2900
+  w000_3000:
+    needs: w000_2900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.00'
+      arm: 'w000'
+      previous: 2900
+      target: 3000
+  w025_wait1:
+    uses: ./.github/workflows/linear-b-gap-wait-source.yml
+    with:
+      arm: 'w025'
+      source_run: '46953938463'
+      wait_minutes: 300
+      fail_if_missing: false
+  w025_wait2:
+    needs: w025_wait1
+    uses: ./.github/workflows/linear-b-gap-wait-source.yml
+    with:
+      arm: 'w025'
+      source_run: '46953938463'
+      wait_minutes: 330
+      fail_if_missing: true
+  w025_600:
+    needs: w025_wait2
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 500
+      target: 600
+      source_run: '46953938463'
+  w025_700:
+    needs: w025_600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 600
+      target: 700
+  w025_800:
+    needs: w025_700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 700
+      target: 800
+  w025_900:
+    needs: w025_800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 800
+      target: 900
+  w025_1000:
+    needs: w025_900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 900
+      target: 1000
+  w025_1100:
+    needs: w025_1000
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 1000
+      target: 1100
+  w025_1200:
+    needs: w025_1100
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 1100
+      target: 1200
+  w025_1300:
+    needs: w025_1200
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 1200
+      target: 1300
+  w025_1400:
+    needs: w025_1300
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 1300
+      target: 1400
+  w025_1500:
+    needs: w025_1400
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 1400
+      target: 1500
+  w025_1600:
+    needs: w025_1500
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 1500
+      target: 1600
+  w025_1700:
+    needs: w025_1600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 1600
+      target: 1700
+  w025_1800:
+    needs: w025_1700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 1700
+      target: 1800
+  w025_1900:
+    needs: w025_1800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 1800
+      target: 1900
+  w025_2000:
+    needs: w025_1900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 1900
+      target: 2000
+  w025_2100:
+    needs: w025_2000
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 2000
+      target: 2100
+  w025_2200:
+    needs: w025_2100
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 2100
+      target: 2200
+  w025_2300:
+    needs: w025_2200
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 2200
+      target: 2300
+  w025_2400:
+    needs: w025_2300
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 2300
+      target: 2400
+  w025_2500:
+    needs: w025_2400
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 2400
+      target: 2500
+  w025_2600:
+    needs: w025_2500
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 2500
+      target: 2600
+  w025_2700:
+    needs: w025_2600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 2600
+      target: 2700
+  w025_2800:
+    needs: w025_2700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 2700
+      target: 2800
+  w025_2900:
+    needs: w025_2800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 2800
+      target: 2900
+  w025_3000:
+    needs: w025_2900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.25'
+      arm: 'w025'
+      previous: 2900
+      target: 3000
+  w075_wait1:
+    uses: ./.github/workflows/linear-b-gap-wait-source.yml
+    with:
+      arm: 'w075'
+      source_run: '46953938463'
+      wait_minutes: 300
+      fail_if_missing: false
+  w075_wait2:
+    needs: w075_wait1
+    uses: ./.github/workflows/linear-b-gap-wait-source.yml
+    with:
+      arm: 'w075'
+      source_run: '46953938463'
+      wait_minutes: 330
+      fail_if_missing: true
+  w075_600:
+    needs: w075_wait2
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 500
+      target: 600
+      source_run: '46953938463'
+  w075_700:
+    needs: w075_600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 600
+      target: 700
+  w075_800:
+    needs: w075_700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 700
+      target: 800
+  w075_900:
+    needs: w075_800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 800
+      target: 900
+  w075_1000:
+    needs: w075_900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 900
+      target: 1000
+  w075_1100:
+    needs: w075_1000
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 1000
+      target: 1100
+  w075_1200:
+    needs: w075_1100
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 1100
+      target: 1200
+  w075_1300:
+    needs: w075_1200
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 1200
+      target: 1300
+  w075_1400:
+    needs: w075_1300
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 1300
+      target: 1400
+  w075_1500:
+    needs: w075_1400
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 1400
+      target: 1500
+  w075_1600:
+    needs: w075_1500
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 1500
+      target: 1600
+  w075_1700:
+    needs: w075_1600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 1600
+      target: 1700
+  w075_1800:
+    needs: w075_1700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 1700
+      target: 1800
+  w075_1900:
+    needs: w075_1800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 1800
+      target: 1900
+  w075_2000:
+    needs: w075_1900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 1900
+      target: 2000
+  w075_2100:
+    needs: w075_2000
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 2000
+      target: 2100
+  w075_2200:
+    needs: w075_2100
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 2100
+      target: 2200
+  w075_2300:
+    needs: w075_2200
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 2200
+      target: 2300
+  w075_2400:
+    needs: w075_2300
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 2300
+      target: 2400
+  w075_2500:
+    needs: w075_2400
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 2400
+      target: 2500
+  w075_2600:
+    needs: w075_2500
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 2500
+      target: 2600
+  w075_2700:
+    needs: w075_2600
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 2600
+      target: 2700
+  w075_2800:
+    needs: w075_2700
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 2700
+      target: 2800
+  w075_2900:
+    needs: w075_2800
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 2800
+      target: 2900
+  w075_3000:
+    needs: w075_2900
+    uses: ./.github/workflows/linear-b-gap-continuation-chunk.yml
+    with:
+      weight: '0.75'
+      arm: 'w075'
+      previous: 2900
+      target: 3000
