@@ -379,7 +379,7 @@ if __name__ == "__main__":
     cli.add_argument("--local-only", action="store_true")
     cli.add_argument("--require-checkpoint", action="store_true")
     cli.add_argument("--lr-scale", type=float, choices=(1.0,0.5), default=1.0)
-    cli.add_argument("--bij-weight", type=float, choices=(100.0,50.0,25.0,10.0,0.0), default=100.0)
+    cli.add_argument("--bij-weight", type=float, choices=(1000.0,10.0), default=1000.0)
     cli.add_argument("--continuation", action="store_true")
     cli.add_argument("--seed", type=int, required=True, choices=(74825,))
     cli.add_argument("--resume", action="store_true")
