@@ -1,5 +1,5 @@
 {
-  "completed_steps": 3150,
+  "completed_steps": 3175,
   "configuration": {
     "accum_gradients": 4,
     "adapt_softmax": true,
@@ -1006,11 +1006,11 @@
   "note": "Nonlinear per-batch reductions and sampling can change gradients relative to 400x1.",
   "reference_vocab_size": 633,
   "training": {
-    "avg_log_probs": 0.21410013735294342,
-    "bij_reg": 0.030469516292214394,
-    "grad_norm": 4.050854206085205,
-    "posterior_spans": 0.6261522173881531,
-    "total_loss": -1.7083909511566162
+    "avg_log_probs": 0.2847287356853485,
+    "bij_reg": 0.016919177025556564,
+    "grad_norm": 1.4540783166885376,
+    "posterior_spans": 0.730513870716095,
+    "total_loss": -2.6780953407287598
   },
   "variant": "fresh_scheduled_1000_10_low_memory_100x4_v1"
 }
