@@ -1,0 +1,50 @@
+name: Wait for validated Linear B coefficient checkpoint
+on:
+  workflow_call:
+    inputs:
+      arm: {type: string, required: true}
+      source_run: {type: string, required: true}
+      wait_minutes: {type: number, required: true}
+      fail_if_missing: {type: boolean, required: true}
+permissions:
+  actions: read
+  contents: read
+jobs:
+  wait:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARM: ${{ inputs.arm }}
+      SOURCE_RUN: ${{ inputs.source_run }}
+      WAIT_MINUTES: ${{ inputs.wait_minutes }}
+      FAIL_IF_MISSING: ${{ inputs.fail_if_missing }}
+    steps:
+      - name: Wait for both checkpoint and successful dev scoring
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$ARM" in A|w000|w025|w075) ;; *) exit 2 ;; esac
+          [[ "$SOURCE_RUN" = 46953938463 ]]
+          artifact_ready() {
+            local name="$1" found
+            found=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts" -f name="$name" --jq '.artifacts[] | select(.expired == false) | .name') || return 1
+            grep -Fxq "$name" <<< "$found"
+          }
+          deadline=$((SECONDS + WAIT_MINUTES * 60))
+          while true; do
+            if artifact_ready "checkpoint-$ARM-500" && artifact_ready "scored-$ARM-500"; then
+              echo "SOURCE_READY arm=$ARM source=$SOURCE_RUN step=500"
+              exit 0
+            fi
+            if (( SECONDS >= deadline )); then
+              if [[ "$FAIL_IF_MISSING" = true ]]; then
+                echo "::error::Validated source checkpoint not yet available for $ARM"
+                exit 1
+              fi
+              echo "SOURCE_PENDING arm=$ARM; continue waiting in the next gate"
+              exit 0
+            fi
+            echo "SOURCE_PENDING arm=$ARM step=500"
+            sleep 120
+          done
