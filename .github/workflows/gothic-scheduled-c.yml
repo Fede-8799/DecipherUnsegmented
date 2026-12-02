@@ -2,7 +2,7 @@ name: Gothic replica D 1000-10 automatic checkpoint chain
 on:
   push:
     branches: [reproduction/gothic-fresh-scheduled-1000-10]
-    paths: ['.github/workflows/gothic-scheduled-c.yml']
+    paths: ['.github/workflows/gothic-scheduled-c.yml', '.github/workflows/gothic-scheduled-c-stage.yml', 'reproduction/run_gothic_fresh.py']
   workflow_dispatch:
 permissions:
   contents: write
