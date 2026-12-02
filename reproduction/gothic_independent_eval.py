@@ -39,6 +39,9 @@ def initialize(tsv,vocab,out):
     from dev_misc.trainlib import set_random_seeds
     from xib.cfg import reg
     from xib.model.log_tensor import LogTensor
+    # Import the complete native manager before parsing FinalPgm: its imports
+    # register feat_groups and the remaining model/trainer/evaluator arguments.
+    from xib.training.manager import ExtractManager  # noqa: F401
     os.environ["CUDA_VISIBLE_DEVICES"]=""
     sys.argv[1:]=["--cfg","FinalPgm","--data_path",str(tsv),"--vocab_path",str(vocab),
         "--log_dir",str(out),"--char_per_batch","100","--accum_gradients","4",
@@ -170,7 +173,7 @@ def predict(blind,checkpoint,out):
         assert visited==set(supported)
         result[split]=pred
     assert sha(checkpoint)==digest
-    assert all(torch.equal(v,manager.model.state_dict()[k]) for k,v in model_before.items())
+    assert all(torch.equal(v.rename(None),manager.model.state_dict()[k].rename(None)) for k,v in model_before.items())
     write(out/"rankings.json",{"checkpoint_sha256":digest,"checkpoint_commit":PIN,"step":2900,
         "candidate_vocabulary":vocab,"predictions":result,"blind_hashes":read(blind/"hashes.json")})
     manager.trainer.metric_writer.close()
