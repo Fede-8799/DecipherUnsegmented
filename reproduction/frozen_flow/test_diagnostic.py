@@ -1,10 +1,15 @@
 import itertools
+import hashlib
+import json
+import random
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from frozen_flow.decide import decide
 from frozen_flow.score import evaluate, verified
+from mit2019.flow import solve_global_flow
 
 
 def distance(a, b):
@@ -63,3 +68,28 @@ def test_scoring_alias_abstention_and_matched_denominators():
 def test_freeze_gate_rejects_missing_seeds(tmp_path):
     with pytest.raises(FileNotFoundError):
         verified(tmp_path)
+
+
+def test_one_quantized_edge_reproduces_both_frozen_tacl_matchings():
+    here = Path(__file__).parent
+    info = json.loads((here / "tacl-74824-sensitivity.json").read_text())
+    fixture = here / "tacl-74824-quantized.csv"
+    assert hashlib.sha256(fixture.read_bytes()).hexdigest() == info["fixture_sha256"]
+    data = np.loadtxt(fixture, delimiter=",", dtype=int)
+    columns, units = data[0], data[1:]
+    costs = np.full(info["shape"], np.inf)
+    # Preserve original node IDs and cost bins, including unreachable edges.
+    costs[:, columns] = np.where(units < 0, np.inf, (units + 0.25) / 100)
+    row, column = info["row"], info["column"]
+    assignments = []
+    for key, size in (("local", 87), ("runner", 86)):
+        costs[row, column] = (info[key + "_quantized"] + 0.25) / 100
+        hard, diagnostics = solve_global_flow(costs, 46, random.Random(74824))
+        pairs = json.dumps(np.argwhere(hard).tolist()).encode()
+        assert hashlib.sha256(pairs).hexdigest() == info[key + "_pairs_sha256"]
+        assert diagnostics["candidate_union"] == size
+        assert np.trunc(100 * costs[hard > 0]).sum() == 2389
+        assert hard[:, column].sum() == 0
+        assignments.append(hard)
+    assert np.logical_and(*assignments).sum() == 39
+    assert (assignments[0] != assignments[1]).any(axis=1).sum() == 8

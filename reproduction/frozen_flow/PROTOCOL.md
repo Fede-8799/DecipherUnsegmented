@@ -23,3 +23,21 @@ Un cambio di scelta a parità di costo quantizzato va distinto dal pagamento di 
 ## Prova locale a etichette chiuse
 
 Le verifiche sui cinque checkpoint già completi sono registrate in [blind-pilot.json](blind-pilot.json). Il seed Lag1 74825 riproduce integralmente tutte le liste. Per i quattro controlli TACL ogni Top 10 e ogni lista nativa coincide con l'archivio. Tre controlli presentano differenze oltre il decimo posto. Il fascicolo del workflow include per ciascuna replica anche la matrice grezza e tutte le predizioni. La copertura e la diversità di scelta si possono misurare prima di conoscere la correttezza.
+
+## Riscontro indipendente sui runner e sensibilità alle parità
+
+Nel [run 46861691124](https://github.com/Fede-8799/DecipherUnsegmented/actions/runs/46861691124) i primi cinque bundle sono stati ricalcolati sui runner, scaricati e verificati con i digest GitHub. In tutti e cinque i casi coincidono con il replay locale i Top 10 lessicali e per distanza attesa di tutte le 92 righe, inclusa l'astensione. Per Lag1 e tre dei quattro TACL coincidono anche tutte le assegnazioni e le astensioni del flusso. Le misure sotto sono calcolate sulle predizioni cieche pubblicate.
+
+| Variante e seme | Cambi del primo candidato con la distanza attesa, su 91 | Assegnazioni globali fuori dalla Top 10 lessicale, su 46 | Peggior rango lessicale scelto | Peggior rango per distanza attesa scelto |
+| --- | ---: | ---: | ---: | ---: |
+| Lag1 74825 | 83 | 23 | 223 | 7 |
+| TACL 74823 | 47 | 13 | 54 | 8 |
+| TACL 74824 | 43 | 10 | 54 | 9 |
+| TACL 74825 | 51 | 11 | 55 | 9 |
+| TACL 74826 | 41 | 11 | 39 | 7 |
+
+**TACL 74824.** I due replay hanno lo stesso hash del checkpoint e gli stessi assi. Su 128.799 archi raggiungibili lo scarto massimo del costo continuo è inferiore a 0,00000077. Tre costi attraversano una soglia di quantizzazione. Su un solo arco la variazione da 0,6599999487 a 0,6600001875 cambia il costo intero da 65 a 66 e riduce l'unione dei candidati da 87 a 86. Sostituire quella sola cella nella matrice locale riproduce esattamente il matching del runner. La sostituzione inversa riproduce esattamente il matching locale. La colonna interessata non riceve flusso in nessuno dei due casi.
+
+I due matching condividono 39 delle 46 coppie. Cambia l'uscita su 8 delle 92 parole, incluse due transizioni fra assegnazione e astensione. Entrambe le soluzioni sono ammissibili in entrambi i grafi e hanno costo intero totale 2389 su entrambe le matrici. Questo isola una scelta fra ottimi multipli, amplificata dalla costruzione del grafo. Non misura la correttezza linguistica delle coppie. La valutazione preregistrata usa il bundle del runner per ogni seme.
+
+Il [riscontro numerico](tacl-74824-sensitivity.json) conserva hash, costi continui e controprove. Il [grafo di riproduzione](tacl-74824-quantized.csv) conserva i costi interi sulle colonne appartenenti all'unione dei due grafi. La prima riga contiene gli ID originali delle colonne, le successive seguono l'ordine delle sorgenti ammissibili e −1 indica un arco irraggiungibile. Il test indipendente ricostruisce entrambi i matching dal solo grafo e verifica gli hash di tutte le coppie.
