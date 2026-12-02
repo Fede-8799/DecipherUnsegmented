@@ -1,4 +1,4 @@
-name: Gothic replica C checkpoint stage
+name: Gothic 1000-to-10 checkpoint stage
 on:
   workflow_call:
     inputs:
@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 240
     concurrency:
-      group: gothic-replica-c-${{ github.run_id }}
+      group: gothic-replica-1000-10-${{ github.run_id }}
       cancel-in-progress: false
     env:
       TARGET: ${{ inputs.target }}
@@ -40,7 +40,7 @@ jobs:
           import json,sys,os
           p=json.load(open(sys.argv[1]))
           assert p["fresh_replication"]["seed"]==74825
-          assert p["fresh_replication"]["bij_schedule"]==[[1,1000,100],[1001,2000,50],[2001,3000,10]]
+          assert p["fresh_replication"]["bij_schedule"]==[[1,2000,1000],[2001,3000,10]]
           target=int(sys.argv[2])
           assert target in (500,1000,1500,2000,2500,3000)
           step=p["completed_steps"]
@@ -89,7 +89,7 @@ jobs:
           source "$RUNNER_TEMP/tacl/activate-tacl.sh"
           base=$PWD
           cd "$RUNNER_TEMP/tacl/xib"
-          if (( TARGET <= 1000 )); then weight=100; elif (( TARGET <= 2000 )); then weight=50; else weight=10; fi
+          if (( TARGET <= 2000 )); then weight=1000; else weight=10; fi
           flags=()
           if [[ "$RESUME" == true ]]; then flags=(--resume --evidence-run-id "$GITHUB_RUN_ID"); fi
           python -m py_compile "$base/reproduction/run_gothic_fresh.py"
@@ -103,6 +103,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gothic-replica-c-${{ inputs.target }}-${{ github.run_id }}
+          name: gothic-replica-1000-10-${{ inputs.target }}-${{ github.run_id }}
           path: evidence/
           retention-days: 30
