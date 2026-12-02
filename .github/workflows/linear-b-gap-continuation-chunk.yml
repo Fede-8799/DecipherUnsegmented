@@ -1,0 +1,126 @@
+name: Linear B syllabic gap bounded chunk
+on:
+  workflow_call:
+    inputs:
+      weight: {type: string, required: true}
+      arm: {type: string, required: true}
+      previous: {type: number, required: true}
+      target: {type: number, required: true}
+      source_run: {type: string, required: false, default: ''}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    env:
+      WEIGHT: ${{ inputs.weight }}
+      ARM: ${{ inputs.arm }}
+      PREVIOUS: ${{ inputs.previous }}
+      TARGET: ${{ inputs.target }}
+      PYTHONHASHSEED: '0'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-lists
+          run-id: '46861691124'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/data/blind
+      - uses: actions/download-artifact@v4
+        if: inputs.previous == 50
+        with:
+          name: evidence-${{ inputs.arm }}
+          run-id: '46931414703'
+          github-token: ${{ github.token }}
+          path: evidence
+      - uses: actions/download-artifact@v4
+        if: inputs.previous == 50
+        with:
+          name: distance-${{ inputs.arm }}
+          run-id: '46931414703'
+          github-token: ${{ github.token }}
+          path: original-freeze
+      - uses: actions/download-artifact@v4
+        if: inputs.previous >= 100 && inputs.source_run == ''
+        with:
+          name: checkpoint-${{ inputs.arm }}-${{ inputs.previous }}
+          path: evidence
+      - uses: actions/download-artifact@v4
+        if: inputs.source_run != ''
+        with:
+          name: checkpoint-${{ inputs.arm }}-${{ inputs.previous }}
+          run-id: ${{ inputs.source_run }}
+          github-token: ${{ github.token }}
+          path: evidence
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Train with fixed gap coefficient and freeze five blind decoders
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          mkdir -p evidence
+          python reproduction/syllabic_gap_sweep.py test --weight "$WEIGHT"
+          python reproduction/linear_b_long_lag2_10pct.py sample "$DATA/blind" "$DATA/sample10"
+          cp "$DATA/sample10/sample.json" evidence/sample.json
+          gate=()
+          if (( PREVIOUS == 50 )); then gate+=(original-freeze); fi
+          python reproduction/syllabic_gap_sweep.py gate --weight "$WEIGHT" evidence "$DATA/sample10" "$PREVIOUS" "${gate[@]}"
+          flags=()
+          if (( PREVIOUS > 0 )); then flags+=(--resume); fi
+          if (( TARGET < 3000 )); then flags+=(--until-update "$TARGET"); fi
+          python reproduction/syllabic_gap_sweep.py train --weight "$WEIGHT" --blind "$DATA/sample10" --out evidence --threads 4 --rounds 300 --epochs-per-round 10 --seed 74824 --lag lag2 --final-demand 37 --increment 8 --warmup-rounds 2 "${flags[@]}" 2>&1 | tee "evidence/train-$TARGET.log"
+          python reproduction/syllabic_gap_sweep.py freeze --weight "$WEIGHT" evidence "$DATA/sample10" "$TARGET" frozen
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: checkpoint-${{ inputs.arm }}-${{ inputs.target }}
+          path: |
+            evidence/checkpoint.pt
+            evidence/status.json
+            evidence/sample.json
+            evidence/sweep.json
+            evidence/train-${{ inputs.target }}.log
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frozen-${{ inputs.arm }}-${{ inputs.target }}
+          path: |
+            frozen/raw.npy
+            frozen/axes.json
+            frozen/predictions.json
+            frozen/ranks.json
+            frozen/freeze.json
+            frozen/decision-*.json
+          if-no-files-found: error
+          retention-days: 30
+  score:
+    needs: train
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      WEIGHT: ${{ inputs.weight }}
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen-${{ inputs.arm }}-${{ inputs.target }}
+          path: frozen
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Score frozen decisions only on dev
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o "$RUNNER_TEMP/source.cog"
+          python reproduction/v2/prepare.py "$RUNNER_TEMP/source.cog" "$RUNNER_TEMP/data"
+          python reproduction/syllabic_gap_sweep.py score --weight "$WEIGHT" "$TARGET" frozen "$DATA/dev-labels.json" result.json
+          cat result.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scored-${{ inputs.arm }}-${{ inputs.target }}
+          path: result.json
+          if-no-files-found: error
+          retention-days: 30
