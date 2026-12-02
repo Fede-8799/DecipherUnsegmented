@@ -1,0 +1,110 @@
+name: Gothic independent blind holdout evaluation
+on:
+  push:
+    branches: [reproduction/gothic-independent-evaluation]
+    paths: ['.github/workflows/gothic-independent-evaluation.yml', 'reproduction/gothic_independent_eval.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gothic-independent-evaluation
+  cancel-in-progress: false
+env:
+  OMP_NUM_THREADS: '4'
+  MKL_NUM_THREADS: '4'
+  OPENBLAS_NUM_THREADS: '4'
+  PYTHONUNBUFFERED: '1'
+  PYTHONHASHSEED: '0'
+jobs:
+  prepare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reconstruct and verify pinned corpus
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic"
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base=$PWD
+          cd "$RUNNER_TEMP/tacl/xib"
+          python -m py_compile "$base/reproduction/gothic_independent_eval.py"
+          python "$base/reproduction/gothic_independent_eval.py" prepare "$RUNNER_TEMP/gothic/sample" "$RUNNER_TEMP/gothic/independent/pgm.stems" "$RUNNER_TEMP/audit"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gothic-blind-inputs
+          path: ${{ runner.temp }}/audit/blind/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gothic-gold-scorer-only
+          path: ${{ runner.temp }}/audit/gold/
+          if-no-files-found: error
+  predict:
+    needs: prepare
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: gothic-blind-inputs
+          path: ${{ runner.temp }}/audit/blind
+      - name: Frozen inference (no gold artifact)
+        run: |
+          set -euo pipefail
+          test ! -e "$RUNNER_TEMP/audit/gold"
+          git fetch --depth 1 origin bd18a31ac53d7c3b5bb25d43fb3280fa92e01ba3
+          test "$(git rev-parse FETCH_HEAD)" = bd18a31ac53d7c3b5bb25d43fb3280fa92e01ba3
+          git show FETCH_HEAD:checkpoint.pt > "$RUNNER_TEMP/checkpoint.pt"
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base=$PWD
+          mkdir -p "$RUNNER_TEMP/audit/predictions"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/gothic_independent_eval.py" predict "$RUNNER_TEMP/audit/blind" "$RUNNER_TEMP/checkpoint.pt" "$RUNNER_TEMP/audit/predictions"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gothic-frozen-rankings
+          path: ${{ runner.temp }}/audit/predictions/rankings.json
+          if-no-files-found: error
+  score:
+    needs: predict
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: gothic-gold-scorer-only
+          path: ${{ runner.temp }}/audit/gold
+      - uses: actions/download-artifact@v4
+        with:
+          name: gothic-frozen-rankings
+          path: ${{ runner.temp }}/audit/predictions
+      - name: Independent scoring and exact historical parity
+        run: |
+          set -euo pipefail
+          python reproduction/gothic_independent_eval.py score "$RUNNER_TEMP/audit/gold" "$RUNNER_TEMP/audit/predictions/rankings.json" "$RUNNER_TEMP/audit/score.json"
+          cat "$RUNNER_TEMP/audit/score.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gothic-independent-score
+          path: ${{ runner.temp }}/audit/score.json
+          if-no-files-found: error
