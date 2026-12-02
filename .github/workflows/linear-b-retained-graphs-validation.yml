@@ -1,0 +1,54 @@
+name: Linear B retained graphs exact validation
+on:
+  push:
+    branches: [reproduction/linear-b-retained-graphs-validation]
+    paths: ['.github/workflows/linear-b-retained-graphs-validation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: lag1
+            run: '46901648187'
+            checkpoint: 'checkpoint-50'
+          - variant: lag2
+            run: '46922313474'
+            checkpoint: 'checkpoint-20'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-lists
+          run-id: '46861691124'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/data/blind
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.checkpoint }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: evidence
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Verify exact numerical states and measure memory and time
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          python reproduction/linear_b_long_10pct.py sample "$DATA/blind" "$DATA/sample10"
+          python reproduction/validate_retained_graphs.py --variant '${{ matrix.variant }}' --blind "$DATA/sample10" --checkpoint evidence/checkpoint.pt --out validation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: retained-graphs-${{ matrix.variant }}-validation
+          path: |
+            validation/report.json
+            validation/*.log
+            validation/*/metrics.json
+          if-no-files-found: warn
+          retention-days: 30
