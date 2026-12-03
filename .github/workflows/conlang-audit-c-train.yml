@@ -1,0 +1,80 @@
+name: Conlang Audit C 10 percent neural pilot
+on:
+  push:
+    branches: [reproduction/conlang-audit-c-pilot]
+    paths: ['.github/workflows/conlang-audit-c-train.yml','reproduction/run_conlang_audit_c.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - target: epo
+            reference: fra
+          - target: epo
+            reference: tur
+          - target: qya
+            reference: fin
+          - target: qya
+            reference: tur
+    env:
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0.35'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: conlang-preflight-${{ matrix.target }}-${{ matrix.reference }}
+          run-id: 47213047284
+          github-token: ${{ github.token }}
+          path: preflight
+      - name: Install original pinned model and reference phonemizer
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          mkdir -p evidence/validation
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Apply unchanged span objective and train 200 steps
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          export PYTHONHASHSEED=83017 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_conlang_audit_c.py" --preflight "$base/preflight" --out "$base/evidence/pilot" --target "${{ matrix.target }}" --reference "${{ matrix.reference }}" --steps 200 2>&1 | tee "$base/evidence/train.log"
+          grep -q SPAN_GRADIENT_GATE_PASS "$base/evidence/train.log"
+          grep -q 'CONLANG_TRAIN_COMPLETE 200' "$base/evidence/train.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conlang-train-${{ matrix.target }}-${{ matrix.reference }}
+          path: |
+            evidence/train.log
+            evidence/pilot/manifest.json
+            evidence/pilot/metrics.json
+            evidence/pilot/reference.stems
+            evidence/pilot/audit-c-*.jsonl
+            evidence/pilot/checkpoint.pt
+          if-no-files-found: warn
+          retention-days: 14
