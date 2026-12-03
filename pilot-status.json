@@ -1,5 +1,5 @@
 {
-  "completed_steps": 2000,
+  "completed_steps": 2025,
   "configuration": {
     "accum_gradients": 4,
     "adapt_softmax": true,
@@ -16,7 +16,7 @@
     "baseline": 0.0,
     "bias_mode": "fixed",
     "bij_mode": "square",
-    "bij_reg_hyper": 100.0,
+    "bij_reg_hyper": 10.0,
     "cfg": "FinalPgm",
     "char_per_batch": 100,
     "check_interval": 100,
@@ -708,11 +708,11 @@
   "note": "Nonlinear per-batch reductions and sampling can change gradients relative to 400x1.",
   "reference_vocab_size": 633,
   "training": {
-    "avg_log_probs": 0.26791396737098694,
-    "bij_reg": 0.00798891019076109,
-    "grad_norm": 2.9644927978515625,
-    "posterior_spans": 0.7530403137207031,
-    "total_loss": -1.8802485466003418
+    "avg_log_probs": 0.27441391348838806,
+    "bij_reg": 0.017183799296617508,
+    "grad_norm": 2.6507339477539062,
+    "posterior_spans": 0.7394484281539917,
+    "total_loss": -2.5723013877868652
   },
   "variant": "fresh_full_scheduled_100_10_low_memory_100x4_v1"
 }
