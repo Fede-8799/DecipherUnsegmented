@@ -56,12 +56,12 @@ jobs:
           python "$base/reproduction/gothic_background_core.py"
           cd "$RUNNER_TEMP/tacl/xib"
           python "$base/reproduction/gothic_frozen_character_background.py" \
-            --corpus "$RUNNER_TEMP/gothic/independent/gothic-pgm.tsv" \
-            --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
-            --wulfila "$RUNNER_TEMP/gothic/raw/wulfila.zip" \
-            --weights "$RUNNER_TEMP/weights.npz" \
-            --status "$RUNNER_TEMP/frozen/pilot-status.json" \
-            --tmp "$RUNNER_TEMP/background" --out "$base/background-output"
+            "$RUNNER_TEMP/gothic/independent/gothic-pgm.tsv" \
+            "$RUNNER_TEMP/gothic/independent/pgm.stems" \
+            "$RUNNER_TEMP/weights.npz" \
+            "$RUNNER_TEMP/frozen/pilot-status.json" \
+            "$RUNNER_TEMP/gothic/raw/wulfila.zip" \
+            "$RUNNER_TEMP/background" "$base/background-output"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
