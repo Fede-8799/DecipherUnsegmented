@@ -49,7 +49,7 @@ jobs:
           cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
           cd "$RUNNER_TEMP/tacl/xib"
           python "$base/reproduction/gothic_skeireins_prepare.py" "$RUNNER_TEMP/gothic/raw/wulfila.zip" "$base/reproduction/gothic_skeireins_crosswalk.json" "$RUNNER_TEMP/gothic/independent/gothic-pgm.tsv" "$RUNNER_TEMP/gothic/independent/pgm.stems" "$RUNNER_TEMP/blind"
-      - name: Reproduce established Biblical frozen native control
+      - name: Restore authenticated evaluation schedule and reproduce the Biblical native control
         run: |
           set -euo pipefail
           base="$PWD"

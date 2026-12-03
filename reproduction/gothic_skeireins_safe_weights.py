@@ -63,13 +63,43 @@ def test_clear_extensions():
         raise AssertionError("Failed clear must reject a pre-populated registry")
     print("SAFE_GLOBAL_REGRESSION_PASS")
 
+SCHEDULE_KEYS=("bij_reg","ent_reg","global_baseline","temperature","pr_hyper","context_weight","er","ins_del_cost")
+COUNTER_KEYS=("round","total_step","check","eval","save")
+
+def numeric_map(ops, start, end, keys, is_float):
+    """Decode only a scalar dictionary from static pickle opcode metadata; execute nothing."""
+    i=next(i for i,(op,v,_) in enumerate(ops) if op.name=="BINUNICODE" and v==start)
+    j=next(j for j,(op,v,_) in enumerate(ops) if j>i and op.name=="BINUNICODE" and v==end)
+    part=[(op.name,v) for op,v,_ in ops[i+1:j] if op.name not in {"BINPUT","LONG_BINPUT"}]
+    assert part[:2]==[("EMPTY_DICT",None),("MARK",None)] and part[-1]==("SETITEMS",None)
+    fields=part[2:-1]
+    assert len(fields)==2*len(keys)
+    value_ops={"BINFLOAT"} if is_float else {"BININT","BININT1","BININT2"}
+    out={}
+    for k,(kop,observed),(vop,value) in zip(keys,fields[0::2],fields[1::2]):
+        assert (kop,observed)==("BINUNICODE",k) and vop in value_ops
+        out[k]=value
+    return out
+
+def archived_evaluation(b):
+    assert sha(b)==CKPT_SHA
+    z=zipfile.ZipFile(io.BytesIO(b))
+    ops=list(pickletools.genops(z.read("checkpoint/data.pkl")))
+    schedule=numeric_map(ops,"schedule","counters",SCHEDULE_KEYS,True)
+    counters=numeric_map(ops,"counters","rng",COUNTER_KEYS,False)
+    assert counters["total_step"]==2600
+    return {"checkpoint_sha256":CKPT_SHA,"schedule":schedule,"counters":counters,
+            "extraction":"scalar pickle opcode metadata only; no deserialization of original archive"}
+
 def convert(path,out):
     import numpy as np
     import torch
     assert torch.__version__.split("+")[0]=="2.14.1"
     removed=clear_extensions(torch.serialization)
     print("SAFE_GLOBAL_EXTENSIONS_CLEARED",removed,flush=True)
-    buf,keys=model_zip(path.read_bytes())
+    original=path.read_bytes()
+    buf,keys=model_zip(original)
+    archived=archived_evaluation(original)
     assert not torch.serialization.get_unsafe_globals_in_checkpoint(buf)
     buf.seek(0)
     assert not torch.serialization.get_safe_globals()
@@ -81,6 +111,8 @@ def convert(path,out):
     hashes={k:sha(v.tobytes()) for k,v in tensors.items()}
     with np.load(out,allow_pickle=False) as r:
         assert set(r.files)==set(tensors) and all(sha(r[k].tobytes())==h for k,h in hashes.items())
+    out.with_suffix(".eval.json").write_text(json.dumps(archived,sort_keys=True)+"\n")
+    print("ARCHIVED_EVAL_SCHEDULE",json.dumps(archived,sort_keys=True),flush=True)
     print("SAFE_MODEL_PASS",json.dumps({"tensor_sha256":hashes,"storage_members":keys,
            "full_checkpoint_sha256":CKPT_SHA,"isolated_pickle_sha256":MODEL_PICKLE_SHA},sort_keys=True))
 

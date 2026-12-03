@@ -7,8 +7,28 @@ import torch
 from run_gothic_full_native import (count_prefix_hits,initiate,reg,patch_named_tensors,
     register_tensor_cls,LogTensor,parse_args,show_args,set_random_seeds,g,ExtractManager)
 from gothic_frozen_global_diagnostics import top_pairs, K
+from gothic_skeireins_safe_weights import CKPT_SHA,SCHEDULE_KEYS,COUNTER_KEYS
 NATIVE=(2317,2863,2896)
 STATE_EXPECTED="fresh_full_scheduled_100_10_native_400x1_v1"
+
+def apply_archived_globals(manager, archived, cfg):
+    assert archived["checkpoint_sha256"]==CKPT_SHA
+    schedule,counters=archived["schedule"],archived["counters"]
+    assert set(schedule)==set(SCHEDULE_KEYS) and set(counters)==set(COUNTER_KEYS)
+    assert counters["total_step"]==2600
+    # Pinned run initializes from 0.2 and multiplies by exp((log(end)-log(init))/n);
+    # equal endpoints make it constant. The archived scalar, not the config, is restored.
+    assert cfg["anneal_temperature"] and schedule["temperature"]==cfg["init_temperature"]==cfg["end_temperature"]
+    for k in SCHEDULE_KEYS:
+        setattr(manager.trainer,k,schedule[k])
+    for k in COUNTER_KEYS:
+        manager.trainer.tracker[k]._pbar.count=counters[k]
+    assert manager.trainer.global_step==2600
+    for k in ("temperature","global_baseline","ins_del_cost","context_weight"):
+        assert getattr(manager.model,k)==schedule[k], k
+    assert manager.evaluator.global_baseline==schedule["global_baseline"]
+    print("CANONICAL_EVAL_SCHEDULE_PASS",json.dumps({"step":2600,**schedule},sort_keys=True),flush=True)
+    return schedule
 
 def begin(args, path):
     os.environ["CUDA_VISIBLE_DEVICES"]=""
@@ -37,6 +57,8 @@ def begin(args, path):
     with np.load(args.weights,allow_pickle=False) as box:
         state={k:torch.from_numpy(box[k].copy()) for k in box.files}
     manager.model.load_state_dict(state,strict=True)
+    assert g.cut_off is None
+    apply_archived_globals(manager,json.loads(args.weights.with_suffix(".eval.json").read_text()),saved["configuration"])
     manager.model.requires_grad_(False)
     manager.model.eval()
     assert len(manager.evaluator.vocab)==633
@@ -50,7 +72,6 @@ def control(args):
     manager,state=begin(args,args.corpus)
     ev=manager.evaluator
     assert len(ev.dl.dataset)==3879
-    ev.global_baseline=1e-8
     orig=ev._get_annotations_for_batch
     observed={"gold":0,**{k:0 for k in K}}
     def observe(ret,batch):
@@ -90,8 +111,6 @@ def blind(args):
         assert hashlib.sha256(txt.encode()).hexdigest()==info["blind_chunks"][i]["text_sha256"]
         supported.append(i)
     sampler=BatchSampler([str(ds.data[i]) for i in supported],[ds.data[i].length for i in supported],shuffle=False,training=False)
-    # Mirrors the native evaluator setting; no labels used.
-    ev.global_baseline=1e-8
     out={}; emitted={arm:{k:0 for k in K} for arm in ("A","G")}
     for group in sampler.idx_batches:
         idx=[supported[int(x)] for x in group]
