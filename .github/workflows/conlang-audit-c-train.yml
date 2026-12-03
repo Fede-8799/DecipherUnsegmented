@@ -10,7 +10,7 @@ permissions:
 jobs:
   train:
     runs-on: ubuntu-22.04
-    timeout-minutes: 240
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -53,7 +53,7 @@ jobs:
           source "$RUNNER_TEMP/tacl/activate-tacl.sh"
           mkdir -p evidence/validation
           python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
-      - name: Apply unchanged span objective and train 200 steps
+      - name: Apply unchanged span objective and train 3000 steps
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/tacl/activate-tacl.sh"
@@ -62,9 +62,9 @@ jobs:
           export PYTHONHASHSEED=83017 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
           python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
           cd "$RUNNER_TEMP/tacl/xib"
-          python "$base/reproduction/run_conlang_audit_c.py" --preflight "$base/preflight" --out "$base/evidence/pilot" --target "${{ matrix.target }}" --reference "${{ matrix.reference }}" --steps 200 2>&1 | tee "$base/evidence/train.log"
+          python "$base/reproduction/run_conlang_audit_c.py" --preflight "$base/preflight" --out "$base/evidence/pilot" --target "${{ matrix.target }}" --reference "${{ matrix.reference }}" --steps 3000 2>&1 | tee "$base/evidence/train.log"
           grep -q SPAN_GRADIENT_GATE_PASS "$base/evidence/train.log"
-          grep -q 'CONLANG_TRAIN_COMPLETE 200' "$base/evidence/train.log"
+          grep -q 'CONLANG_TRAIN_COMPLETE 3000' "$base/evidence/train.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

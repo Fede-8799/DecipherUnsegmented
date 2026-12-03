@@ -14,7 +14,7 @@ from functools import lru_cache
 from unittest.mock import patch
 
 import torch
-from dev_misc.arglib import g, parse_args, show_args
+from dev_misc.arglib import g, parse_args, show_args, set_argument
 from dev_misc.devlib import initiate
 from dev_misc.devlib.named_tensor import patch_named_tensors, register_tensor_cls
 from dev_misc.trainlib import set_random_seeds
@@ -115,6 +115,7 @@ def main(a):
         "reference_ipa":"espeak-ng","target_input":"orthography; broad IPA metadata",
         "reference_units":"whole-word proxies for stems","steps":a.steps,
         "alpha":float(os.environ["GOTHIC_SPAN_PILOT_ALPHA"]),
+        "bij_schedule":[[1,2000,100],[2001,3000,10]],
         "note":"No cognate gold: export C rankings and diagnostics only."}
     (a.out/"manifest.json").write_text(json.dumps(manifest,indent=2))
     print("CONLANG_INPUT_GATE",segments,used,len(candidates),flush=True)
@@ -144,7 +145,7 @@ def main(a):
                             and bool(viable[i,start,j])]
                         if ix:
                             pairs,_=top_pairs(raw[i],None,g.min_word_length,start,ix,False)
-                            pool[start]=[{"start":s,"end":e,"ipa":str(manager.evaluator.vocab[v]),
+                            pool[int(start)]=[{"start":int(s),"end":int(e),"ipa":str(manager.evaluator.vocab[v]),
                                          "word":candidates.get(str(manager.evaluator.vocab[v])),
                                          "score":float(raw[i,s,e-s+1-g.min_word_length,v])}
                                         for s,e,v in pairs]
@@ -160,12 +161,16 @@ def main(a):
         torch.empty((),dtype=torch.int64).random_()
         observe(0)
         while trainer.global_step<a.steps:
+            if trainer.global_step == 2000:
+                set_argument("bij_reg_hyper", 10.0, _force=True)
+                assert g.bij_reg_hyper == 10.0
+                print("BIJ_TRANSITION step=2000 100->10",flush=True)
             task=trainer.tracker.draw_task()
             assert dl_reg[task] is loader
             m=trainer.train_one_step(loader)
             trainer.update(trainer.main_tname)
             step=trainer.global_step
-            row={"step":step}
+            row={"step":step,"bij_weight":float(g.bij_reg_hyper)}
             for name in ("total_loss","grad_norm","posterior_spans","avg_log_probs","bij_reg"):
                 row[name]=float(getattr(m,name).mean)
                 assert math.isfinite(row[name]),row
@@ -189,6 +194,6 @@ if __name__=="__main__":
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--target",required=True)
     p.add_argument("--reference",required=True)
-    p.add_argument("--steps",type=int,default=200)
+    p.add_argument("--steps",type=int,default=3000)
     a=p.parse_args();a.out=a.out.resolve();a.preflight=a.preflight.resolve()
     main(a)
