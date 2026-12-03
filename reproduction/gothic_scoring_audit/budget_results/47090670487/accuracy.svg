@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 340">
+<rect width="100%" height="100%" fill="white"/>
+<text x="15" y="22" font-size="16">Frozen scoring audit: A@1 / A@5 / A@10 (percent)</text>
+<line x1="155" x2="155" y1="40" y2="325" stroke="#ddd"/><text x="155" y="37" font-size="10">0%</text>
+<line x1="330" x2="330" y1="40" y2="325" stroke="#ddd"/><text x="330" y="37" font-size="10">25%</text>
+<line x1="505" x2="505" y1="40" y2="325" stroke="#ddd"/><text x="505" y="37" font-size="10">50%</text>
+<line x1="680" x2="680" y1="40" y2="325" stroke="#ddd"/><text x="680" y="37" font-size="10">75%</text>
+<line x1="855" x2="855" y1="40" y2="325" stroke="#ddd"/><text x="855" y="37" font-size="10">100%</text>
+<text x="8" y="62" font-size="12">2600 A</text>
+<rect x="155" y="48" width="229.54" height="10" fill="#2563eb"/><text x="389.54" y="57" font-size="9">32.79</text>
+<rect x="155" y="60" width="283.63" height="10" fill="#0d9488"/><text x="443.63" y="69" font-size="9">40.52</text>
+<rect x="155" y="72" width="286.89" height="10" fill="#b45309"/><text x="446.89" y="81" font-size="9">40.98</text>
+<text x="8" y="107" font-size="12">2600 G</text>
+<rect x="155" y="93" width="217.35" height="10" fill="#2563eb"/><text x="377.35" y="102" font-size="9">31.05</text>
+<rect x="155" y="105" width="277.09" height="10" fill="#0d9488"/><text x="437.09" y="114" font-size="9">39.58</text>
+<rect x="155" y="117" width="318.00" height="10" fill="#b45309"/><text x="478.00" y="126" font-size="9">45.43</text>
+<text x="8" y="152" font-size="12">2600 H</text>
+<rect x="155" y="138" width="223.20" height="10" fill="#2563eb"/><text x="383.20" y="147" font-size="9">31.89</text>
+<rect x="155" y="150" width="282.73" height="10" fill="#0d9488"/><text x="442.73" y="159" font-size="9">40.39</text>
+<rect x="155" y="162" width="307.20" height="10" fill="#b45309"/><text x="467.20" y="171" font-size="9">43.89</text>
+<text x="8" y="197" font-size="12">2600 I</text>
+<rect x="155" y="183" width="209.92" height="10" fill="#2563eb"/><text x="369.92" y="192" font-size="9">29.99</text>
+<rect x="155" y="195" width="269.06" height="10" fill="#0d9488"/><text x="429.06" y="204" font-size="9">38.44</text>
+<rect x="155" y="207" width="284.22" height="10" fill="#b45309"/><text x="444.22" y="216" font-size="9">40.60</text>
+<text x="8" y="242" font-size="12">2600 J</text>
+<rect x="155" y="228" width="210.12" height="10" fill="#2563eb"/><text x="370.12" y="237" font-size="9">30.02</text>
+<rect x="155" y="240" width="267.58" height="10" fill="#0d9488"/><text x="427.58" y="249" font-size="9">38.23</text>
+<rect x="155" y="252" width="283.63" height="10" fill="#b45309"/><text x="443.63" y="261" font-size="9">40.52</text>
+<text x="8" y="287" font-size="12">2600 D (gold)</text>
+<rect x="155" y="273" width="389.82" height="10" fill="#2563eb"/><text x="549.82" y="282" font-size="9">55.69</text>
+<rect x="155" y="285" width="521.29" height="10" fill="#0d9488"/><text x="681.29" y="294" font-size="9">74.47</text>
+<rect x="155" y="297" width="549.92" height="10" fill="#b45309"/><text x="709.92" y="306" font-size="9">78.56</text>
+</svg>
