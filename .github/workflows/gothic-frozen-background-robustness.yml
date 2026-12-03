@@ -1,0 +1,95 @@
+name: Gothic frozen background robustness at step 3000
+on:
+  push:
+    branches: [reproduction/gothic-frozen-background-robustness]
+    paths: ['.github/workflows/gothic-frozen-background-robustness.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    name: Frozen Gothic B ${{ matrix.profile }} @ ${{ matrix.step }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - profile: 400x1
+            step: 3000
+            checkpoint: cddf41335ea0f2f156fc80c07c5a0ff2e8156001
+            blob: f484dddd64610a548248f27bfd7df86180d4f12f
+            status_blob: a50cfbe9970aaf0897b8f3a0b32bfbaa5f8c6488
+          - profile: 100x4
+            step: 3000
+            checkpoint: 62371760bd0844834a2a4a4bd7e75c76012ba325
+            blob: 1559545a270d373691821b8a6d5d77ea78bfefee
+            status_blob: f3cd4850eb03659fd3f27b54043225561f52861e
+    runs-on: ubuntu-22.04
+    timeout-minutes: 110
+    env:
+      STEP: ${{ matrix.step }}
+      PROFILE: ${{ matrix.profile }}
+      CHECKPOINT: ${{ matrix.checkpoint }}
+      BLOB: ${{ matrix.blob }}
+      STATUS_BLOB: ${{ matrix.status_blob }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover real pre-eval checkpoint
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin "$CHECKPOINT"
+          git worktree add --detach "$RUNNER_TEMP/frozen" FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/frozen" rev-parse HEAD)" = "$CHECKPOINT"
+          test "$(git -C "$RUNNER_TEMP/frozen" hash-object checkpoint.pt)" = "$BLOB"
+          test "$(git -C "$RUNNER_TEMP/frozen" hash-object pilot-status.json)" = "$STATUS_BLOB"
+      - name: Install pinned environment
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+      - name: Reconstruct and verify identical inputs
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic"
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          python - "$RUNNER_TEMP/gothic" <<'PY'
+          import json,sys,hashlib,shutil,csv
+          from pathlib import Path
+          root=Path(sys.argv[1]); source=root/"independent"/"gothic-pgm.tsv"
+          m=json.loads((root/"sample"/"manifest.json").read_text())
+          assert hashlib.sha256(source.read_bytes()).hexdigest()==m["corpus_sha256"]
+          with source.open(encoding="utf-8",newline="") as f:
+              rows=list(csv.DictReader(f,delimiter="\t"))
+          assert len(rows)==m["total_rows"]==47729
+          assert len({r["sentence_idx"] for r in rows})==m["total_sentences"]==3879
+          out=root/"full"; out.mkdir(); shutil.copyfile(source,out/"train_100pct.tsv")
+          m.update(train_rows=m["total_rows"],train_sentences=m["total_sentences"],train_fraction=1.0,train_sha256=m["corpus_sha256"],note="Full reconstructed corpus; transductive evaluation, no independent holdout. Previous 90% holdout now included in training.")
+          m.pop("heldout_sha256",None)
+          (out/"manifest.json").write_text(json.dumps(m,indent=2,sort_keys=True)+"\n")
+          PY
+      - name: Evaluate frozen weights only
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base="$PWD"
+          mkdir -p "$base/audit-output"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/gothic_background_core.py"
+          python "$base/reproduction/gothic_frozen_background_robustness.py" --profile "$PROFILE" --step "$STEP" --sample "$RUNNER_TEMP/gothic/full" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" --checkpoint "$RUNNER_TEMP/frozen/checkpoint.pt" --wulfila "$RUNNER_TEMP/gothic/raw/wulfila.zip" --out "$base/audit-output" 2>&1 | tee "$base/audit-output/evaluation.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-frozen-background-${{ matrix.profile }}-${{ matrix.step }}
+          path: |
+            audit-output/summary.json
+            audit-output/occurrences.jsonl
+            audit-output/evaluation.log
+          if-no-files-found: warn

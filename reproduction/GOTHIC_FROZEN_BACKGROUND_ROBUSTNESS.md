@@ -1,0 +1,7 @@
+# Fixed background replication at two snapshots
+
+Both predeclared checkpoint conditions are frozen Biblical Gothic at step 3000, 400×1 and 100×4; no training. An authenticated restricted restoration of the archive reproduces the pinned five-checkpoint panel states and native controls before interpreting any change. Same independent Gothic corpus and 7,066 gold occurrences. Prefix measures are secondary to exact span endpoints plus correct stem.
+
+B exactly repeats the tested 2600 skip-background experiment: centered additive-smoothed orthographic trigram (alpha 0.5), trained using only unsegmented surfaces from other books, without exact cross-book duplicates. It does not change candidate generation or lexical ranking, original lexical span scores, native span count, candidate counts per sentence or deterministic tie handling, and uses one nonoverlapping segmentation. Report changes to span lengths and character coverage, Top1/5/10, paired recoveries/losses, approximate paired sentence-cluster intervals, and per-book Top10 direction. These are not independent held-out results for the full system, since all Biblical text was used to fit its frozen checkpoint.
+
+Pin original checkpoint and status blobs, configuration, corpus and lexical hashes. Require full existing A+G prefix and exact counts, original uniform Viterbi optimality, parity at every emitted budget, and unchanged model tensors. Gate failure yields no B metrics. No sweep or interim variant selection.
