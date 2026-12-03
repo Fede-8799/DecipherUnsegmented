@@ -1,0 +1,11 @@
+# Gothic frozen scoring audit — protocol (not executed)
+Base b539a46220d910dd2110e26e8117c010b037f072; source run 46873260964.
+| Step | A@1 hits | A@5 hits | A@10 hits | N | pre_eval revision | checkpoint blob |
+|---|---:|---:|---:|---:|---|---|
+|2600|2317|2863|2896|7066|88d4de0992a1187fda6e8fd9d7e62b49a659d475|292f4ce35d3c61e8a2b71a37410ecb642645aec5|
+|3000|2283|2477|2815|7066|cddf41335ea0f2f156fc80c07c5a0ff2e8156001|f484dddd64610a548248f27bfd7df86180d4f12f|
+
+Historical logs: https://github.com/Fede-8799/DecipherUnsegmented/actions/runs/46873260964/job/143944823897 and https://github.com/Fede-8799/DecipherUnsegmented/actions/runs/46873260964/job/144012690174. Not new audit results. Real checkpoint.pt blobs identified by Git metadata; never use synthetic validation artifacts.
+Upstream https://github.com/j-luo93/xib/blob/50dd1d4133ad154d89f37c476ad7a4adff06e970/xib/training/evaluator.py exports raw_ll divided by known vocabulary stem length; its annotation raw_avg_char_log_prob instead divides by lost span length. Neither proves the published A@10 ranking. Paper https://aclanthology.org/2021.tacl-1.5.pdf#page=8: 82.0% base PG 0% whitespace; 7883 correspondences and 613 unique entries vs reconstructed 7066 and 633. Gaps 41.02/42.16 pp not attributable to learning alone.
+A: independently compare native count, audit count and all three historical numerators. B: same spans, normalized by known stem length. C: native starts plus fixed +/-1 neighbourhood, all viable lengths compete with stems for K pairs per proposed start. This is a local proposal list, not globally nonoverlapping decoding. F: predefined C+B combination, no gold-tuned selection. D: exact gold stem boundary alternatives; E: gold starts only, unrestricted length, raw ranking. Dnorm/Enorm extra oracle checks. Stable ties by length then vocabulary index; preserve native order A. Track cutoff ties and invalid scores. Keep oracle separate.
+Per occurrence JSONL records stable evaluation-order sentence/gold indices, outcomes, boundaries and ranks. Report A-miss partition by span compatibility and ranking; cross-tab with exact oracle failure and B/C recovery overlap, paired transitions for all K. Never sum overlapping effects. No training or main changes. This is unexecuted diagnostic code until runner logs establish otherwise. 
