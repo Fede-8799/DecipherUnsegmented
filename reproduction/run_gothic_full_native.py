@@ -186,6 +186,11 @@ def main(args):
     annotate = manager.evaluator._get_annotations_for_batch
     top_k = (1, 5, 10)
     counts = dict()
+    blind = dict()
+    if os.environ.get("GOTHIC_SPAN_PILOT") == "1":
+        from gothic_span_pilot_eval import observe_blind_c
+    else:
+        observe_blind_c = None
 
     started = time.monotonic()
     stop_heartbeat = threading.Event()
@@ -218,11 +223,14 @@ def main(args):
         records = annotate(model_ret, batch)
         count_prefix_hits(records, model_ret.extracted.matches.raw_ll,
                           manager.evaluator.vocab, g.min_word_length, top_k, counts)
+        if observe_blind_c is not None:
+            observe_blind_c(records, model_ret, batch, manager.evaluator.vocab, g.min_word_length, blind)
         return records
 
     def observe_evaluation(stage):
         counts.clear()
         counts.update({key: 0 for key in ("gold", *top_k)})
+        blind.update({key: 0 for key in ("gold", *top_k)})
         metrics = evaluate(stage)
         assert counts["gold"] > 0
         assert counts["gold"] == int(metrics.prf_exact_content_total_correct.total)
@@ -233,6 +241,16 @@ def main(args):
             "prefix_top_k_diagnostic": {f"A@{k}": {"matches": counts[k], "eligible_gold": counts["gold"],
                                                     "accuracy": counts[k] / counts["gold"]} for k in top_k},
         }
+        if observe_blind_c is not None:
+            assert counts["gold"] == blind["gold"] == 7066
+            if stage == "0_2600":
+                assert tuple(counts[k] for k in top_k) == (2317, 2863, 2896)
+                assert blind[10] == 3978
+            if stage == "0_2800" and os.environ.get("GOTHIC_SPAN_PILOT_ALPHA") == "0":
+                assert tuple(counts[k] for k in top_k) == (2068, 2578, 2770)
+            summary["evaluations"][stage]["blind_span_top_k"] = {
+                f"A@{k}": {"matches": blind[k], "eligible_gold": blind["gold"],
+                            "accuracy": blind[k] / blind["gold"]} for k in top_k}
         atomic_json(status_path, summary)
         print(f"EVALUATION stage={stage} results={summary['evaluations'][stage]}", flush=True)
         return metrics

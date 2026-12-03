@@ -1,0 +1,112 @@
+name: Gothic paired span training pilot
+on:
+  push:
+    branches: [reproduction/gothic-span-training-pilot]
+    paths: ['.github/workflows/gothic-span-training-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gothic-paired-span-training-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    name: ${{ matrix.arm }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    env:
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: ${{ matrix.alpha }}
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and copy frozen source checkpoint
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pilot-store" evidence
+          src=88d4de0992a1187fda6e8fd9d7e62b49a659d475
+          git fetch --no-tags --depth 1 origin "$src"
+          test "$(git rev-parse FETCH_HEAD)" = "$src"
+          test "$(git rev-parse "$src:checkpoint.pt")" = 292f4ce35d3c61e8a2b71a37410ecb642645aec5
+          git show "$src:checkpoint.pt" > "$RUNNER_TEMP/pilot-store/checkpoint.pt"
+          git show "$src:pilot-status.json" > "$RUNNER_TEMP/pilot-store/pilot-status.json"
+          jq -e '.completed_steps == 2600 and .configuration.char_per_batch == 400 and .configuration.accum_gradients == 1' "$RUNNER_TEMP/pilot-store/pilot-status.json"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and validate pinned environment
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/validation
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Verify identical corpus
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic" 2>&1 | tee evidence/data.log
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          python - "$RUNNER_TEMP/gothic" <<'PY'
+          import json,sys,hashlib,shutil,csv
+          from pathlib import Path
+          root=Path(sys.argv[1]); source=root/"independent"/"gothic-pgm.tsv"
+          m=json.loads((root/"sample"/"manifest.json").read_text())
+          assert hashlib.sha256(source.read_bytes()).hexdigest()==m["corpus_sha256"]
+          with source.open(encoding="utf-8",newline="") as f:
+              rows=list(csv.DictReader(f,delimiter="\t"))
+          assert len(rows)==m["total_rows"]==47729
+          assert len({r["sentence_idx"] for r in rows})==m["total_sentences"]==3879
+          out=root/"full"; out.mkdir(); shutil.copyfile(source,out/"train_100pct.tsv")
+          m.update(train_rows=m["total_rows"],train_sentences=m["total_sentences"],train_fraction=1.0,train_sha256=m["corpus_sha256"],note="Full reconstructed corpus; transductive evaluation, no independent holdout. Previous 90% holdout now included in training.")
+          m.pop("heldout_sha256",None)
+          (out/"manifest.json").write_text(json.dumps(m,indent=2,sort_keys=True)+"\n")
+          print("FULL_CORPUS_GATE",m["train_rows"],m["train_sentences"],m["train_sha256"])
+          PY
+          test "$(nproc)" -ge 4
+      - name: Gate objective and train from 2600 to 2800
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          python "$base/reproduction/gothic_span_objective.py" "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py" | tee evidence/objective.log
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_gothic_full_native.py" \
+            --sample "$RUNNER_TEMP/gothic/full" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
+            --out "$RUNNER_TEMP/pilot-out" --store "$RUNNER_TEMP/pilot-store" \
+            --threads 4 --chunk-steps 200 --target-step 2800 --lr-scale 1.0 --bij-weight 10 \
+            --seed 74823 --resume --evidence-run-id 46873260964 --local-only 2>&1 | tee "$base/evidence/train.log"
+          if [[ "$GOTHIC_SPAN_PILOT_ALPHA" != 0 ]]; then
+            grep -q SPAN_GRADIENT_GATE_PASS "$base/evidence/train.log"
+          fi
+          jq -ce '. as $s | select(.completed_steps == 2800) | [.evaluations | to_entries[] | select(.key == "0_2600" or .key == "0_2700" or .key == "0_2800") | {stage:.key, native:.value.prefix_top_k_diagnostic, blind:.value.blind_span_top_k}] | select(length == 3 and all(.[]; .native["A@10"].eligible_gold == 7066 and .blind["A@10"].eligible_gold == 7066))' "$RUNNER_TEMP/pilot-store/pilot-status.json" | sed 's/^/PILOT_SUMMARY /'
+      - name: Collect status
+        if: always()
+        run: |
+          mkdir -p evidence
+          for p in "$RUNNER_TEMP/pilot-out/pilot-status.json" "$RUNNER_TEMP/pilot-store/pilot-status.json"; do
+            if [[ -s "$p" ]]; then cp "$p" evidence/pilot-status.json; break; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-span-pilot-${{ matrix.arm }}
+          path: |
+            evidence/
+            ${{ runner.temp }}/pilot-store/checkpoint.pt
+          retention-days: 14
