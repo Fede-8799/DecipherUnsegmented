@@ -1,5 +1,5 @@
 {
-  "completed_steps": 2600,
+  "completed_steps": 2625,
   "configuration": {
     "accum_gradients": 1,
     "adapt_softmax": true,
@@ -870,11 +870,11 @@
   "note": "Native FinalPgm batch 400x1; IPA audit on the unchanged independently reconstructed corpus.",
   "reference_vocab_size": 633,
   "training": {
-    "avg_log_probs": 0.26871562004089355,
-    "bij_reg": 0.014447402209043503,
-    "grad_norm": 1.1311047077178955,
-    "posterior_spans": 0.720788836479187,
-    "total_loss": -2.54268217086792
+    "avg_log_probs": 0.3408961594104767,
+    "bij_reg": 0.010826688259840012,
+    "grad_norm": 1.1820447444915771,
+    "posterior_spans": 0.7586843967437744,
+    "total_loss": -3.300694465637207
   },
   "variant": "fresh_full_scheduled_100_10_native_400x1_v1"
 }
