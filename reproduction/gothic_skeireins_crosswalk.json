@@ -1,0 +1,904 @@
+{
+  "archive_sha256": "1f6498c8f4e31d984543d4e48e9a448f77f531c823cf98aa6618708428074f73",
+  "matches": [
+    {
+      "id": "a1",
+      "locus": "Ia.1–5",
+      "mode": "line",
+      "projections": [
+        [
+          "Ia",
+          1,
+          5,
+          [
+            0,
+            69,
+            0,
+            65
+          ]
+        ]
+      ],
+      "segments": [
+        "S4226"
+      ]
+    },
+    {
+      "id": "a2",
+      "locus": "Ib.3–6",
+      "mode": "line",
+      "projections": [
+        [
+          "Ib",
+          3,
+          6,
+          [
+            365,
+            432,
+            361,
+            428
+          ]
+        ]
+      ],
+      "segments": [
+        "S4228",
+        "S4229"
+      ]
+    },
+    {
+      "id": "a3",
+      "locus": "IIa.20–5",
+      "mode": "line",
+      "projections": [
+        [
+          "IIa",
+          20,
+          25,
+          [
+            255,
+            329,
+            255,
+            329
+          ]
+        ]
+      ],
+      "segments": [
+        "S4235",
+        "S4236"
+      ]
+    },
+    {
+      "id": "a4",
+      "locus": "IIb.11–17",
+      "mode": "line",
+      "projections": [
+        [
+          "IIb",
+          11,
+          17,
+          [
+            464,
+            563,
+            464,
+            563
+          ]
+        ]
+      ],
+      "segments": [
+        "S4237",
+        "S4238"
+      ]
+    },
+    {
+      "id": "a5",
+      "locus": "IIb.25–IIc.1–7",
+      "mode": "line",
+      "projections": [
+        [
+          "IIb",
+          25,
+          25,
+          [
+            657,
+            672,
+            657,
+            672
+          ]
+        ],
+        [
+          "IIc",
+          1,
+          7,
+          [
+            672,
+            763,
+            672,
+            763
+          ]
+        ]
+      ],
+      "segments": [
+        "S4239"
+      ]
+    },
+    {
+      "id": "a6",
+      "locus": "IIc.16–22",
+      "mode": "line",
+      "projections": [
+        [
+          "IIc",
+          16,
+          22,
+          [
+            874,
+            966,
+            874,
+            966
+          ]
+        ]
+      ],
+      "segments": [
+        "S4240",
+        "S4241"
+      ]
+    },
+    {
+      "id": "a7",
+      "locus": "IIIa.1–7",
+      "mode": "line",
+      "projections": [
+        [
+          "IIIa",
+          1,
+          7,
+          [
+            0,
+            91,
+            0,
+            91
+          ]
+        ]
+      ],
+      "segments": [
+        "S4242",
+        "S4243"
+      ]
+    },
+    {
+      "id": "a8",
+      "locus": "IIIa.24–5, IIIb.1–3",
+      "mode": "line",
+      "projections": [
+        [
+          "IIIa",
+          24,
+          25,
+          [
+            291,
+            316,
+            291,
+            316
+          ]
+        ],
+        [
+          "IIIb",
+          1,
+          3,
+          [
+            316,
+            354,
+            316,
+            354
+          ]
+        ]
+      ],
+      "segments": [
+        "S4244",
+        "S4245"
+      ]
+    },
+    {
+      "id": "a9",
+      "locus": "IIId.14–17",
+      "mode": "line",
+      "projections": [
+        [
+          "IIId",
+          14,
+          17,
+          [
+            1197,
+            1252,
+            1195,
+            1250
+          ]
+        ]
+      ],
+      "segments": [
+        "S4250"
+      ]
+    },
+    {
+      "id": "a10",
+      "locus": "IVa.1–4",
+      "mode": "column",
+      "projections": [
+        [
+          "IVa",
+          1,
+          24,
+          [
+            0,
+            311,
+            0,
+            311
+          ]
+        ]
+      ],
+      "segments": [
+        "S4252",
+        "S4253",
+        "S4254"
+      ]
+    },
+    {
+      "id": "a11",
+      "locus": "IVa.10–17",
+      "mode": "column",
+      "projections": [
+        [
+          "IVa",
+          1,
+          24,
+          [
+            0,
+            311,
+            0,
+            311
+          ]
+        ]
+      ],
+      "segments": [
+        "S4252",
+        "S4253",
+        "S4254"
+      ]
+    },
+    {
+      "id": "a12",
+      "locus": "IVa.22–3",
+      "mode": "column",
+      "projections": [
+        [
+          "IVa",
+          1,
+          24,
+          [
+            0,
+            311,
+            0,
+            311
+          ]
+        ]
+      ],
+      "segments": [
+        "S4252",
+        "S4253",
+        "S4254"
+      ]
+    },
+    {
+      "id": "a13",
+      "locus": "IVb.20–1",
+      "mode": "line",
+      "projections": [
+        [
+          "IVb",
+          20,
+          21,
+          [
+            608,
+            638,
+            600,
+            630
+          ]
+        ]
+      ],
+      "segments": [
+        "S4256"
+      ]
+    },
+    {
+      "id": "a14",
+      "locus": "IVc.16–17, 19–24",
+      "mode": "line",
+      "projections": [
+        [
+          "IVc",
+          16,
+          17,
+          [
+            905,
+            935,
+            897,
+            927
+          ]
+        ],
+        [
+          "IVc",
+          19,
+          24,
+          [
+            949,
+            1033,
+            941,
+            1025
+          ]
+        ]
+      ],
+      "segments": [
+        "S4258"
+      ]
+    },
+    {
+      "id": "a15",
+      "locus": "Vb.2–7",
+      "mode": "line",
+      "projections": [
+        [
+          "Vb",
+          2,
+          7,
+          [
+            324,
+            411,
+            332,
+            419
+          ]
+        ]
+      ],
+      "segments": [
+        "S4264"
+      ]
+    },
+    {
+      "id": "a16",
+      "locus": "Vb.16–19",
+      "mode": "line",
+      "projections": [
+        [
+          "Vb",
+          16,
+          19,
+          [
+            521,
+            577,
+            529,
+            587
+          ]
+        ]
+      ],
+      "segments": [
+        "S4264",
+        "S4265"
+      ]
+    },
+    {
+      "id": "a17",
+      "locus": "Vc.18–20",
+      "mode": "line",
+      "projections": [
+        [
+          "Vc",
+          18,
+          20,
+          [
+            908,
+            951,
+            918,
+            961
+          ]
+        ]
+      ],
+      "segments": [
+        "S4267",
+        "S4268"
+      ]
+    },
+    {
+      "id": "a18",
+      "locus": "Vd.9–11",
+      "mode": "line",
+      "projections": [
+        [
+          "Vd",
+          9,
+          11,
+          [
+            1136,
+            1175,
+            1146,
+            1185
+          ]
+        ]
+      ],
+      "segments": [
+        "S4268"
+      ]
+    },
+    {
+      "id": "a19",
+      "locus": "VIa.5–7",
+      "mode": "line",
+      "projections": [
+        [
+          "VIa",
+          5,
+          7,
+          [
+            51,
+            89,
+            51,
+            89
+          ]
+        ]
+      ],
+      "segments": [
+        "S4272"
+      ]
+    },
+    {
+      "id": "a20",
+      "locus": "VIa.17–25, VIb.1–8",
+      "mode": "column",
+      "projections": [
+        [
+          "VIa",
+          1,
+          25,
+          [
+            0,
+            319,
+            0,
+            323
+          ]
+        ],
+        [
+          "VIb",
+          1,
+          26,
+          [
+            319,
+            684,
+            323,
+            688
+          ]
+        ]
+      ],
+      "segments": [
+        "S4272",
+        "S4273",
+        "S4274",
+        "S4275"
+      ]
+    },
+    {
+      "id": "a21",
+      "locus": "VIc.9–12",
+      "mode": "column",
+      "projections": [
+        [
+          "VIc",
+          1,
+          24,
+          [
+            684,
+            1041,
+            688,
+            1042
+          ]
+        ]
+      ],
+      "segments": [
+        "S4275",
+        "S4276",
+        "S4277",
+        "S4278"
+      ]
+    },
+    {
+      "id": "a22",
+      "locus": "VId.4–12",
+      "mode": "line",
+      "projections": [
+        [
+          "VId",
+          4,
+          12,
+          [
+            1079,
+            1200,
+            1080,
+            1201
+          ]
+        ]
+      ],
+      "segments": [
+        "S4278"
+      ]
+    },
+    {
+      "id": "a23",
+      "locus": "VId.20–4",
+      "mode": "line",
+      "projections": [
+        [
+          "VId",
+          20,
+          24,
+          [
+            1287,
+            1348,
+            1288,
+            1349
+          ]
+        ]
+      ],
+      "segments": [
+        "S4279",
+        "S4280"
+      ]
+    },
+    {
+      "id": "bi1",
+      "locus": "IIId.13–14",
+      "mode": "line",
+      "projections": [
+        [
+          "IIId",
+          13,
+          14,
+          [
+            1183,
+            1210,
+            1181,
+            1208
+          ]
+        ]
+      ],
+      "segments": [
+        "S4250"
+      ]
+    },
+    {
+      "id": "bi2",
+      "locus": "IIId.17–24",
+      "mode": "line",
+      "projections": [
+        [
+          "IIId",
+          17,
+          24,
+          [
+            1238,
+            1332,
+            1236,
+            1330
+          ]
+        ]
+      ],
+      "segments": [
+        "S4250"
+      ]
+    },
+    {
+      "id": "bi3",
+      "locus": "Vd.18–20",
+      "mode": "line",
+      "projections": [
+        [
+          "Vd",
+          18,
+          20,
+          [
+            1252,
+            1284,
+            1262,
+            1294
+          ]
+        ]
+      ],
+      "segments": [
+        "S4269"
+      ]
+    },
+    {
+      "id": "bi4",
+      "locus": "VIIb.1–8",
+      "mode": "line",
+      "projections": [
+        [
+          "VIIb",
+          1,
+          8,
+          [
+            319,
+            419,
+            311,
+            411
+          ]
+        ]
+      ],
+      "segments": [
+        "S4283",
+        "S4284"
+      ]
+    },
+    {
+      "id": "bi5",
+      "locus": "VIIc.7–10",
+      "mode": "column",
+      "projections": [
+        [
+          "VIIc",
+          1,
+          25,
+          [
+            656,
+            1012,
+            648,
+            1003
+          ]
+        ]
+      ],
+      "segments": [
+        "S4284",
+        "S4285",
+        "S4286",
+        "S4287"
+      ]
+    },
+    {
+      "id": "bi6",
+      "locus": "VIId.10–25",
+      "mode": "line",
+      "projections": [
+        [
+          "VIId",
+          10,
+          25,
+          [
+            1123,
+            1316,
+            1114,
+            1307
+          ]
+        ]
+      ],
+      "segments": [
+        "S4287",
+        "S4288"
+      ]
+    },
+    {
+      "id": "bi7",
+      "locus": "VIIIa.11–25",
+      "mode": "line",
+      "projections": [
+        [
+          "VIIIa",
+          11,
+          25,
+          [
+            123,
+            295,
+            123,
+            295
+          ]
+        ]
+      ],
+      "segments": [
+        "S4290",
+        "S4291"
+      ]
+    },
+    {
+      "id": "bi8",
+      "locus": "VIIId.2–5",
+      "mode": "line",
+      "projections": [
+        [
+          "VIIId",
+          2,
+          5,
+          [
+            1011,
+            1061,
+            999,
+            1049
+          ]
+        ]
+      ],
+      "segments": [
+        "S4295"
+      ]
+    },
+    {
+      "id": "bii1",
+      "locus": "VIIa.8–12, 21–3",
+      "mode": "line",
+      "projections": [
+        [
+          "VIIa",
+          8,
+          12,
+          [
+            93,
+            154,
+            89,
+            150
+          ]
+        ],
+        [
+          "VIIa",
+          21,
+          23,
+          [
+            257,
+            288,
+            249,
+            280
+          ]
+        ]
+      ],
+      "segments": [
+        "S4282"
+      ]
+    },
+    {
+      "id": "bii2",
+      "locus": "VIIIa.1–2",
+      "mode": "column",
+      "projections": [
+        [
+          "VIIIa",
+          1,
+          25,
+          [
+            0,
+            295,
+            0,
+            295
+          ]
+        ]
+      ],
+      "segments": [
+        "S4289",
+        "S4290",
+        "S4291"
+      ]
+    },
+    {
+      "id": "bii3",
+      "locus": "VIIIb.25–VIIIc.1–9",
+      "mode": "line",
+      "projections": [
+        [
+          "VIIIb",
+          25,
+          25,
+          [
+            626,
+            640,
+            626,
+            640
+          ]
+        ],
+        [
+          "VIIIc",
+          1,
+          9,
+          [
+            640,
+            761,
+            640,
+            761
+          ]
+        ]
+      ],
+      "segments": [
+        "S4293",
+        "S4294"
+      ]
+    },
+    {
+      "id": "bii4",
+      "locus": "VIIIc.24–5",
+      "mode": "line",
+      "projections": [
+        [
+          "VIIIc",
+          24,
+          25,
+          [
+            959,
+            997,
+            959,
+            985
+          ]
+        ]
+      ],
+      "segments": [
+        "S4294"
+      ]
+    },
+    {
+      "id": "bii5",
+      "locus": "VIIId.22–5",
+      "mode": "line",
+      "projections": [
+        [
+          "VIIId",
+          22,
+          25,
+          [
+            1258,
+            1306,
+            1241,
+            1289
+          ]
+        ]
+      ],
+      "segments": [
+        "S4296"
+      ]
+    },
+    {
+      "id": "bii6",
+      "locus": "Ia.18–19",
+      "mode": "line",
+      "projections": [
+        [
+          "Ia",
+          18,
+          19,
+          [
+            229,
+            254,
+            225,
+            250
+          ]
+        ]
+      ],
+      "segments": [
+        "S4227"
+      ]
+    }
+  ],
+  "offset_coordinates": "0-based half-open normalized leaf character offsets in display and Wulfila (in that order)",
+  "remaining": [
+    "S4230",
+    "S4231",
+    "S4232",
+    "S4233",
+    "S4234",
+    "S4246",
+    "S4247",
+    "S4248",
+    "S4249",
+    "S4251",
+    "S4255",
+    "S4257",
+    "S4259",
+    "S4260",
+    "S4261",
+    "S4262",
+    "S4263",
+    "S4266",
+    "S4270",
+    "S4271",
+    "S4281",
+    "S4292"
+  ],
+  "version": 1
+}

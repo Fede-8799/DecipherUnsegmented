@@ -1,0 +1,61 @@
+"""Convert only the authenticated, self-contained model slice; do not load the original pickle."""
+import hashlib,io,json,pickletools,sys,zipfile
+from pathlib import Path
+
+CKPT_SHA="7a635349e91430eaa6e9f3816c056dba8ed0af4f432fd07a24b653337638bc7b"
+MODEL_PICKLE_SHA="263afe5acb7aa3f5ee065ffdd6e8f177f01eb14d96a0dd673bd8358599f67e32"
+GLOBALS={"collections OrderedDict","torch FloatStorage","torch LongStorage","torch._utils _rebuild_tensor_v2"}
+
+def sha(b): return hashlib.sha256(b).hexdigest()
+
+def model_zip(b):
+    assert len(b)<20_000_000 and sha(b)==CKPT_SHA
+    assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()=="292f4ce35d3c61e8a2b71a37410ecb642645aec5"
+    z=zipfile.ZipFile(io.BytesIO(b))
+    p=z.read("checkpoint/data.pkl")
+    assert p[:2]==b"\x80\x02"
+    model=p[:2]+p[758:2024]+b"."
+    assert sha(model)==MODEL_PICKLE_SHA
+    ops=list(pickletools.genops(model))
+    assert {a for o,a,_ in ops if o.name=="GLOBAL"}==GLOBALS
+    assert not any(o.name in {"EXT1","EXT2","EXT4","STACK_GLOBAL","INST","OBJ","NEWOBJ","NEWOBJ_EX"} for o,a,_ in ops)
+    pickletools.dis(model,out=io.StringIO())
+    keys={a for op,a,_ in ops if op.name=="BINUNICODE" and a.isdecimal()}
+    assert keys and keys<=set(map(str,range(64)))
+    buf=io.BytesIO()
+    with zipfile.ZipFile(buf,"w") as dest:
+        dest.writestr("checkpoint/data.pkl",model)
+        dest.writestr("checkpoint/version",z.read("checkpoint/version"))
+        dest.writestr("checkpoint/byteorder","little")
+        for k in sorted(keys):
+            path="checkpoint/data/"+k
+            assert z.getinfo(path).file_size<9_000_000
+            dest.writestr(path,z.read(path))
+    buf.seek(0)
+    return buf,sorted(keys)
+
+def convert(path,out):
+    import numpy as np
+    import torch
+    assert torch.__version__.split("+")[0]=="2.14.1"
+    assert not torch.serialization.get_safe_globals()
+    buf,keys=model_zip(path.read_bytes())
+    assert not torch.serialization.get_unsafe_globals_in_checkpoint(buf)
+    buf.seek(0)
+    state=torch.load(buf,map_location="cpu",weights_only=True)
+    assert type(state) is dict and all(isinstance(k,str) and type(v) is torch.Tensor for k,v in state.items())
+    tensors={k:v.detach().cpu().numpy().copy(order="C") for k,v in state.items()}
+    assert all(v.dtype in (np.dtype("float32"),np.dtype("int64")) and np.isfinite(v).all() for v in tensors.values())
+    np.savez(out,**tensors)
+    hashes={k:sha(v.tobytes()) for k,v in tensors.items()}
+    with np.load(out,allow_pickle=False) as r:
+        assert set(r.files)==set(tensors) and all(sha(r[k].tobytes())==h for k,h in hashes.items())
+    print("SAFE_MODEL_PASS",json.dumps({"tensor_sha256":hashes,"storage_members":keys,
+           "full_checkpoint_sha256":CKPT_SHA,"isolated_pickle_sha256":MODEL_PICKLE_SHA},sort_keys=True))
+
+if __name__=="__main__":
+    if len(sys.argv)==3 and sys.argv[1]=="--static-only":
+        _,keys=model_zip(Path(sys.argv[2]).read_bytes())
+        print("SAFE_MODEL_STATIC_PASS", keys)
+    else:
+        convert(Path(sys.argv[1]),Path(sys.argv[2]))
