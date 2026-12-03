@@ -1,0 +1,290 @@
+name: Gothic paired span training continuation 200 to 3000
+on:
+  push:
+    branches: [reproduction/gothic-paired-span-resume-200-to-3000]
+    paths: ['.github/workflows/gothic-paired-span-resume.yml']
+permissions:
+  contents: read
+concurrency:
+  group: gothic-paired-span-resume
+  cancel-in-progress: false
+jobs:
+  stage_400:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 400
+      previous: 200
+  stage_600:
+    needs: stage_400
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 600
+      previous: 400
+  stage_800:
+    needs: stage_600
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 800
+      previous: 600
+  stage_1000:
+    needs: stage_800
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 1000
+      previous: 800
+  stage_1200:
+    needs: stage_1000
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 1200
+      previous: 1000
+  stage_1400:
+    needs: stage_1200
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 1400
+      previous: 1200
+  stage_1600:
+    needs: stage_1400
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 1600
+      previous: 1400
+  stage_1800:
+    needs: stage_1600
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 1800
+      previous: 1600
+  stage_2000:
+    needs: stage_1800
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 2000
+      previous: 1800
+  stage_2200:
+    needs: stage_2000
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 2200
+      previous: 2000
+  stage_2400:
+    needs: stage_2200
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 2400
+      previous: 2200
+  stage_2600:
+    needs: stage_2400
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 2600
+      previous: 2400
+  stage_2800:
+    needs: stage_2600
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 2800
+      previous: 2600
+  stage_3000:
+    needs: stage_2800
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arm: native-400x1
+            alpha: '0'
+          - arm: span-upper-tail
+            alpha: '0.35'
+    uses: ./.github/workflows/gothic-paired-span-resume-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      alpha: ${{ matrix.alpha }}
+      target: 3000
+      previous: 2800
+  compare:
+    needs: stage_3000
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify original shared initial artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python reproduction/restore_gothic_paired_artifact.py initial initial
+      - uses: actions/download-artifact@v4
+        with:
+          name: gothic-state-native-400x1-3000
+          path: native
+      - uses: actions/download-artifact@v4
+        with:
+          name: gothic-state-span-upper-tail-3000
+          path: modified
+      - name: Verify shared batches and publish both curves
+        run: |
+          set -euo pipefail
+          for arm in native modified; do
+            jq -ce --slurpfile baseline initial/step-zero.json '
+              select(.completed_steps == 3000)
+              | .evaluations["0_0"] = $baseline[0]
+              | [.evaluations | to_entries[] | {
+                  step: (.key | split("_")[1] | tonumber),
+                  native: .value.prefix_top_k_diagnostic,
+                  C: .value.blind_span_top_k,
+                  batches_sha256: .value.training_batches_sha256
+                }] | sort_by(.step)
+              | select(map(.step) == [range(0; 3001; 100)]
+                and all(.[]; [.native, .C] | all(.[]; length == 3 and all(.[]; .eligible_gold == 7066))))
+            ' "$arm/pilot-status.json" > "$arm.json"
+          done
+          jq -es 'map(map(.batches_sha256)) | .[0] == .[1]' native.json modified.json
+          jq -cs '{control: .[0], modified: .[1]}' native.json modified.json | tee comparison.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gothic-paired-metrics-3000
+          path: comparison.json
+          if-no-files-found: error
