@@ -80,7 +80,7 @@ class ResumableSampler:
         self.weights = sampler.sample_weights
         self.indices = list(range(len(self.lengths)))
         self.pending = None
-        self.batch_hash = hashlib.sha256()
+        self.batch_digest = bytes(32)
 
     def next_indices(self):
         batch = [] if self.pending is None else [self.pending]
@@ -98,7 +98,7 @@ class ResumableSampler:
 
     def next_batch(self):
         indices = self.next_indices()
-        self.batch_hash.update(json.dumps(indices).encode() + b"\n")
+        self.batch_digest = hashlib.sha256(self.batch_digest + json.dumps(indices).encode()).digest()
         return self.loader.collate_fn([self.loader.dataset[i] for i in indices]).cuda()
 
     def validate(self):
@@ -152,9 +152,12 @@ def main(args):
     assert not args.require_checkpoint and not args.continuation and args.threads == 4
     assert args.lr_scale == 1.0
     if args.paired_fresh:
-        assert args.seed == 83017 and not args.resume and args.local_only
-        assert args.target_step == args.chunk_steps == 800
-        assert args.init_only != bool(args.expected_initial)
+        assert args.seed == 83017 and args.local_only and args.chunk_steps == 200
+        assert args.resume == (args.target_step > 200)
+        if args.resume:
+            assert not (args.init_only or args.expected_initial)
+        else:
+            assert args.init_only != bool(args.expected_initial)
     else:
         assert args.seed == 74823 and not args.init_only and not args.expected_initial
     assert args.target_step in (200,400,600,800,1000,1200,1400,1600,1800,2000,2200,2400,2600,2800,3000)
@@ -190,7 +193,7 @@ def main(args):
     loader = manager.dl_reg[trainer.tracker.tasks[0]]
     sampler = ResumableSampler(loader)
     sampler.validate()
-    if args.paired_fresh:
+    def verify_initial():
         assert not (args.store / "checkpoint.pt").exists()
         assert trainer.global_step == 0
         before = rng_state()
@@ -199,7 +202,7 @@ def main(args):
             plain = tensor.detach().rename(None).cpu().contiguous()
             model_hash.update(json.dumps([name, str(plain.dtype), list(plain.shape)]).encode())
             model_hash.update(plain.numpy().tobytes())
-        planned = [sampler.next_indices() for _ in range(args.target_step)]
+        planned = [sampler.next_indices() for _ in range(g.num_steps)]
         restore_rng(before)
         sampler.pending = None
         optimizer = trainer.optimizer.state_dict()
@@ -290,22 +293,27 @@ def main(args):
                 f"A@{k}": {"matches": blind[k], "eligible_gold": blind["gold"],
                             "accuracy": blind[k] / blind["gold"]} for k in top_k}
         if args.paired_fresh:
-            summary["evaluations"][stage]["training_batches_sha256"] = sampler.batch_hash.hexdigest()
+            summary["evaluations"][stage]["training_batches_sha256"] = sampler.batch_digest.hex()
         atomic_json(status_path, summary)
         print(f"EVALUATION stage={stage} results={summary['evaluations'][stage]}", flush=True)
         return metrics
-
-    if args.init_only:
-        assert args.paired_fresh
-        with patch.object(manager.evaluator, "_get_annotations_for_batch", observe_annotations):
-            observe_evaluation("0_0")
-        manager.trainer.metric_writer.close()
-        return
 
     checkpoint = args.store / "checkpoint.pt"
     schedule_names = ("bij_reg", "ent_reg", "global_baseline", "temperature", "pr_hyper",
                       "context_weight", "er", "ins_del_cost")
     tracker_names = ("round", "total_step", "check", "eval", "save")
+    arm = os.environ.get("GOTHIC_SPAN_PILOT_ALPHA", "0")
+
+    def next_batch_fingerprint():
+        before = rng_state()
+        pending = sampler.pending
+        try:
+            upcoming = [sampler.next_indices() for _ in range(12)]
+        finally:
+            restore_rng(before)
+            sampler.pending = pending
+        return hashlib.sha256(json.dumps(upcoming).encode()).hexdigest()
+
     def persist(accum, phase):
         step = trainer.global_step
         payload = dict(version=1, variant=summary["variant"], manifest=manifest,
@@ -317,6 +325,10 @@ def main(args):
                        eval_batches=manager.evaluator.dl.batch_sampler.idx_batches,
                        accum=[(m.name, m.value, m.weight if m.report_mean else None, m.report_mean)
                               for m in accum], summary=summary, threads=args.threads)
+        if args.paired_fresh:
+            payload["paired_arm"] = arm
+            payload["batch_digest"] = sampler.batch_digest.hex()
+            payload["next_batch_sha256"] = next_batch_fingerprint()
         temp = checkpoint.with_suffix(".tmp")
         torch.save(payload, temp)
         temp.replace(checkpoint)
@@ -329,6 +341,11 @@ def main(args):
 
     def resumable_train(dl_reg):
         accum = Metrics()
+        if args.paired_fresh and not args.resume:
+            verify_initial()
+            if args.init_only:
+                observe_evaluation("0_0")
+                return
         if args.resume:
             if not checkpoint.is_file():
                 raise RuntimeError("Required checkpoint missing; refusing fresh start")
@@ -367,6 +384,16 @@ def main(args):
             summary["configuration"] = current_configuration
             restore_rng(state["rng"])
             assert trainer.global_step == state["step"]
+            if args.paired_fresh:
+                assert state["phase"] == "post_step" and state["step"] == args.target_step - 200
+                assert state["paired_arm"] == arm
+                sampler.batch_digest = bytes.fromhex(state["batch_digest"])
+                assert len(sampler.batch_digest) == 32
+                assert sampler.batch_digest.hex() == saved["evaluations"][f"0_{state['step']}"]["training_batches_sha256"]
+                assert next_batch_fingerprint() == state["next_batch_sha256"], "Resumed sampler/RNG mismatch"
+                print("PAIRED_RESUME_GATE_PASS", state["step"], state["next_batch_sha256"], flush=True)
+                if args.verify_resume_only:
+                    return
             print(f"RESUME_GATE_PASS seed={args.seed} step={trainer.global_step} phase={state['phase']}", flush=True)
             if state["phase"] == "pre_eval":
                 trainer.try_check(accum)
@@ -430,8 +457,10 @@ def main(args):
             manager.run()
         finally:
             stop_heartbeat.set()
-    assert summary["completed_steps"] > 0
     manager.trainer.metric_writer.close()
+    if args.init_only or args.verify_resume_only:
+        return
+    assert summary["completed_steps"] > 0
     summary["status"] = "completed" if summary["completed_steps"] == 3000 else "chunk_completed"
     atomic_json(status_path, summary)
 
@@ -453,7 +482,11 @@ if __name__ == "__main__":
     cli.add_argument("--seed", type=int, required=True, choices=(74823, 83017))
     cli.add_argument("--paired-fresh", action="store_true")
     cli.add_argument("--init-only", action="store_true")
+    cli.add_argument("--verify-resume-only", action="store_true")
     cli.add_argument("--expected-initial", type=Path)
     cli.add_argument("--resume", action="store_true")
     cli.add_argument("--evidence-run-id")
-    main(cli.parse_args())
+    args = cli.parse_args()
+    if args.verify_resume_only and not (args.paired_fresh and args.resume):
+        cli.error("--verify-resume-only requires a paired resume")
+    main(args)
