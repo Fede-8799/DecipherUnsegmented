@@ -5,6 +5,7 @@ from math import isfinite
 import argparse, collections, hashlib, json, os, sys
 from pathlib import Path
 from unittest.mock import patch
+import numpy as np
 import torch
 from run_gothic_full_native import (load_pilot_inputs, restore_rng, count_prefix_hits,
     initiate, reg, patch_named_tensors, register_tensor_cls, LogTensor, parse_args,
@@ -42,7 +43,46 @@ def partition(start, compatible, hit):
         return "hit"
     return "start_missing" if not start else ("boundary_missing_given_start" if not compatible else "lexical_rank_miss_given_compatible_span")
 
+def numpy_json_scalar(value):
+    """Keep NumPy scalars numeric; reject unsupported objects."""
+    if isinstance(value, np.bool_):
+        return bool(value)
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, np.floating):
+        return float(value)
+    raise TypeError(f"Unsupported JSON type: {type(value).__name__}")
+
+
+def encode_evidence(value, **kwargs):
+    return json.dumps(value, default=numpy_json_scalar, allow_nan=False, **kwargs)
+
+
+def serialization_selftest():
+    trace = {"sentence_index": np.int64(1), "native_spans": [(np.int64(2), np.int32(5))],
+             "selected_spans": [(np.int64(3), 8)], "uncovered_positions": np.int64(16)}
+    summary = {"denominator": np.int64(7066), "gate_pass": np.bool_(True),
+               "anomalies": collections.Counter(pairs=np.uint64(10)),
+               "results": {"A": {"A@10": {"accuracy": np.float32(0.5)}}}}
+    a=json.loads(encode_evidence(trace))
+    assert a=={"sentence_index": 1, "native_spans": [[2, 5]], "selected_spans": [[3, 8]],
+               "uncovered_positions": 16}
+    assert all(type(v) is int for span in a["native_spans"]+a["selected_spans"] for v in span)
+    b=json.loads(encode_evidence(summary,indent=2,sort_keys=True))
+    assert type(b["denominator"]) is int and b["denominator"]==7066 and b["gate_pass"] is True
+    assert type(b["anomalies"]["pairs"]) is int and b["anomalies"]["pairs"]==10
+    assert b["results"]["A"]["A@10"]["accuracy"]==0.5
+    for value,exc in [(np.array([1]),TypeError), (object(),TypeError), (np.float32("nan"),ValueError)]:
+        try:
+            encode_evidence({"unsupported":value})
+        except exc:
+            continue
+        raise AssertionError(f"JSON encoding incorrectly accepted {type(value).__name__}")
+    print("GLOBAL_DIAGNOSTICS_NUMPY_SERIALIZATION_PASS")
+
+
 def selftest():
+    serialization_selftest()
     import random
     rng=random.Random(7)
     for _ in range(50):
@@ -281,13 +321,14 @@ def main(args):
     if gate:
         with (args.out/"occurrences.jsonl").open("w",encoding="utf-8") as f:
             for row in rows:
-                f.write(json.dumps(row,ensure_ascii=False)+"\n")
+                f.write(encode_evidence(row,ensure_ascii=False)+"\n")
         if traces:
             with (args.out/"budget-traces.jsonl").open("w",encoding="utf-8") as f:
                 for trace in traces:
-                    f.write(json.dumps(trace)+"\n")
-    (args.out/"summary.json").write_text(json.dumps(payload,indent=2,sort_keys=True)+"\n")
-    print("GLOBAL_DIAGNOSTICS_SUMMARY",json.dumps(payload),flush=True)
+                    f.write(encode_evidence(trace)+"\n")
+    summary_text=encode_evidence(payload,indent=2,sort_keys=True)
+    (args.out/"summary.json").write_text(summary_text+"\n",encoding="utf-8")
+    print("GLOBAL_DIAGNOSTICS_SUMMARY",encode_evidence(payload),flush=True)
     manager.trainer.metric_writer.close()
     if not gate:
         raise SystemExit("Baseline mismatch; do not interpret other tests")
