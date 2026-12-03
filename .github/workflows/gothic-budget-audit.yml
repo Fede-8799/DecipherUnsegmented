@@ -1,0 +1,153 @@
+name: Gothic equal-budget frozen audit
+on:
+  push:
+    branches: [reproduction/gothic-scoring-audit]
+    paths: ['.github/workflows/gothic-budget-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - step: 2600
+            checkpoint: 88d4de0992a1187fda6e8fd9d7e62b49a659d475
+            blob: 292f4ce35d3c61e8a2b71a37410ecb642645aec5
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    env:
+      STEP: ${{ matrix.step }}
+      CHECKPOINT: ${{ matrix.checkpoint }}
+      BLOB: ${{ matrix.blob }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover real pre-eval checkpoint
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin "$CHECKPOINT"
+          git worktree add --detach "$RUNNER_TEMP/frozen" FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/frozen" rev-parse HEAD)" = "$CHECKPOINT"
+          test "$(git -C "$RUNNER_TEMP/frozen" hash-object checkpoint.pt)" = "$BLOB"
+      - name: Install pinned environment
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+      - name: Reconstruct and verify identical inputs
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic"
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          python - "$RUNNER_TEMP/gothic" <<'PY'
+          import json,sys,hashlib,shutil,csv
+          from pathlib import Path
+          root=Path(sys.argv[1]); source=root/"independent"/"gothic-pgm.tsv"
+          m=json.loads((root/"sample"/"manifest.json").read_text())
+          assert hashlib.sha256(source.read_bytes()).hexdigest()==m["corpus_sha256"]
+          with source.open(encoding="utf-8",newline="") as f:
+              rows=list(csv.DictReader(f,delimiter="\t"))
+          assert len(rows)==m["total_rows"]==47729
+          assert len({r["sentence_idx"] for r in rows})==m["total_sentences"]==3879
+          out=root/"full"; out.mkdir(); shutil.copyfile(source,out/"train_100pct.tsv")
+          m.update(train_rows=m["total_rows"],train_sentences=m["total_sentences"],train_fraction=1.0,train_sha256=m["corpus_sha256"],note="Full reconstructed corpus; transductive evaluation, no independent holdout. Previous 90% holdout now included in training.")
+          m.pop("heldout_sha256",None)
+          (out/"manifest.json").write_text(json.dumps(m,indent=2,sort_keys=True)+"\n")
+          PY
+      - name: Evaluate frozen weights only
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base="$PWD"
+          mkdir -p "$base/audit-output"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python -m py_compile "$base/reproduction/gothic_budget_audit.py"
+          python "$base/reproduction/gothic_budget_audit.py" --step "$STEP" --sample "$RUNNER_TEMP/gothic/full" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" --checkpoint "$RUNNER_TEMP/frozen/checkpoint.pt" --out "$base/audit-output" 2>&1 | tee "$base/audit-output/evaluation.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-budget-audit-${{ matrix.step }}
+          path: |
+            audit-output/summary.json
+            audit-output/occurrences.jsonl
+            audit-output/evaluation.log
+          if-no-files-found: warn
+  report:
+    needs: evaluate
+    if: always()
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: reproduction/gothic-scoring-audit
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: gothic-budget-audit-*
+          path: collected
+      - name: Assemble paired metrics and preserve evidence
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, shutil, os
+          from pathlib import Path
+          out=Path("reproduction/gothic_scoring_audit/budget_results")/os.environ["GITHUB_RUN_ID"]
+          out.mkdir(parents=True,exist_ok=True)
+          lines=["# Equal-budget Gothic scoring audit", "", "Run: "+os.environ["GITHUB_RUN_ID"], "",
+                 "No training. Paper 82.0% is not a matched-input reference.", "",
+                 "| Step | Test | Oracle | A@1 | A@5 | A@10 |","|---|---|---|---:|---:|---:|"]
+          data=[]
+          for step in (2600,):
+              files=list(Path("collected").glob("**/gothic-budget-audit-"+str(step)+"/summary.json"))
+              if not files:
+                  lines.append(f"|{step}|No completed summary|—|—|—|—|")
+                  continue
+              f=files[0]; j=json.loads(f.read_text())
+              dst=out/str(step); dst.mkdir(exist_ok=True)
+              for name in ("summary.json","occurrences.jsonl","evaluation.log"):
+                  p=f.parent/name
+                  if p.exists(): shutil.copy2(p,dst/name)
+              for key in ("A","G","H","I","J","D"):
+                  if key not in j["results"]: continue
+                  result=j["results"][key]
+                  vals=[result["A@"+str(k)] for k in (1,5,10)]
+                  fmt=[f'{v["accuracy"]*100:.2f}% ({v["matches"]}/{v["eligible_gold"]})' for v in vals]
+                  lines.append(f'|{step}|{key}|{result["oracle"]}|'+ "|".join(fmt)+"|")
+                  if j["gate_pass"]: data.append((step,key,result["oracle"],vals))
+              if not j["gate_pass"]:
+                  lines.append(f"|{step}|Baseline FAILED; variants withheld|—|—|—|—|")
+          lines.extend(["","## Interpretation","Paired transitions, A miss partition, overlap with exact-boundary oracle failure, and G/H recovery overlap are in each summary.json. Do not add marginal improvements. Gold tests are separately marked. A failed gate blocks interpretation.", "",
+                        "G keeps native starts and all lengths; H ranks local starts under the A quota; I uses greedy nonoverlapping top anchors; J uses one local reassignment per native start with nonoverlapping top anchors. Alternative pairs may still overlap. Compare emitted pair counts as well as starts. D is oracle only. No training."])
+          (out/"REPORT.md").write_text("\n".join(lines)+"\n")
+          if data:
+              h=70+len(data)*45
+              svg=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 {h}">','<rect width="100%" height="100%" fill="white"/>',
+                   '<text x="15" y="22" font-size="16">Frozen scoring audit: A@1 / A@5 / A@10 (percent)</text>']
+              for x in (0,25,50,75,100):
+                  xpos=155+x*7
+                  svg.append(f'<line x1="{xpos}" x2="{xpos}" y1="40" y2="{h-15}" stroke="#ddd"/><text x="{xpos}" y="37" font-size="10">{x}%</text>')
+              for i,(step,key,oracle,vals) in enumerate(data):
+                  y=48+i*45
+                  svg.append(f'<text x="8" y="{y+14}" font-size="12">{step} {key}{" (gold)" if oracle else ""}</text>')
+                  for k,(v,color) in enumerate(zip(vals,("#2563eb","#0d9488","#b45309"))):
+                      w=v["accuracy"]*700
+                      svg.append(f'<rect x="155" y="{y+k*12}" width="{w:.2f}" height="10" fill="{color}"/><text x="{160+w:.2f}" y="{y+k*12+9}" font-size="9">{100*v["accuracy"]:.2f}</text>')
+              svg.append("</svg>")
+              (out/"accuracy.svg").write_text("\n".join(svg))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reproduction/gothic_scoring_audit/budget_results
+          git commit -m "Record equal-budget Gothic scoring audit run $GITHUB_RUN_ID"
+          git pull --rebase origin reproduction/gothic-scoring-audit
+          git push origin HEAD:refs/heads/reproduction/gothic-scoring-audit
