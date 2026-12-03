@@ -1,0 +1,75 @@
+name: Gothic frozen alignment band ablation
+on:
+  push:
+    branches: [reproduction/gothic-frozen-alignment-band]
+    paths: ['.github/workflows/gothic-alignment-band.yml']
+permissions:
+  contents: read
+jobs:
+  band:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 140
+    env:
+      CHECKPOINT: 88d4de0992a1187fda6e8fd9d7e62b49a659d475
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover pinned 2600 checkpoint
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin "$CHECKPOINT"
+          git worktree add --detach "$RUNNER_TEMP/frozen" FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/frozen" rev-parse HEAD)" = "$CHECKPOINT"
+          test "$(git -C "$RUNNER_TEMP/frozen" hash-object checkpoint.pt)" = 292f4ce35d3c61e8a2b71a37410ecb642645aec5
+          python reproduction/gothic_skeireins_safe_weights.py --static-only "$RUNNER_TEMP/frozen/checkpoint.pt"
+      - name: Clear safe-global extensions and convert authenticated tensors only
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/weights-venv"
+          py="$RUNNER_TEMP/weights-venv/bin/python"
+          "$py" -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
+          "$py" -m pip install numpy==1.26.4
+          "$py" reproduction/gothic_skeireins_safe_weights.py --selftest
+          "$py" reproduction/gothic_skeireins_safe_weights.py "$RUNNER_TEMP/frozen/checkpoint.pt" "$RUNNER_TEMP/weights.npz"
+      - name: Install historical inference runtime
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+      - name: Verify full Biblical input, reference gates and frozen alignment arms
+        run: |
+          set -euo pipefail
+          base="$PWD"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic"
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          printf '%s  %s\n' 8d24bc4e1c94eef2d94f49fa1b75937ca65477a4ac13b33edbfbc198cea45298 "$RUNNER_TEMP/gothic/independent/gothic-pgm.tsv" | sha256sum -c
+          printf '%s  %s\n' cd4c004c6e48086d5696a52f4ddc68d47502978d8d023ff2408c689a6e83fc4d "$RUNNER_TEMP/gothic/independent/pgm.stems" | sha256sum -c
+          cd "$RUNNER_TEMP/tacl/xib"
+          src="$PWD/xib/model/extract_model.py"
+          script="$base/reproduction/gothic_alignment_band.py"
+          python "$script" selftest
+          flags=(--tmp "$RUNNER_TEMP" --corpus "$RUNNER_TEMP/gothic/independent/gothic-pgm.tsv" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" --weights "$RUNNER_TEMP/weights.npz" --status "$RUNNER_TEMP/frozen/pilot-status.json" --out "$base/band-output" --model_source "$src")
+          python "$script" native "${flags[@]}"
+          python - "$src" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1]); src=p.read_text()
+          before="                min_ll = max(kl - 2, 1)\n                max_ll = min(kl + 3, mll + 1)"
+          after="                min_ll = 1  # GOTHIC_FULL_GRID_ABLATION\n                max_ll = mll + 1"
+          assert src.count(before)==1, "Pinned DP loop missing or ambiguous"
+          p.write_text(src.replace(before,after))
+          PY
+          python "$script" wide "${flags[@]}"
+          python "$script" summary --out "$base/band-output"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-frozen-alignment-band
+          path: band-output/
+          if-no-files-found: warn
