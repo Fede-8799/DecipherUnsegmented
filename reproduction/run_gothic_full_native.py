@@ -1,5 +1,6 @@
 """Fresh Gothic regularizer replication, same transductive sample, independent initialization."""
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -79,6 +80,7 @@ class ResumableSampler:
         self.weights = sampler.sample_weights
         self.indices = list(range(len(self.lengths)))
         self.pending = None
+        self.batch_hash = hashlib.sha256()
 
     def next_indices(self):
         batch = [] if self.pending is None else [self.pending]
@@ -95,7 +97,9 @@ class ResumableSampler:
             max_len = new_max
 
     def next_batch(self):
-        return self.loader.collate_fn([self.loader.dataset[i] for i in self.next_indices()]).cuda()
+        indices = self.next_indices()
+        self.batch_hash.update(json.dumps(indices).encode() + b"\n")
+        return self.loader.collate_fn([self.loader.dataset[i] for i in indices]).cuda()
 
     def validate(self):
         rng = np.random.get_state()
@@ -146,7 +150,13 @@ def main(args):
     set_random_seeds(g.random_seed)
     assert not (g.use_oracle or g.use_full_oracle or g.use_vc_oracle or g.segmented)
     assert not args.require_checkpoint and not args.continuation and args.threads == 4
-    assert args.seed == 74823 and args.lr_scale == 1.0
+    assert args.lr_scale == 1.0
+    if args.paired_fresh:
+        assert args.seed == 83017 and not args.resume and args.local_only
+        assert args.target_step == args.chunk_steps == 800
+        assert args.init_only != bool(args.expected_initial)
+    else:
+        assert args.seed == 74823 and not args.init_only and not args.expected_initial
     assert args.target_step in (200,400,600,800,1000,1200,1400,1600,1800,2000,2200,2400,2600,2800,3000)
     assert args.bij_weight == (100 if args.target_step <= 2000 else 10)
     assert g.random_seed == args.seed
@@ -180,6 +190,34 @@ def main(args):
     loader = manager.dl_reg[trainer.tracker.tasks[0]]
     sampler = ResumableSampler(loader)
     sampler.validate()
+    if args.paired_fresh:
+        assert not (args.store / "checkpoint.pt").exists()
+        assert trainer.global_step == 0
+        before = rng_state()
+        model_hash = hashlib.sha256()
+        for name, tensor in sorted(trainer.model.state_dict().items()):
+            plain = tensor.detach().rename(None).cpu().contiguous()
+            model_hash.update(json.dumps([name, str(plain.dtype), list(plain.shape)]).encode())
+            model_hash.update(plain.numpy().tobytes())
+        planned = [sampler.next_indices() for _ in range(args.target_step)]
+        restore_rng(before)
+        sampler.pending = None
+        optimizer = trainer.optimizer.state_dict()
+        assert not optimizer["state"], "The fresh optimizer already has state"
+        numpy_state = before["numpy"]
+        fingerprint = dict(
+            step=0, seed=args.seed, model_sha256=model_hash.hexdigest(),
+            initial_optimizer=optimizer,
+            corpus_sha256=manifest["train_sha256"], vocab_sha256=manifest["vocabulary_sha256"],
+            planned_batches_sha256=hashlib.sha256(json.dumps(planned).encode()).hexdigest(),
+            python_rng_sha256=hashlib.sha256(repr(before["python"]).encode()).hexdigest(),
+            numpy_rng_sha256=hashlib.sha256(json.dumps([numpy_state[0], numpy_state[1].tolist(), *numpy_state[2:]]).encode()).hexdigest(),
+            torch_rng_sha256=hashlib.sha256(before["torch"].numpy().tobytes()).hexdigest(),
+        )
+        atomic_json(args.out / "initial.json", fingerprint)
+        if args.expected_initial:
+            assert (args.out / "initial.json").read_bytes() == args.expected_initial.read_bytes(), "Initial weights, optimizer, RNG or batch order differ"
+        print("FRESH_INITIAL", json.dumps(fingerprint, sort_keys=True), flush=True)
     assert g.eval_interval == 100 and g.check_interval == 100 and not g.save_alignment
     train_step = trainer.train_one_step
     evaluate = manager.evaluator.evaluate
@@ -251,9 +289,18 @@ def main(args):
             summary["evaluations"][stage]["blind_span_top_k"] = {
                 f"A@{k}": {"matches": blind[k], "eligible_gold": blind["gold"],
                             "accuracy": blind[k] / blind["gold"]} for k in top_k}
+        if args.paired_fresh:
+            summary["evaluations"][stage]["training_batches_sha256"] = sampler.batch_hash.hexdigest()
         atomic_json(status_path, summary)
         print(f"EVALUATION stage={stage} results={summary['evaluations'][stage]}", flush=True)
         return metrics
+
+    if args.init_only:
+        assert args.paired_fresh
+        with patch.object(manager.evaluator, "_get_annotations_for_batch", observe_annotations):
+            observe_evaluation("0_0")
+        manager.trainer.metric_writer.close()
+        return
 
     checkpoint = args.store / "checkpoint.pt"
     schedule_names = ("bij_reg", "ent_reg", "global_baseline", "temperature", "pr_hyper",
@@ -403,7 +450,10 @@ if __name__ == "__main__":
     cli.add_argument("--lr-scale", type=float, choices=(1.0,0.5), default=1.0)
     cli.add_argument("--bij-weight", type=float, choices=(100.0,10.0), default=100.0)
     cli.add_argument("--continuation", action="store_true")
-    cli.add_argument("--seed", type=int, required=True, choices=(74823,))
+    cli.add_argument("--seed", type=int, required=True, choices=(74823, 83017))
+    cli.add_argument("--paired-fresh", action="store_true")
+    cli.add_argument("--init-only", action="store_true")
+    cli.add_argument("--expected-initial", type=Path)
     cli.add_argument("--resume", action="store_true")
     cli.add_argument("--evidence-run-id")
     main(cli.parse_args())
