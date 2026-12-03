@@ -2,7 +2,7 @@ name: Gothic frozen scoring audit
 on:
   push:
     branches: [reproduction/gothic-scoring-audit]
-    paths: ['.github/workflows/gothic-scoring-audit.yml']
+    paths: ['.github/workflows/gothic-scoring-audit.yml', 'reproduction/gothic_scoring_audit.py']
   workflow_dispatch:
 permissions:
   contents: read
