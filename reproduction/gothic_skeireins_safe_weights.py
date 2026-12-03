@@ -34,14 +34,45 @@ def model_zip(b):
     buf.seek(0)
     return buf,sorted(keys)
 
+def clear_extensions(serialization):
+    """Drop process-local user safe-global extensions; leave torch built-ins alone."""
+    before=len(serialization.get_safe_globals())
+    serialization.clear_safe_globals()
+    assert serialization.get_safe_globals()==[], "Could not clear user safe-global extensions"
+    return before
+
+def test_clear_extensions():
+    class Fixture:
+        def __init__(self):
+            self.registered=[object(),object()]
+        def get_safe_globals(self):
+            return list(self.registered)
+        def clear_safe_globals(self):
+            self.registered.clear()
+    fixture=Fixture()
+    assert clear_extensions(fixture)==2 and fixture.get_safe_globals()==[]
+    assert clear_extensions(fixture)==0
+    class Noop(Fixture):
+        def clear_safe_globals(self):
+            pass
+    try:
+        clear_extensions(Noop())
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("Failed clear must reject a pre-populated registry")
+    print("SAFE_GLOBAL_REGRESSION_PASS")
+
 def convert(path,out):
     import numpy as np
     import torch
     assert torch.__version__.split("+")[0]=="2.14.1"
-    assert not torch.serialization.get_safe_globals()
+    removed=clear_extensions(torch.serialization)
+    print("SAFE_GLOBAL_EXTENSIONS_CLEARED",removed,flush=True)
     buf,keys=model_zip(path.read_bytes())
     assert not torch.serialization.get_unsafe_globals_in_checkpoint(buf)
     buf.seek(0)
+    assert not torch.serialization.get_safe_globals()
     state=torch.load(buf,map_location="cpu",weights_only=True)
     assert type(state) is dict and all(isinstance(k,str) and type(v) is torch.Tensor for k,v in state.items())
     tensors={k:v.detach().cpu().numpy().copy(order="C") for k,v in state.items()}
@@ -54,7 +85,9 @@ def convert(path,out):
            "full_checkpoint_sha256":CKPT_SHA,"isolated_pickle_sha256":MODEL_PICKLE_SHA},sort_keys=True))
 
 if __name__=="__main__":
-    if len(sys.argv)==3 and sys.argv[1]=="--static-only":
+    if sys.argv[1:]==["--selftest"]:
+        test_clear_extensions()
+    elif len(sys.argv)==3 and sys.argv[1]=="--static-only":
         _,keys=model_zip(Path(sys.argv[2]).read_bytes())
         print("SAFE_MODEL_STATIC_PASS", keys)
     else:
