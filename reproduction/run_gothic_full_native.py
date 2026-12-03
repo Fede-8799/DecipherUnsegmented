@@ -344,7 +344,9 @@ def main(args):
         if args.paired_fresh and not args.resume:
             verify_initial()
             if args.init_only:
-                observe_evaluation("0_0")
+                trainer.model.eval()
+                with torch.no_grad():
+                    observe_evaluation("0_0")
                 return
         if args.resume:
             if not checkpoint.is_file():
