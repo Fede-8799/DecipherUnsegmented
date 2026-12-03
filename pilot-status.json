@@ -497,6 +497,33 @@
         }
       }
     },
+    "0_2100": {
+      "original_evaluator": {
+        "f1": 0.08476790559468424,
+        "matches": 1849.0,
+        "precision": 0.05057578161326881,
+        "recall": 0.26167562977602365,
+        "total_correct": 7066.0,
+        "total_pred": 36559.0
+      },
+      "prefix_top_k_diagnostic": {
+        "A@1": {
+          "accuracy": 0.2452589866968582,
+          "eligible_gold": 7066,
+          "matches": 1733
+        },
+        "A@10": {
+          "accuracy": 0.33286159071610527,
+          "eligible_gold": 7066,
+          "matches": 2352
+        },
+        "A@5": {
+          "accuracy": 0.28814039060288704,
+          "eligible_gold": 7066,
+          "matches": 2036
+        }
+      }
+    },
     "0_300": {
       "original_evaluator": {
         "f1": 0.015513221489624876,
