@@ -1,0 +1,215 @@
+/home/runner/work/_temp/tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function Trainer deprecated.
+  warnings.warn(message, warning_cls)
+/home/runner/work/_temp/tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataset deprecated.
+  warnings.warn(message, warning_cls)
+/home/runner/work/_temp/tacl/upstream/dev_misc/dev_misc/utils.py:66: DeprecationWarning: Class/function PandasDataLoader deprecated.
+  warnings.warn(message, warning_cls)
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/cltk/__init__.py:9: DeprecationWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html
+  from pkg_resources import get_distribution
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/pkg_resources/__init__.py:2832: DeprecationWarning: Deprecated call to `pkg_resources.declare_namespace('mpl_toolkits')`.
+Implementing implicit namespace packages (as specified in PEP 420) is preferred to `pkg_resources.declare_namespace`. See https://setuptools.pypa.io/en/latest/references/keywords.html#keyword-namespace-packages
+  declare_namespace(pkg)
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/pkg_resources/__init__.py:2832: DeprecationWarning: Deprecated call to `pkg_resources.declare_namespace('google')`.
+Implementing implicit namespace packages (as specified in PEP 420) is preferred to `pkg_resources.declare_namespace`. See https://setuptools.pypa.io/en/latest/references/keywords.html#keyword-namespace-packages
+  declare_namespace(pkg)
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/ipapy/ipastring.py:10: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+  from collections import MutableSequence
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/torch/utils/tensorboard/__init__.py:4: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+  if not hasattr(tensorboard, "__version__") or LooseVersion(
+INFO - 12/03/26 10:32:14 - 0:00:00 at parser.py:157 - xib.model:
+                                                      	dim: 100
+                                                      	hidden_size: 100
+                                                      	num_feature_groups: 14
+                                                      	num_features: 10
+                                                      xib.batch.BatchSampler:
+                                                      	downsample: True
+                                                      	sort_by_length: False
+                                                      xib.aligned_corpus.corpus.AlignedCorpus:
+                                                      	segmented: False
+                                                      xib.aligned_corpus.dataset.AlignedDataset:
+                                                      	freq_hack: False
+                                                      	max_segment_length: 100
+                                                      	min_segment_length: 4
+                                                      	noiseless: False
+                                                      xib.aligned_corpus.vocabulary.Vocabulary:
+                                                      	add_infinitive: False
+                                                      	use_stem: True
+                                                      	use_vc_oracle: False
+                                                      xib.aligned_corpus.data_loader:
+                                                      	input_format: text
+                                                      xib.aligned_corpus.data_loader.AlignedDataLoader:
+                                                      	char_per_batch: 400
+                                                      	data_path: /home/runner/work/_temp/gothic/full/train_100pct.tsv
+                                                      xib.model.modules.FeatureAligner:
+                                                      	feat_aligner_init_mode: zero
+                                                      xib.model.modules.DenseFeatEmbedding:
+                                                      	init_interval: 0.05
+                                                      	normalize: 0.0
+                                                      	use_tanh: False
+                                                      xib.model.modules.Encoder:
+                                                      	dense_input: True
+                                                      	window_size: 3
+                                                      xib.model.modules.AdaptLayer:
+                                                      	adapt_softmax: True
+                                                      xib.model.span_proposer.AllSpanProposer:
+                                                      	momentum: 0.5
+                                                      xib.model.span_proposer.SpanBias:
+                                                      	bias_mode: fixed
+                                                      	non_span_bias: 0.5
+                                                      xib.model.extract_model.ExtractModel:
+                                                      	anneal_context_weight: False
+                                                      	anneal_temperature: True
+                                                      	base_embedding_dim: 250
+                                                      	baseline: 0.0
+                                                      	context_agg_mode: log_interpolation
+                                                      	context_weight: 0.0
+                                                      	cut_off: None
+                                                      	debug: False
+                                                      	dense_embedding: True
+                                                      	dilute_hyper: 0.5
+                                                      	emb_norm: 1.0
+                                                      	end_context_weight: 0.0
+                                                      	end_temperature: 0.2
+                                                      	expected_ratio: 0.5
+                                                      	g2p_window_size: 3
+                                                      	inference_mode: old
+                                                      	init_expected_ratio: 1.0
+                                                      	init_ins_del_cost: 0.0
+                                                      	init_temperature: 0.2
+                                                      	max_word_length: 10
+                                                      	min_ins_del_cost: 3.5
+                                                      	one2two: True
+                                                      	reward_mode: thresh
+                                                      	span_candidates: all
+                                                      	start_context_weight: 0.0
+                                                      	temperature: 0.2
+                                                      	top_k_predictions: 10
+                                                      	unit_aligner_init_mode: uniform
+                                                      	use_base_embedding: True
+                                                      	use_entropy_reg: False
+                                                      	use_feature_aligner: False
+                                                      	use_softmax: False
+                                                      	use_softmin: True
+                                                      	vowel_bias: 1.0
+                                                      	vowel_weight: 1.0
+                                                      xib.ipa.process:
+                                                      	min_word_length: 4
+                                                      	use_atomic_ipa: False
+                                                      xib.training.analyzer.ExtractAnalyzer:
+                                                      	bij_mode: square
+                                                      	mean_mode: char
+                                                      	top_only: False
+                                                      xib.training.evaluator.AlignedExtractEvaluator:
+                                                      	evaluate_baselines: (0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3)
+                                                      	save_model_ret: False
+                                                      	use_evaluate_baselines: False
+                                                      xib.training.trainer.ExtractTrainer:
+                                                      	accum_gradients: 1
+                                                      	anneal_er: True
+                                                      	anneal_pr_hyper: False
+                                                      	bij_reg_hyper: 10.0
+                                                      	check_interval: 100
+                                                      	coverage_hyper: 1.0
+                                                      	dropout: 0.5
+                                                      	end_pr_hyper: 0.0
+                                                      	ent_reg_hyper: 0.1
+                                                      	eval_interval: 100
+                                                      	feat_groups: pcv
+                                                      	init_pr_hyper: 10.0
+                                                      	l_pr_hyper: 10.0
+                                                      	learning_rate: 0.2
+                                                      	main_loss_hyper: 0.0
+                                                      	max_grad_norm: 1.0
+                                                      	num_anneal_steps: 2000
+                                                      	num_steps: 3000
+                                                      	pr_hyper: 10.0
+                                                      	pr_mode: barrier
+                                                      	reg_hyper: 0.1
+                                                      	save_alignment: False
+                                                      	save_interval: 0
+                                                      	variance_hyper: 1.0
+                                                      	wc_hyper: 0.0
+                                                      	weight_hyper: 0.0
+                                                      xib.training.manager.BaseManager:
+                                                      	saved_model_path: None
+                                                      xib.training.manager.ExtractManager:
+                                                      	align_mode: reg
+                                                      	aligner_lr: 0.2
+                                                      	anneal_baseline: True
+                                                      	anneal_factor: 0.8
+                                                      	conv_only: False
+                                                      	embedding_only: False
+                                                      	evaluate_only: False
+                                                      	init_baseline: 0.0
+                                                      	known_lang: pgm
+                                                      	lost_lang: got
+                                                      	max_baseline: 0.0
+                                                      	num_rounds: 1
+                                                      	optim_cls: sgd
+                                                      	use_full_oracle: False
+                                                      	use_new_model: True
+                                                      	use_oracle: False
+                                                      	vocab_path: /home/runner/work/_temp/gothic/independent/pgm.stems
+                                                      __main__:
+                                                      	cfg: FinalPgm
+                                                      	commit_id: 50dd1d4
+                                                      	gpus: None
+                                                      	log_dir: /home/runner/work/DecipherUnsegmented/DecipherUnsegmented/audit-output/native-logs
+                                                      	log_level: INFO
+                                                      	message: ml40
+                                                      	random_seed: 74823
+INFO - 12/03/26 10:32:14 - 0:00:00 at manager.py:82 - Preparing training data loader.
+INFO - 12/03/26 10:32:14 - 0:00:00 at data_loader.py:141 - Preparing dataset first.
+IMP - 12/03/26 10:32:14 - 0:00:00 at logger.py:65 - Language got does not have a language-specific set of digraphs to remove.
+/home/runner/work/_temp/tacl/xib/xib/aligned_corpus/corpus.py:483: FutureWarning: Indexing with multiple keys (implicitly converted to a tuple of keys) will be deprecated, use a list instead.
+  for sentence_idx, group in df.groupby('sentence_idx', sort=True)['word_idx', 'aligned_word']:
+IMP - 12/03/26 10:32:43 - 0:00:30 at logger.py:65 - Getting the char set for ('got', False).
+IMP - 12/03/26 10:32:43 - 0:00:30 at logger.py:65 - Char set for got is ['<DELETE>', 'a', 'b', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'w', 'x', 'z', 'þ', 'ƕ'].
+IMP - 12/03/26 10:32:43 - 0:00:30 at logger.py:65 - Getting the char set for ('pgm', False).
+IMP - 12/03/26 10:32:43 - 0:00:30 at logger.py:65 - Char set for pgm is ['<DELETE>', 'a', 'b', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'p', 'r', 's', 't', 'u', 'w', 'z', 'ê', 'ô', 'þ', 'ā', 'ą', 'ē', 'ī', 'į', 'ō', 'ū', 'ǭ', '̄'].
+INFO - 12/03/26 10:32:43 - 0:00:30 at dataset.py:81 - There are 245798 characters in total.
+INFO - 12/03/26 10:32:43 - 0:00:30 at data_loader.py:143 - Preparing the loader now.
+INFO - 12/03/26 10:32:45 - 0:00:32 at vocabulary.py:49 - Preparing the vocab.
+IMP - 12/03/26 10:32:45 - 0:00:32 at logger.py:65 - Vocab size: 633
+/home/runner/work/_temp/tacl/venv/lib/python3.8/site-packages/torch/_tensor.py:1106: UserWarning: Named tensors and all their associated APIs are an experimental feature and subject to change. Please do not use them for anything important until they are released as stable. (Triggered internally at ../c10/core/TensorImpl.h:1758.)
+  return super(Tensor, self).refine_names(names)
+IMP - 12/03/26 10:32:45 - 0:00:32 at logger.py:65 - Getting the char set for ('pgm', True).
+IMP - 12/03/26 10:32:45 - 0:00:32 at logger.py:65 - Char set for pgm is ['<DELETE>', IpaUnit("b"), IpaUnit("d"), IpaUnit("e"), IpaUnit("i"), IpaUnit("j"), IpaUnit("k"), IpaUnit("l"), IpaUnit("m"), IpaUnit("n"), IpaUnit("o"), IpaUnit("p"), IpaUnit("r"), IpaUnit("s"), IpaUnit("t"), IpaUnit("u"), IpaUnit("w"), IpaUnit("x"), IpaUnit("z"), IpaUnit("ɑ"), IpaUnit("ɡ"), IpaUnit("ɸ"), IpaUnit("θ")].
+INFO - 12/03/26 10:32:46 - 0:00:32 at manager.py:84 - Preparing dev data loader.
+INFO - 12/03/26 10:32:46 - 0:00:32 at data_loader.py:141 - Preparing dataset first.
+INFO - 12/03/26 10:32:46 - 0:00:32 at data_loader.py:143 - Preparing the loader now.
+INFO - 12/03/26 10:32:46 - 0:00:32 at batch.py:298 - Partitioning the data into batches.
+INFO - 12/03/26 10:32:46 - 0:00:32 at vocabulary.py:49 - Preparing the vocab.
+IMP - 12/03/26 10:32:46 - 0:00:32 at logger.py:65 - Vocab size: 633
+IMP - 12/03/26 10:32:46 - 0:00:32 at logger.py:65 - Reusing the char set for ('pgm', True).
+INFO - 12/03/26 10:32:46 - 0:00:33 at manager.py:96 - Initializing model.
+IMP - 12/03/26 10:32:46 - 0:00:33 at logger.py:65 - Unit aligner initialized uniformly.
+WARNING - 12/03/26 10:32:46 - 0:00:33 at modules.py:143 - dense feature embedding init
+WARNING - 12/03/26 10:32:46 - 0:00:33 at modules.py:143 - dense feature embedding init
+WARNING - 12/03/26 10:32:46 - 0:00:33 at modules.py:143 - dense feature embedding init
+WARNING - 12/03/26 10:32:46 - 0:00:33 at modules.py:143 - dense feature embedding init
+WARNING - 12/03/26 10:32:46 - 0:00:33 at modules.py:143 - dense feature embedding init
+WARNING - 12/03/26 10:32:46 - 0:00:33 at modules.py:143 - dense feature embedding init
+WARNING - 12/03/26 10:32:46 - 0:00:33 at modules.py:143 - dense feature embedding init
+WARNING - 12/03/26 10:32:46 - 0:00:33 at extract_model.py:176 - Using softmin.
+INFO - 12/03/26 10:32:46 - 0:00:33 at manager.py:358 - ExtractModelV2(
+                                                         (unit_aligner): Embedding(26, 23)
+                                                         (conv): Conv1d(700, 700, kernel_size=(3,), stride=(1,), padding=(1,))
+                                                         (ins_conv): Conv1d(700, 700, kernel_size=(3,), stride=(1,), padding=(1,))
+                                                         (dropout): Dropout(p=0.5, inplace=False)
+                                                         (span_proposer): AllSpanProposer()
+                                                         (base_embeddings): DenseFeatEmbedding(
+                                                           (embed_layer): ParameterDict(
+                                                               (C_MANNER): Parameter containing: [torch.FloatTensor of size 21x100]
+                                                               (C_PLACE): Parameter containing: [torch.FloatTensor of size 17x100]
+                                                               (C_VOICING): Parameter containing: [torch.FloatTensor of size 3x100]
+                                                               (PTYPE): Parameter containing: [torch.FloatTensor of size 2x100]
+                                                               (V_BACKNESS): Parameter containing: [torch.FloatTensor of size 6x100]
+                                                               (V_HEIGHT): Parameter containing: [torch.FloatTensor of size 8x100]
+                                                               (V_ROUNDNESS): Parameter containing: [torch.FloatTensor of size 3x100]
+                                                           )
+                                                         )
+                                                         (span_bias): SpanBias()
+                                                       )
+IMP - 12/03/26 11:06:29 - 0:34:16 at logger.py:65 - Setting global_baseline to 1e-08 in eval.
+AUDIT_SUMMARY {"step": 3000, "gate_pass": true, "expected_A": [2283, 2477, 2815], "native_A": [2283, 2477, 2815], "audit_A": [2283, 2477, 2815], "results": {"A": {"oracle": false, "A@1": {"matches": 2283, "eligible_gold": 7066, "accuracy": 0.32309651853948484}, "A@5": {"matches": 2477, "eligible_gold": 7066, "accuracy": 0.3505519388621568}, "A@10": {"matches": 2815, "eligible_gold": 7066, "accuracy": 0.3983866402490801}}, "B": {"oracle": false, "A@1": {"matches": 2264, "eligible_gold": 7066, "accuracy": 0.320407585621285}, "A@5": {"matches": 2425, "eligible_gold": 7066, "accuracy": 0.3431927540333994}, "A@10": {"matches": 2834, "eligible_gold": 7066, "accuracy": 0.40107557316727993}}, "C": {"oracle": false, "A@1": {"matches": 2600, "eligible_gold": 7066, "accuracy": 0.3679592414378715}, "A@5": {"matches": 3293, "eligible_gold": 7066, "accuracy": 0.4660345315595811}, "A@10": {"matches": 3497, "eligible_gold": 7066, "accuracy": 0.49490517973393716}}, "D": {"oracle": true, "A@1": {"matches": 4175, "eligible_gold": 7066, "accuracy": 0.5908576280781206}, "A@5": {"matches": 4894, "eligible_gold": 7066, "accuracy": 0.6926125106142089}, "A@10": {"matches": 5454, "eligible_gold": 7066, "accuracy": 0.7718652703085197}}, "E": {"oracle": true, "A@1": {"matches": 3396, "eligible_gold": 7066, "accuracy": 0.4806113784319275}, "A@5": {"matches": 4331, "eligible_gold": 7066, "accuracy": 0.6129351825643928}, "A@10": {"matches": 4596, "eligible_gold": 7066, "accuracy": 0.6504387206340221}}, "F": {"oracle": false, "A@1": {"matches": 2662, "eligible_gold": 7066, "accuracy": 0.37673365411831305}, "A@5": {"matches": 3249, "eligible_gold": 7066, "accuracy": 0.459807529012171}, "A@10": {"matches": 3761, "eligible_gold": 7066, "accuracy": 0.5322671950183979}}, "Dnorm": {"oracle": true, "A@1": {"matches": 3790, "eligible_gold": 7066, "accuracy": 0.5363713557882819}, "A@5": {"matches": 4835, "eligible_gold": 7066, "accuracy": 0.6842626662892726}, "A@10": {"matches": 5473, "eligible_gold": 7066, "accuracy": 0.7745542032267195}}, "Enorm": {"oracle": true, "A@1": {"matches": 3452, "eligible_gold": 7066, "accuracy": 0.4885366544013586}, "A@5": {"matches": 4282, "eligible_gold": 7066, "accuracy": 0.6060005660911407}, "A@10": {"matches": 4948, "eligible_gold": 7066, "accuracy": 0.7002547410133031}}}, "overlaps": {"1": {"A_misses": 4783, "A_miss_partition": {"incompatible_decoder_span": 3535, "rank_failure_on_compatible_span": 1248}, "segmentation_x_exact_oracle_failure_among_A_misses": {"segfail=True,Dfail=True": 1744, "segfail=False,Dfail=True": 1042, "segfail=False,Dfail=False": 206, "segfail=True,Dfail=False": 1791}, "paired_vs_A": {"B": {"0->0": 4783, "1->0": 19, "1->1": 2264}, "C": {"0->0": 4139, "1->1": 1956, "0->1": 644, "1->0": 327}, "D": {"0->0": 2786, "0->1": 1997, "1->1": 2178, "1->0": 105}, "E": {"0->1": 1440, "0->0": 3343, "1->1": 1956, "1->0": 327}, "F": {"0->0": 4155, "1->0": 249, "1->1": 2034, "0->1": 628}, "Dnorm": {"0->0": 3090, "0->1": 1693, "1->0": 186, "1->1": 2097}, "Enorm": {"0->1": 1418, "0->0": 3365, "1->0": 249, "1->1": 2034}}, "B_C_recovery_overlap": {"B=0,C=0": 4139, "B=0,C=1": 644}}, "5": {"A_misses": 4589, "A_miss_partition": {"incompatible_decoder_span": 3535, "rank_failure_on_compatible_span": 1054}, "segmentation_x_exact_oracle_failure_among_A_misses": {"segfail=True,Dfail=True": 1238, "segfail=False,Dfail=True": 867, "segfail=False,Dfail=False": 187, "segfail=True,Dfail=False": 2297}, "paired_vs_A": {"B": {"0->0": 4576, "1->1": 2412, "1->0": 65, "0->1": 13}, "C": {"0->0": 3676, "1->1": 2380, "0->1": 913, "1->0": 97}, "D": {"0->0": 2105, "0->1": 2484, "1->1": 2410, "1->0": 67}, "E": {"0->1": 1951, "0->0": 2638, "1->1": 2380, "1->0": 97}, "F": {"0->0": 3672, "1->1": 2332, "0->1": 917, "1->0": 145}, "Dnorm": {"0->0": 2112, "0->1": 2477, "1->1": 2358, "1->0": 119}, "Enorm": {"0->1": 1950, "0->0": 2639, "1->1": 2332, "1->0": 145}}, "B_C_recovery_overlap": {"B=0,C=0": 3663, "B=0,C=1": 913, "B=1,C=0": 13}}, "10": {"A_misses": 4251, "A_miss_partition": {"incompatible_decoder_span": 3535, "rank_failure_on_compatible_span": 716}, "segmentation_x_exact_oracle_failure_among_A_misses": {"segfail=True,Dfail=True": 930, "segfail=False,Dfail=True": 616, "segfail=False,Dfail=False": 100, "segfail=True,Dfail=False": 2605}, "paired_vs_A": {"B": {"0->0": 4232, "1->1": 2815, "0->1": 19}, "C": {"0->0": 3253, "1->1": 2499, "0->1": 998, "1->0": 316}, "D": {"0->0": 1546, "0->1": 2705, "1->1": 2749, "1->0": 66}, "E": {"0->1": 2097, "0->0": 2154, "1->1": 2499, "1->0": 316}, "F": {"0->0": 3179, "1->1": 2689, "0->1": 1072, "1->0": 126}, "Dnorm": {"0->0": 1522, "0->1": 2729, "1->1": 2744, "1->0": 71}, "Enorm": {"0->1": 2259, "0->0": 1992, "1->1": 2689, "1->0": 126}}, "B_C_recovery_overlap": {"B=0,C=0": 3234, "B=0,C=1": 998, "B=1,C=0": 19}}}, "anomalies": {"nonfinite_viable_scores": 0, "A_proposed_starts": 36995, "A_ties_at_1": 4, "A_ties_at_5": 18, "A_ties_at_10": 0, "B_proposed_starts": 36995, "B_ties_at_1": 4, "B_ties_at_5": 10, "B_ties_at_10": 24, "C_proposed_starts": 108251, "C_ties_at_1": 41, "C_ties_at_5": 7, "C_ties_at_10": 40, "F_proposed_starts": 108251, "F_ties_at_1": 41, "F_ties_at_5": 17, "F_ties_at_10": 7}, "denominator": 7066, "checkpoint_sha256": "3360f07f098e05e4a4bfd67302dbdf101bc73020ca1daaa60f04975b793ff3dd", "manifest": {"corpus_sha256": "8d24bc4e1c94eef2d94f49fa1b75937ca65477a4ac13b33edbfbc198cea45298", "note": "Full reconstructed corpus; transductive evaluation, no independent holdout. Previous 90% holdout now included in training.", "provenance": "independent_replication", "seed": 20261130, "total_rows": 47729, "total_sentences": 3879, "train_fraction": 1.0, "train_rows": 47729, "train_sentences": 3879, "train_sha256": "8d24bc4e1c94eef2d94f49fa1b75937ca65477a4ac13b33edbfbc198cea45298", "vocabulary_sha256": "cd4c004c6e48086d5696a52f4ddc68d47502978d8d023ff2408c689a6e83fc4d"}, "scientific_configuration": {"num_features": 10, "num_feature_groups": 14, "dim": 100, "hidden_size": 100, "sort_by_length": false, "downsample": true, "segmented": false, "noiseless": false, "freq_hack": false, "min_segment_length": 4, "max_segment_length": 100, "add_infinitive": false, "use_stem": true, "use_vc_oracle": false, "input_format": "text", "data_path": "/home/runner/work/_temp/gothic/full/train_100pct.tsv", "char_per_batch": 400, "feat_aligner_init_mode": "zero", "normalize": 0.0, "init_interval": 0.05, "use_tanh": false, "window_size": 3, "dense_input": true, "adapt_softmax": true, "momentum": 0.5, "non_span_bias": 0.5, "bias_mode": "fixed", "g2p_window_size": 3, "top_k_predictions": 10, "max_word_length": 10, "init_ins_del_cost": 0.0, "min_ins_del_cost": 3.5, "context_weight": 0.0, "start_context_weight": 0.0, "end_context_weight": 0.0, "anneal_context_weight": false, "temperature": 0.2, "anneal_temperature": true, "init_temperature": 0.2, "end_temperature": 0.2, "context_agg_mode": "log_interpolation", "dilute_hyper": 0.5, "debug": false, "use_base_embedding": true, "base_embedding_dim": 250, "span_candidates": "all", "one2two": true, "cut_off": null, "dense_embedding": true, "use_entropy_reg": false, "use_softmin": true, "use_softmax": false, "expected_ratio": 0.5, "init_expected_ratio": 1.0, "baseline": 0.0, "emb_norm": 1.0, "inference_mode": "old", "unit_aligner_init_mode": "uniform", "use_feature_aligner": false, "vowel_bias": 1.0, "vowel_weight": 1.0, "reward_mode": "thresh", "use_atomic_ipa": false, "min_word_length": 4, "mean_mode": "char", "bij_mode": "square", "top_only": false, "evaluate_baselines": [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3], "use_evaluate_baselines": false, "save_model_ret": false, "num_steps": 3000, "learning_rate": 0.2, "dropout": 0.5, "check_interval": 100, "eval_interval": 100, "save_interval": 0, "feat_groups": "pcv", "accum_gradients": 1, "reg_hyper": 0.1, "pr_hyper": 10.0, "num_anneal_steps": 2000, "main_loss_hyper": 0.0, "l_pr_hyper": 10.0, "variance_hyper": 1.0, "coverage_hyper": 1.0, "weight_hyper": 0.0, "wc_hyper": 0.0, "bij_reg_hyper": 10.0, "ent_reg_hyper": 0.1, "max_grad_norm": 1.0, "save_alignment": false, "anneal_pr_hyper": false, "anneal_er": true, "init_pr_hyper": 10.0, "end_pr_hyper": 0.0, "pr_mode": "barrier", "saved_model_path": null, "optim_cls": "sgd", "lost_lang": "got", "known_lang": "pgm", "anneal_factor": 0.8, "aligner_lr": 0.2, "num_rounds": 1, "use_oracle": false, "anneal_baseline": true, "use_full_oracle": false, "init_baseline": 0.0, "max_baseline": 0.0, "align_mode": "reg", "evaluate_only": false, "embedding_only": false, "conv_only": false, "use_new_model": true, "vocab_path": "/home/runner/work/_temp/gothic/independent/pgm.stems", "cfg": "FinalPgm", "log_dir": "/home/runner/work/_temp/fresh-out", "message": "ml40", "log_level": "INFO", "gpus": null, "random_seed": 74823, "commit_id": "50dd1d4"}}
