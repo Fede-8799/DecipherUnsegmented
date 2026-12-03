@@ -38,7 +38,7 @@ def main(args):
     os.environ["CUDA_VISIBLE_DEVICES"]=""
     args.out.mkdir(parents=True,exist_ok=True)
     sys.argv[1:]=["--cfg","FinalPgm","--data_path",str(corpus),
-        "--vocab_path",str(args.vocab),"--log_dir",str(args.out),
+        "--vocab_path",str(args.vocab),"--log_dir",str(args.out / "native-logs"),
         "--char_per_batch","400","--accum_gradients","1","--eval_interval","100",
         "--check_interval","100","--no_save_alignment","--bij_reg_hyper","10","--random_seed","74823"]
     initiate(reg,logger=True,log_dir=True,log_level=True,gpus=True,random_seed=True,commit_id=True)
