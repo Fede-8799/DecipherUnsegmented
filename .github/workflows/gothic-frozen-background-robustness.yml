@@ -3,6 +3,7 @@ on:
   push:
     branches: [reproduction/gothic-frozen-background-robustness]
     paths: ['.github/workflows/gothic-frozen-background-robustness.yml']
+  # Recheck both frozen profiles after restoring the evaluator imports.
   workflow_dispatch:
 permissions:
   contents: read
