@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: gothic-paired-span-from-zero
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   initial:
     uses: ./.github/workflows/gothic-paired-span-stage.yml
