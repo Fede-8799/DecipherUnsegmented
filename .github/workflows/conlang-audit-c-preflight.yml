@@ -1,0 +1,38 @@
+name: Conlang audit C corpus preflight
+on:
+  push:
+    branches: [reproduction/conlang-audit-c-pilot]
+    paths: ['.github/workflows/conlang-audit-c-preflight.yml', 'reproduction/prepare_conlang_preflight.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - target: epo
+            reference: fra
+          - target: epo
+            reference: tur
+          - target: qya
+            reference: fin
+          - target: qya
+            reference: tur
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare and record corpus provenance
+        run: python reproduction/prepare_conlang_preflight.py --target ${{ matrix.target }} --reference ${{ matrix.reference }} --out evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conlang-preflight-${{ matrix.target }}-${{ matrix.reference }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
