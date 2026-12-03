@@ -1,0 +1,70 @@
+name: Gothic frozen crossed-book character background
+on:
+  push:
+    branches: [reproduction/gothic-frozen-character-background]
+    paths: ['.github/workflows/gothic-frozen-character-background.yml']
+permissions:
+  contents: read
+jobs:
+  frozen-background:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 110
+    env:
+      CHECKPOINT: 88d4de0992a1187fda6e8fd9d7e62b49a659d475
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover pinned 2600 checkpoint
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin "$CHECKPOINT"
+          git worktree add --detach "$RUNNER_TEMP/frozen" FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/frozen" rev-parse HEAD)" = "$CHECKPOINT"
+          test "$(git -C "$RUNNER_TEMP/frozen" hash-object checkpoint.pt)" = 292f4ce35d3c61e8a2b71a37410ecb642645aec5
+          python reproduction/gothic_skeireins_safe_weights.py --static-only "$RUNNER_TEMP/frozen/checkpoint.pt"
+      - name: Clear safe-global extensions and convert authenticated tensors only
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/weights-venv"
+          py="$RUNNER_TEMP/weights-venv/bin/python"
+          "$py" -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
+          "$py" -m pip install numpy==1.26.4
+          "$py" reproduction/gothic_skeireins_safe_weights.py --selftest
+          "$py" reproduction/gothic_skeireins_safe_weights.py "$RUNNER_TEMP/frozen/checkpoint.pt" "$RUNNER_TEMP/weights.npz"
+      - name: Install historical inference runtime
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+      - name: Reconstruct and verify original Biblical data
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic"
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+      - name: Matched frozen native and crossed-book background
+        run: |
+          set -euo pipefail
+          base="$PWD"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python "$base/reproduction/gothic_background_core.py"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/gothic_frozen_character_background.py" \
+            --corpus "$RUNNER_TEMP/gothic/independent/gothic-pgm.tsv" \
+            --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
+            --wulfila "$RUNNER_TEMP/gothic/raw/wulfila.zip" \
+            --weights "$RUNNER_TEMP/weights.npz" \
+            --status "$RUNNER_TEMP/frozen/pilot-status.json" \
+            --tmp "$RUNNER_TEMP/background" --out "$base/background-output"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-background-frozen-2600
+          path: background-output/
+          if-no-files-found: warn
