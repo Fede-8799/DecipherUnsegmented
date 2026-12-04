@@ -1,0 +1,82 @@
+name: Linear B causal diagnostic pilots
+on:
+  push:
+    branches: [reproduction/linear-b-causal-controls]
+    paths: ['.github/workflows/linear-b-causal-controls.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stop_obsolete:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Cancel only the three superseded Linear B campaigns
+        run: |
+          set -euo pipefail
+          for id in 46972763352 46953938463 46901648187; do
+            status=$(gh run view "$id" --json status --jq .status)
+            if [[ "$status" != completed ]]; then
+              gh run cancel "$id"
+            fi
+          done
+  pilots:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arm: gothic-alphabet, seed: 74824, steps: 20}
+          - {arm: gothic-syllable, seed: 74824, steps: 20}
+          - {arm: greek-alphabet, seed: 74824, steps: 20}
+          - {arm: greek-syllable, seed: 74824, steps: 20}
+          - {arm: transliteration, seed: 74824, steps: 0}
+          - {arm: fixed-map, seed: 74824, steps: 0}
+          - {arm: full, seed: 74824, steps: 20}
+          - {arm: seed, seed: 74824, steps: 50}
+          - {arm: seed, seed: 74827, steps: 50}
+          - {arm: seed, seed: 74828, steps: 50}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    env:
+      PYTHONHASHSEED: '0'
+      ARM: ${{ matrix.arm }}
+      SEED: ${{ matrix.seed }}
+      STEPS: ${{ matrix.steps }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-lists
+          run-id: '46861691124'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/data/blind
+      - uses: actions/download-artifact@v4
+        if: startsWith(matrix.arm, 'gothic')
+        with:
+          name: got-seg-input-pgm
+          run-id: '47384406272'
+          github-token: ${{ github.token }}
+          path: gothic
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Run independent diagnostic and preserve intermediate evidence
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o "$RUNNER_TEMP/source.cog"
+          mkdir -p evidence
+          python -m py_compile reproduction/linear_b_causal_controls.py
+          python reproduction/linear_b_causal_controls.py --arm "$ARM" --seed "$SEED" --steps "$STEPS" --source "$RUNNER_TEMP/source.cog" --blind "$DATA/blind" --gothic "$PWD/gothic" --out evidence 2>&1 | tee evidence/run.log
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: causal-${{ matrix.arm }}-${{ matrix.seed }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
