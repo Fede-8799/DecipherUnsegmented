@@ -1,0 +1,534 @@
+[
+  {
+    "job": "145246053537",
+    "arm": "gothic-syllable",
+    "seed": 74824,
+    "step": 0,
+    "n": 582,
+    "evaluated": 279,
+    "in_vocabulary": 129,
+    "top1": 0,
+    "top5": 0,
+    "top10": 0,
+    "blocked": {
+      "unseen_unit": 303
+    },
+    "train_types": 74,
+    "source_units": 98,
+    "ipa_types": 633
+  },
+  {
+    "job": "145246053537",
+    "arm": "gothic-syllable",
+    "seed": 74824,
+    "step": 5,
+    "n": 582,
+    "evaluated": 279,
+    "in_vocabulary": 129,
+    "top1": 0,
+    "top5": 0,
+    "top10": 2,
+    "blocked": {
+      "unseen_unit": 303
+    },
+    "train_types": 74,
+    "source_units": 98,
+    "ipa_types": 633
+  },
+  {
+    "job": "145246053537",
+    "arm": "gothic-syllable",
+    "seed": 74824,
+    "step": 10,
+    "n": 582,
+    "evaluated": 279,
+    "in_vocabulary": 129,
+    "top1": 0,
+    "top5": 0,
+    "top10": 3,
+    "blocked": {
+      "unseen_unit": 303
+    },
+    "train_types": 74,
+    "source_units": 98,
+    "ipa_types": 633
+  },
+  {
+    "job": "145246053537",
+    "arm": "gothic-syllable",
+    "seed": 74824,
+    "step": 20,
+    "n": 582,
+    "evaluated": 279,
+    "in_vocabulary": 129,
+    "top1": 2,
+    "top5": 2,
+    "top10": 2,
+    "blocked": {
+      "unseen_unit": 303
+    },
+    "train_types": 74,
+    "source_units": 98,
+    "ipa_types": 633
+  },
+  {
+    "job": "145246054043",
+    "arm": "gothic-alphabet",
+    "seed": 74824,
+    "step": 0,
+    "n": 582,
+    "evaluated": 580,
+    "in_vocabulary": 129,
+    "top1": 2,
+    "top5": 4,
+    "top10": 6,
+    "blocked": {
+      "unseen_unit": 2
+    },
+    "train_types": 74,
+    "source_units": 31,
+    "ipa_types": 633
+  },
+  {
+    "job": "145246054043",
+    "arm": "gothic-alphabet",
+    "seed": 74824,
+    "step": 5,
+    "n": 582,
+    "evaluated": 580,
+    "in_vocabulary": 129,
+    "top1": 3,
+    "top5": 10,
+    "top10": 11,
+    "blocked": {
+      "unseen_unit": 2
+    },
+    "train_types": 74,
+    "source_units": 31,
+    "ipa_types": 633
+  },
+  {
+    "job": "145246054043",
+    "arm": "gothic-alphabet",
+    "seed": 74824,
+    "step": 10,
+    "n": 582,
+    "evaluated": 580,
+    "in_vocabulary": 129,
+    "top1": 1,
+    "top5": 4,
+    "top10": 9,
+    "blocked": {
+      "unseen_unit": 2
+    },
+    "train_types": 74,
+    "source_units": 31,
+    "ipa_types": 633
+  },
+  {
+    "job": "145246054043",
+    "arm": "gothic-alphabet",
+    "seed": 74824,
+    "step": 20,
+    "n": 582,
+    "evaluated": 580,
+    "in_vocabulary": 129,
+    "top1": 1,
+    "top5": 1,
+    "top10": 2,
+    "blocked": {
+      "unseen_unit": 2
+    },
+    "train_types": 74,
+    "source_units": 31,
+    "ipa_types": 633
+  },
+  {
+    "job": "145246054162",
+    "arm": "fixed-map",
+    "seed": 74824,
+    "step": 0,
+    "n": 92,
+    "evaluated": 88,
+    "in_vocabulary": 92,
+    "top1": 72,
+    "top5": 84,
+    "top10": 87,
+    "blocked": {
+      "unsupported_sign": 4
+    },
+    "train_types": null,
+    "source_units": null,
+    "ipa_types": null
+  },
+  {
+    "job": "145246054163",
+    "arm": "greek-alphabet",
+    "seed": 74824,
+    "step": 0,
+    "n": 92,
+    "evaluated": 92,
+    "in_vocabulary": 92,
+    "top1": 4,
+    "top5": 13,
+    "top10": 16,
+    "blocked": {},
+    "train_types": 74,
+    "source_units": 22,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054163",
+    "arm": "greek-alphabet",
+    "seed": 74824,
+    "step": 5,
+    "n": 92,
+    "evaluated": 92,
+    "in_vocabulary": 92,
+    "top1": 7,
+    "top5": 10,
+    "top10": 21,
+    "blocked": {},
+    "train_types": 74,
+    "source_units": 22,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054163",
+    "arm": "greek-alphabet",
+    "seed": 74824,
+    "step": 10,
+    "n": 92,
+    "evaluated": 92,
+    "in_vocabulary": 92,
+    "top1": 4,
+    "top5": 9,
+    "top10": 14,
+    "blocked": {},
+    "train_types": 74,
+    "source_units": 22,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054163",
+    "arm": "greek-alphabet",
+    "seed": 74824,
+    "step": 20,
+    "n": 92,
+    "evaluated": 92,
+    "in_vocabulary": 92,
+    "top1": 10,
+    "top5": 24,
+    "top10": 32,
+    "blocked": {},
+    "train_types": 74,
+    "source_units": 22,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054253",
+    "arm": "greek-syllable",
+    "seed": 74824,
+    "step": 0,
+    "n": 92,
+    "evaluated": 71,
+    "in_vocabulary": 92,
+    "top1": 0,
+    "top5": 0,
+    "top10": 0,
+    "blocked": {
+      "unseen_unit": 21
+    },
+    "train_types": 74,
+    "source_units": 73,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054253",
+    "arm": "greek-syllable",
+    "seed": 74824,
+    "step": 5,
+    "n": 92,
+    "evaluated": 71,
+    "in_vocabulary": 92,
+    "top1": 0,
+    "top5": 2,
+    "top10": 3,
+    "blocked": {
+      "unseen_unit": 21
+    },
+    "train_types": 74,
+    "source_units": 73,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054253",
+    "arm": "greek-syllable",
+    "seed": 74824,
+    "step": 10,
+    "n": 92,
+    "evaluated": 71,
+    "in_vocabulary": 92,
+    "top1": 1,
+    "top5": 1,
+    "top10": 1,
+    "blocked": {
+      "unseen_unit": 21
+    },
+    "train_types": 74,
+    "source_units": 73,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054253",
+    "arm": "greek-syllable",
+    "seed": 74824,
+    "step": 20,
+    "n": 92,
+    "evaluated": 71,
+    "in_vocabulary": 92,
+    "top1": 0,
+    "top5": 1,
+    "top10": 2,
+    "blocked": {
+      "unseen_unit": 21
+    },
+    "train_types": 74,
+    "source_units": 73,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054319",
+    "arm": "transliteration",
+    "seed": 74824,
+    "step": 0,
+    "n": 92,
+    "evaluated": 88,
+    "in_vocabulary": 92,
+    "top1": 66,
+    "top5": 82,
+    "top10": 86,
+    "blocked": {
+      "unsupported_sign": 4
+    },
+    "train_types": null,
+    "source_units": null,
+    "ipa_types": null
+  },
+  {
+    "job": "145246054324",
+    "arm": "seed",
+    "seed": 74828,
+    "step": 0,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 1,
+    "top5": 1,
+    "top10": 1,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054324",
+    "arm": "seed",
+    "seed": 74828,
+    "step": 5,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 1,
+    "top5": 1,
+    "top10": 1,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054324",
+    "arm": "seed",
+    "seed": 74828,
+    "step": 10,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 1,
+    "top5": 1,
+    "top10": 1,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054324",
+    "arm": "seed",
+    "seed": 74828,
+    "step": 50,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 1,
+    "top5": 3,
+    "top10": 4,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054332",
+    "arm": "seed",
+    "seed": 74824,
+    "step": 0,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 0,
+    "top5": 0,
+    "top10": 0,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054332",
+    "arm": "seed",
+    "seed": 74824,
+    "step": 5,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 0,
+    "top5": 1,
+    "top10": 3,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054332",
+    "arm": "seed",
+    "seed": 74824,
+    "step": 10,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 1,
+    "top5": 1,
+    "top10": 2,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054332",
+    "arm": "seed",
+    "seed": 74824,
+    "step": 50,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 0,
+    "top5": 0,
+    "top10": 1,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054379",
+    "arm": "seed",
+    "seed": 74827,
+    "step": 0,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 1,
+    "top5": 1,
+    "top10": 2,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054379",
+    "arm": "seed",
+    "seed": 74827,
+    "step": 5,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 1,
+    "top5": 1,
+    "top10": 1,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054379",
+    "arm": "seed",
+    "seed": 74827,
+    "step": 10,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 0,
+    "top5": 1,
+    "top10": 2,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  },
+  {
+    "job": "145246054379",
+    "arm": "seed",
+    "seed": 74827,
+    "step": 50,
+    "n": 92,
+    "evaluated": 80,
+    "in_vocabulary": 92,
+    "top1": 1,
+    "top5": 3,
+    "top10": 3,
+    "blocked": {
+      "unseen_unit": 12
+    },
+    "train_types": 74,
+    "source_units": 57,
+    "ipa_types": 1416
+  }
+]

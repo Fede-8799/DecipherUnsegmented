@@ -71,3 +71,20 @@ python3 "$out/plot.py"
 | [comparisons.json](comparisons.json) | Metriche aggregate gotiche e quattro seed della precedente campagna Lineare B a train intero. |
 
 I codici interni `w000`, `w025`, `D`, `w075`, `A` indicano i coefficienti gap 0, 0,25, 0,5, 0,75, 1. `lag1` usa la penalità posizionale a passo uno. La domanda del flusso finale dev è sempre 46. Per riesaminare le nuove run dopo il cutoff, salvare una seconda fotografia con un manifest distinto e conservarne l’ora.
+
+## Estensione alla chiusura delle campagne
+
+La fotografia delle 16:21 è riproducibile con i comandi precedenti. Per riprodurre anche i quattro stati successivi, il lettore seguente aggiunge dieci archivi delle campagne e i due archivi greci sintetici. Gli altri pilot sono consultati attraverso i soli riepiloghi aggregati dei job. Il loro archivio con le singole righe gotiche non serve. L’esecuzione richiede gli stessi due interpreti già descritti. Usare l’interprete grafico dotato di pandas e Matplotlib per l’ultimo comando.
+
+```bash
+"$py" "$audit_dir/restore_evidence.py" "$evidence" --closing
+"$py" reproduction/linear_b_long_10pct.py freeze \
+  "$evidence/lag1-2750" "$evidence/sample10" 2750 "$evidence/milestone-2750"
+mkdir -p "$out/chiusura"
+cp "$audit_dir/chiusura/nuovi_artefatti.csv" "$audit_dir/chiusura/pilot_archivi.csv" "$out/chiusura/"
+"$py" "$audit_dir/snapshot_chiusura.py" "$evidence" "$audit_work/serie-complete" "$out/chiusura"
+"$py" "$audit_dir/rileggi_pilot.py" "$out/chiusura/pilot_aggregati.json"
+python3 "$audit_dir/plot.py" --source "$audit_work/serie-complete" --out "$out/chiusura"
+```
+
+Il controllo sul ripristino da cache verifica tutti i 204 archivi Lineare B dei due manifest e i due stati Lag1 usati per inferenza locale. Gli aggregati esterni sono riproducibili finché GitHub conserva i job log. Il caso `full` ancora in corso al cutoff dei pilot è escluso. I tre workflow delle campagne lunghe sono chiusi con esito `cancelled`. [Risultati di chiusura](CHIUSURA.md) · [162 valutazioni](chiusura/metriche_complete.csv)

@@ -44,7 +44,7 @@ def grid(path,prob=False):
     fig.savefig(ROOT/path,bbox_inches="tight");plt.close(fig)
 
 
-def training():
+def training(path="loss_lessico.png"):
     f=pd.read_csv(ROOT/"frozen_analysis.csv");f=f[f.arm=="lag1"].sort_values("step")
     tr=pd.read_csv(ROOT/"training_logs.csv");tr=tr[(tr.arm=="D")&(tr.step.between(2451,2500))].sort_values("step")
     fig,axes=plt.subplots(1,2,figsize=(12,4.2))
@@ -56,10 +56,10 @@ def training():
     ax.set_title("Lag1 · distribuzione lessicale sul dev",loc="left")
     ax.set_xlabel("Update di Adam");ax.set_ylabel("Probabilità media (%) · scala log");ax.set_yscale("log")
     ax.legend(frameon=False,fontsize=8,loc="lower right");fig.tight_layout()
-    fig.savefig(ROOT/"loss_lessico.png",bbox_inches="tight");plt.close(fig)
+    fig.savefig(ROOT/path,bbox_inches="tight");plt.close(fig)
 
 
-def pairs():
+def pairs(path="coppie_fonetiche.png"):
     from matplotlib.colors import LogNorm
     data = pd.read_csv(ROOT / "phone_correspondences.csv")
     pairs = sorted(set(zip(data.unicode_reading, data.known_ipa)))
@@ -86,9 +86,20 @@ def pairs():
     bar = fig.colorbar(im, cax=fig.add_axes([.22,.067,.57,.016]), orientation="horizontal",
                        ticks=[1e-8, 1e-6, 1e-4, 1e-2, 1.])
     bar.set_label("P(segno | fonema) · valori ≤ 10⁻⁸ nel primo colore")
-    fig.savefig(ROOT / "coppie_fonetiche.png", bbox_inches="tight")
+    fig.savefig(ROOT / path, bbox_inches="tight")
     plt.close(fig)
 
 
 if __name__=="__main__":
-    grid("accuratezza.png");grid("fonetica.png",True);training();pairs()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source", type=Path, default=ROOT)
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    ROOT = args.source.resolve()
+    destination = (args.out or ROOT).resolve()
+    destination.mkdir(parents=True,exist_ok=True)
+    grid(destination/"accuratezza.png")
+    grid(destination/"fonetica.png", True)
+    training(destination/"loss_lessico.png")
+    pairs(destination/"coppie_fonetiche.png")

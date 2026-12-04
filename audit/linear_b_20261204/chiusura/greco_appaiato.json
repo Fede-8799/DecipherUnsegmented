@@ -1,0 +1,129 @@
+{
+  "source_archives": [
+    15872204029,
+    15876798397
+  ],
+  "underlying_train_sha256": "cca3c08d402cd8a6d602ab366cb43fb0cf42d50fce10d49e598e4c7666947dc3",
+  "observations": [
+    {
+      "step": 0,
+      "k": 1,
+      "n": 71,
+      "alphabet": 3,
+      "syllable": 0,
+      "both": 0,
+      "alphabet_only": 3,
+      "syllable_only": 0
+    },
+    {
+      "step": 0,
+      "k": 5,
+      "n": 71,
+      "alphabet": 9,
+      "syllable": 0,
+      "both": 0,
+      "alphabet_only": 9,
+      "syllable_only": 0
+    },
+    {
+      "step": 0,
+      "k": 10,
+      "n": 71,
+      "alphabet": 12,
+      "syllable": 0,
+      "both": 0,
+      "alphabet_only": 12,
+      "syllable_only": 0
+    },
+    {
+      "step": 5,
+      "k": 1,
+      "n": 71,
+      "alphabet": 6,
+      "syllable": 0,
+      "both": 0,
+      "alphabet_only": 6,
+      "syllable_only": 0
+    },
+    {
+      "step": 5,
+      "k": 5,
+      "n": 71,
+      "alphabet": 9,
+      "syllable": 2,
+      "both": 0,
+      "alphabet_only": 9,
+      "syllable_only": 2
+    },
+    {
+      "step": 5,
+      "k": 10,
+      "n": 71,
+      "alphabet": 18,
+      "syllable": 3,
+      "both": 1,
+      "alphabet_only": 17,
+      "syllable_only": 2
+    },
+    {
+      "step": 10,
+      "k": 1,
+      "n": 71,
+      "alphabet": 4,
+      "syllable": 1,
+      "both": 0,
+      "alphabet_only": 4,
+      "syllable_only": 1
+    },
+    {
+      "step": 10,
+      "k": 5,
+      "n": 71,
+      "alphabet": 7,
+      "syllable": 1,
+      "both": 0,
+      "alphabet_only": 7,
+      "syllable_only": 1
+    },
+    {
+      "step": 10,
+      "k": 10,
+      "n": 71,
+      "alphabet": 12,
+      "syllable": 1,
+      "both": 0,
+      "alphabet_only": 12,
+      "syllable_only": 1
+    },
+    {
+      "step": 20,
+      "k": 1,
+      "n": 71,
+      "alphabet": 8,
+      "syllable": 0,
+      "both": 0,
+      "alphabet_only": 8,
+      "syllable_only": 0
+    },
+    {
+      "step": 20,
+      "k": 5,
+      "n": 71,
+      "alphabet": 19,
+      "syllable": 1,
+      "both": 1,
+      "alphabet_only": 18,
+      "syllable_only": 0
+    },
+    {
+      "step": 20,
+      "k": 10,
+      "n": 71,
+      "alphabet": 26,
+      "syllable": 2,
+      "both": 1,
+      "alphabet_only": 25,
+      "syllable_only": 1
+    }
+  ]
+}
