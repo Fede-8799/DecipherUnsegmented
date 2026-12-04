@@ -1,0 +1,101 @@
+name: MIT-like resume diagnostics
+on:
+  push:
+    branches: [reproduction/gothic-mit-like-durable]
+    paths: ['.github/workflows/gothic-mit-like-resume-diagnostics.yml']
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    env:
+      CORPUS: mit-reconstruction
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned Gothic trainer
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          test "$(nproc)" -ge 4
+      - name: Rebuild the two Work corpus views from pinned public origins
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          scripts="$base/reproduction/gothic_new_corpora"
+          mkdir -p "$RUNNER_TEMP/new-gothic" "$base/evidence"
+          curl -fsSL --retry 3 --max-time 120 https://raw.githubusercontent.com/j-luo93/xib/8c75fb524a216b9ac65ec42dde346c03e85e362d/xib/gomorph.py -o "$RUNNER_TEMP/new-gothic/gomorph.py"
+          python "$scripts/freeze_sources.py" "$RUNNER_TEMP/new-gothic/source" "$RUNNER_TEMP/new-gothic/snapshots" --fetch
+          export PYTHONPATH="$scripts:$base/reproduction:$PYTHONPATH"
+          python "$scripts/prepare.py" "$CORPUS" "$RUNNER_TEMP/new-gothic/snapshots" "$RUNNER_TEMP/new-gothic/derived" "$RUNNER_TEMP/new-gothic/input" "$RUNNER_TEMP/new-gothic/gomorph.py" "$RUNNER_TEMP/tacl/xib" 2>&1 | tee "$base/evidence/data.log"
+          cp "$scripts/SOURCES.md" "$base/evidence/DATA-ATTRIBUTION.md"
+          test "$(find "$RUNNER_TEMP/new-gothic/input" -maxdepth 1 -type f | wc -l)" = 3
+      - name: Measure uninterrupted repeatability and resumed state
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          scripts="$base/reproduction/gothic_new_corpora"
+          export PYTHONPATH="$scripts:$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          run_model() {
+            local label="$1"
+            shift
+            python "$scripts/train.py" "$CORPUS" "$RUNNER_TEMP/new-gothic/input" \
+              "$RUNNER_TEMP/log-$label" "$RUNNER_TEMP/$label" --threads 4 "$@"
+          }
+          run_model continuous --steps 4
+          run_model repeated --steps 4
+          run_model start --steps 2
+          run_model resumed --start 2 --steps 4 --resume "$RUNNER_TEMP/start/latest.pt"
+          python - "$RUNNER_TEMP" <<'PY'
+          import collections
+          from pathlib import Path
+          import sys
+          import numpy as np
+          import torch
+
+          root = Path(sys.argv[1])
+          def scan(a, b, path, differences):
+              if type(a) is not type(b):
+                  differences.append((path, "type mismatch"))
+              elif isinstance(a, torch.Tensor):
+                  a, b = a.rename(None), b.rename(None)
+                  if not torch.equal(a, b):
+                      a, b = a.double(), b.double()
+                      delta = (a - b).abs()
+                      scale = torch.maximum(a.abs(), b.abs()).clamp_min(1e-30)
+                      differences.append((path, float(delta.max()), float((delta / scale).max())))
+              elif isinstance(a, np.ndarray):
+                  if not np.array_equal(a, b):
+                      differences.append((path, "array mismatch"))
+              elif isinstance(a, dict):
+                  if a.keys() != b.keys():
+                      differences.append((path, "key mismatch"))
+                  for key in a.keys() & b.keys():
+                      scan(a[key], b[key], f"{path}.{key}", differences)
+              elif isinstance(a, (list, tuple)):
+                  if len(a) != len(b):
+                      differences.append((path, "length mismatch"))
+                  for index, (left, right) in enumerate(zip(a, b)):
+                      scan(left, right, f"{path}[{index}]", differences)
+              elif a != b:
+                  differences.append((path, "value mismatch"))
+
+          baseline = torch.load(root / "continuous/latest.pt", map_location="cpu")
+          for label in ("repeated", "resumed"):
+              differences = []
+              scan(baseline, torch.load(root / label / "latest.pt", map_location="cpu"), "state", differences)
+              print("MIT_DIFFERENCES", label, len(differences), differences, flush=True)
+          PY
