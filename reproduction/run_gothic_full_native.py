@@ -139,6 +139,8 @@ def main(args):
                     "--log_dir", str(args.out)]
     sys.argv.extend(["--char_per_batch", "400", "--accum_gradients", "1", "--eval_interval", "100", "--check_interval", "100", "--no_save_alignment"])
     sys.argv.extend(["--bij_reg_hyper", str(args.bij_weight), "--random_seed", str(args.seed)])
+    if args.extend_to_10000:
+        sys.argv.extend(["--num_steps", "10000"])
     initiate(reg, logger=True, log_dir=True, log_level=True, gpus=True, random_seed=True, commit_id=True)
     patch_named_tensors()
     register_tensor_cls(LogTensor)
@@ -160,7 +162,11 @@ def main(args):
             assert args.init_only != bool(args.expected_initial)
     else:
         assert args.seed == 74823 and not args.init_only and not args.expected_initial
-    assert args.target_step in (200,400,600,800,1000,1200,1400,1600,1800,2000,2200,2400,2600,2800,3000)
+    if args.extend_to_10000:
+        assert args.paired_fresh and args.resume and os.environ.get("GOTHIC_SPAN_PILOT_ALPHA") == "0"
+        assert args.target_step in range(3200, 10001, 200)
+    else:
+        assert args.target_step in (200,400,600,800,1000,1200,1400,1600,1800,2000,2200,2400,2600,2800,3000)
     assert args.bij_weight == (100 if args.target_step <= 2000 else 10)
     assert g.random_seed == args.seed
     assert not args.resume or (args.evidence_run_id and args.evidence_run_id.isdigit())
@@ -168,7 +174,7 @@ def main(args):
     if not args.local_only:
         assert os.environ.get('GITHUB_RUN_ID','').isdigit()
     assert g.bij_reg_hyper == args.bij_weight
-    assert g.num_steps == 3000 and g.num_rounds == 1 and g.inference_mode == "old"
+    assert g.num_steps == (10000 if args.extend_to_10000 else 3000) and g.num_rounds == 1 and g.inference_mode == "old"
     assert not g.save_model_ret and g.span_candidates == "all"
     assert g.char_per_batch == 400 and g.accum_gradients == 1, "Native batch override did not take effect"
     print("NATIVE BATCH FULL CORPUS: char_per_batch=400, accum_gradients=1", flush=True)
@@ -362,6 +368,10 @@ def main(args):
             assert saved["configuration"]["random_seed"] == args.seed
             # Paths and logging destinations change between runners; scientific settings must not.
             ignore = {"data_path", "vocab_path", "log_dir", "bij_reg_hyper"}
+            if args.extend_to_10000:
+                assert saved["configuration"]["num_steps"] == (3000 if state["step"] == 3000 else 10000)
+                ignore.add("num_steps")
+                assert saved["configuration"]["num_anneal_steps"] == summary["configuration"]["num_anneal_steps"]
             old_weight = saved["configuration"]["bij_reg_hyper"]
             expected_old = 100 if state["step"] <= 2000 else 10
             assert old_weight == expected_old
@@ -384,6 +394,8 @@ def main(args):
             accum = Metrics(*(Metric(n, v, w, report_mean=r) for n,v,w,r in state["accum"]))
             summary.update(saved)
             summary["configuration"] = current_configuration
+            if args.extend_to_10000:
+                summary["extension"] = dict(source_step=3000, target_step=10000, bij_weight=10, source_run=47305978841, source_artifact=15847320771)
             restore_rng(state["rng"])
             assert trainer.global_step == state["step"]
             if args.paired_fresh:
@@ -409,7 +421,7 @@ def main(args):
         target = min(g.num_steps, start + args.chunk_steps) if args.target_step is None else args.target_step
         assert 0 < target <= g.num_steps
         assert start >= (0 if args.bij_weight == 100 else 2000)
-        assert target <= (2000 if args.bij_weight == 100 else 3000)
+        assert target <= (2000 if args.bij_weight == 100 else (10000 if args.extend_to_10000 else 3000))
         assert g.bij_reg_hyper == args.bij_weight
         if start >= target:
             print(f"TARGET_ALREADY_REACHED start={start} target={target}", flush=True)
@@ -463,7 +475,7 @@ def main(args):
     if args.init_only or args.verify_resume_only:
         return
     assert summary["completed_steps"] > 0
-    summary["status"] = "completed" if summary["completed_steps"] == 3000 else "chunk_completed"
+    summary["status"] = "completed" if summary["completed_steps"] == g.num_steps else "chunk_completed"
     atomic_json(status_path, summary)
 
 
@@ -483,6 +495,7 @@ if __name__ == "__main__":
     cli.add_argument("--continuation", action="store_true")
     cli.add_argument("--seed", type=int, required=True, choices=(74823, 83017))
     cli.add_argument("--paired-fresh", action="store_true")
+    cli.add_argument("--extend-to-10000", action="store_true")
     cli.add_argument("--init-only", action="store_true")
     cli.add_argument("--verify-resume-only", action="store_true")
     cli.add_argument("--expected-initial", type=Path)
