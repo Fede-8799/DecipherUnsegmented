@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 import torch
 
-from dev_misc.arglib import g, parse_args, show_args
+from dev_misc.arglib import g, parse_args, show_args, set_argument
 from dev_misc.devlib import initiate
 from dev_misc.devlib.named_tensor import patch_named_tensors, register_tensor_cls
 from dev_misc.trainlib import set_random_seeds, Metric, Metrics
@@ -137,7 +137,7 @@ def main(args):
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
     sys.argv[1:] = ["--cfg", "FinalPgm", "--data_path", str(corpus), "--vocab_path", str(args.vocab),
                     "--log_dir", str(args.out)]
-    sys.argv.extend(["--char_per_batch", "400", "--accum_gradients", "1", "--eval_interval", "100", "--check_interval", "100", "--no_save_alignment"])
+    sys.argv.extend(["--char_per_batch", str(args.train_batch), "--accum_gradients", "1", "--eval_interval", "100", "--check_interval", "100", "--no_save_alignment"])
     sys.argv.extend(["--bij_reg_hyper", str(args.bij_weight), "--random_seed", str(args.seed)])
     initiate(reg, logger=True, log_dir=True, log_level=True, gpus=True, random_seed=True, commit_id=True)
     patch_named_tensors()
@@ -170,9 +170,26 @@ def main(args):
     assert g.bij_reg_hyper == args.bij_weight
     assert g.num_steps == 3000 and g.num_rounds == 1 and g.inference_mode == "old"
     assert not g.save_model_ret and g.span_candidates == "all"
-    assert g.char_per_batch == 400 and g.accum_gradients == 1, "Native batch override did not take effect"
-    print("NATIVE BATCH FULL CORPUS: char_per_batch=400, accum_gradients=1", flush=True)
-    manager = ExtractManager()
+    assert g.char_per_batch == args.train_batch and g.accum_gradients == 1
+    if args.train_batch != 400:
+        assert args.paired_fresh and os.environ.get("GOTHIC_SPAN_PILOT_ALPHA") == "0"
+    print(f"NATIVE BATCH FULL CORPUS: train={args.train_batch}, eval=400, accum_gradients=1", flush=True)
+    from xib.batch import BatchSampler
+    native_init = BatchSampler.__init__
+    def fixed_eval_init(self, data, lengths, shuffle=True, training=False):
+        if training:
+            return native_init(self, data, lengths, shuffle=shuffle, training=training)
+        set_argument("char_per_batch", 400, _force=True)
+        try:
+            return native_init(self, data, lengths, shuffle=shuffle, training=training)
+        finally:
+            set_argument("char_per_batch", args.train_batch, _force=True)
+    if args.train_batch == 400:
+        manager = ExtractManager()
+    else:
+        with patch.object(BatchSampler, "__init__", fixed_eval_init):
+            manager = ExtractManager()
+    assert g.char_per_batch == args.train_batch
     groups = len(manager.evaluator.dl.dataset)
     assert groups == manifest["train_sentences"]
     reconstruction = json.loads(args.vocab.with_name("provenance.json").read_text(encoding="utf-8"))
@@ -183,9 +200,9 @@ def main(args):
                    evaluation_scope="full_corpus_transductive", configuration=g.as_dict(),
                    completed_steps=0, evaluations={})
     summary["configuration"] = json.loads(json.dumps(summary["configuration"], default=str))
-    summary["variant"] = "fresh_full_scheduled_100_10_native_400x1_v1"
+    summary["variant"] = f"fresh_full_scheduled_100_10_native_{args.train_batch}x1_v1"
     summary["fresh_replication"] = dict(seed=args.seed, source_step=0, bij_schedule=[[1,2000,100],[2001,3000,10]], lr_scale=1.0, scope="full_corpus_transductive")
-    summary["note"] = "Native FinalPgm batch 400x1; IPA audit on the unchanged independently reconstructed corpus."
+    summary["note"] = f"Native FinalPgm train batch {args.train_batch}x1, eval batch 400; unchanged corpus and audit."
     status_path = g.log_dir / "pilot-status.json"
     atomic_json(status_path, summary)
 
@@ -219,7 +236,14 @@ def main(args):
         )
         atomic_json(args.out / "initial.json", fingerprint)
         if args.expected_initial:
-            assert (args.out / "initial.json").read_bytes() == args.expected_initial.read_bytes(), "Initial weights, optimizer, RNG or batch order differ"
+            if args.train_batch == 400:
+                assert (args.out / "initial.json").read_bytes() == args.expected_initial.read_bytes(), "Initial weights, optimizer, RNG or batch order differ"
+            else:
+                expected = json.loads(args.expected_initial.read_text())
+                # Only the planned batch grouping should change.
+                assert {k:v for k,v in fingerprint.items() if k != "planned_batches_sha256"} == {k:v for k,v in expected.items() if k != "planned_batches_sha256"}, "Initial weights, optimizer or RNG differ"
+                assert fingerprint["planned_batches_sha256"] != expected["planned_batches_sha256"]
+                print("LARGE_BATCH_INITIAL_GATE_PASS", args.train_batch, flush=True)
         print("FRESH_INITIAL", json.dumps(fingerprint, sort_keys=True), flush=True)
     assert g.eval_interval == 100 and g.check_interval == 100 and not g.save_alignment
     train_step = trainer.train_one_step
@@ -483,6 +507,7 @@ if __name__ == "__main__":
     cli.add_argument("--continuation", action="store_true")
     cli.add_argument("--seed", type=int, required=True, choices=(74823, 83017))
     cli.add_argument("--paired-fresh", action="store_true")
+    cli.add_argument("--train-batch", type=int, choices=(400,1600,3200), default=400)
     cli.add_argument("--init-only", action="store_true")
     cli.add_argument("--verify-resume-only", action="store_true")
     cli.add_argument("--expected-initial", type=Path)
