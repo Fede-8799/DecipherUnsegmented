@@ -1,0 +1,161 @@
+name: Original word boundary Nativo stage
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: number
+        required: true
+      previous:
+        type: number
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    env:
+      TARGET: ${{ inputs.target }}
+      PREVIOUS: ${{ inputs.previous }}
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0'
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and validate pinned environment
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/validation
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Verify identical corpus
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic" 2>&1 | tee evidence/data.log
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          python - "$RUNNER_TEMP/gothic" <<'PY'
+          import json,sys,hashlib,shutil,csv
+          from pathlib import Path
+          root=Path(sys.argv[1]); source=root/"independent"/"gothic-pgm.tsv"
+          m=json.loads((root/"sample"/"manifest.json").read_text())
+          assert hashlib.sha256(source.read_bytes()).hexdigest()==m["corpus_sha256"]
+          with source.open(encoding="utf-8",newline="") as f:
+              rows=list(csv.DictReader(f,delimiter="\t"))
+          assert len(rows)==m["total_rows"]==47729
+          assert len({r["sentence_idx"] for r in rows})==m["total_sentences"]==3879
+          out=root/"full"; out.mkdir(); shutil.copyfile(source,out/"train_100pct.tsv")
+          m.update(train_rows=m["total_rows"],train_sentences=m["total_sentences"],train_fraction=1.0,train_sha256=m["corpus_sha256"],note="Full reconstructed corpus; transductive evaluation, no independent holdout. Previous 90% holdout now included in training.")
+          m.pop("heldout_sha256",None)
+          (out/"manifest.json").write_text(json.dumps(m,indent=2,sort_keys=True)+"\n")
+          print("FULL_CORPUS_GATE",m["train_rows"],m["train_sentences"],m["train_sha256"])
+          PY
+          test "$(nproc)" -ge 4
+      - name: Download verified original checkpoint for frozen gate
+        if: inputs.target == -1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/actions/artifacts/15878684523"
+          digest=c7d960c2b0b3536dcf575be6881a41b7561664bd54b1f1c05d8a1ef3b2ef3364
+          gh api "$endpoint" | jq -e --arg d "sha256:$digest" '.workflow_run.id == 47347823032 and .workflow_run.head_sha == "aa5db31d719797aeca9c40462c922829168b6294" and .digest == $d and .expired == false'
+          gh api "$endpoint/zip" > "$RUNNER_TEMP/source.zip"
+          printf '%s  %s\n' "$digest" "$RUNNER_TEMP/source.zip" | sha256sum -c
+          mkdir -p reference
+          for f in checkpoint.pt pilot-status.json SHA256SUMS; do unzip -p "$RUNNER_TEMP/source.zip" "$f" > "reference/$f"; done
+          (cd reference && sha256sum -c SHA256SUMS)
+      - uses: actions/download-artifact@v4
+        if: inputs.target >= 0
+        with:
+          name: original-native-reference-status
+          path: reference
+      - uses: actions/download-artifact@v4
+        if: inputs.target == 200
+        with:
+          name: original-boundary-initial
+          path: initial
+      - uses: actions/download-artifact@v4
+        if: inputs.previous > 0
+        with:
+          name: original-boundary-state-${{ inputs.previous }}
+          path: ${{ runner.temp }}/fresh-store
+      - name: Frozen baseline and boundary gate, or serial training block
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base="$PWD"
+          store="$RUNNER_TEMP/fresh-store"
+          out="$RUNNER_TEMP/fresh-out"
+          mkdir -p evidence "$store"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          python -m py_compile reproduction/gothic_original_boundaries.py reproduction/run_gothic_original_boundaries.py
+          flags=()
+          limit="$TARGET"
+          weight=100
+          if (( TARGET == -1 )); then
+            limit=4000
+            weight=10
+            flags+=(--resume --evidence-run-id "$GITHUB_RUN_ID" --frozen-checkpoint "$base/reference/checkpoint.pt")
+          elif (( TARGET == 0 )); then
+            limit=200
+            flags+=(--init-only)
+          elif (( TARGET == 200 )); then
+            flags+=(--expected-initial "$base/initial/initial.json")
+          else
+            (cd "$store" && sha256sum -c SHA256SUMS)
+            flags+=(--resume --evidence-run-id "$GITHUB_RUN_ID")
+          fi
+          if (( TARGET > 2000 )); then weight=10; fi
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_gothic_original_boundaries.py" --sample "$RUNNER_TEMP/gothic/full" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" --reference-status "$base/reference/pilot-status.json" --out "$out" --store "$store" --threads 4 --chunk-steps 200 --target-step "$limit" --lr-scale 1.0 --bij-weight "$weight" --seed 83017 --local-only --paired-fresh "${flags[@]}" 2>&1 | tee "$base/evidence/run.log"
+          if (( TARGET == -1 )); then
+            grep -q FROZEN_BASELINE_EXACT_REPLAY_PASS "$base/evidence/run.log"
+            grep -q FROZEN_WEIGHTS_UNCHANGED_PASS "$base/evidence/run.log"
+          elif (( TARGET == 0 )); then
+            grep -q ORIGINAL_BOUNDARY_TRAIN_SMOKE_PASS "$base/evidence/run.log"
+          else
+            jq -e --argjson target "$TARGET" '.completed_steps == $target' "$store/pilot-status.json"
+            (cd "$store" && sha256sum checkpoint.pt pilot-status.json > SHA256SUMS)
+          fi
+          cp "$out/pilot-status.json" "$base/evidence/"
+          cp "$out/"*-fixed-occurrences.jsonl "$base/evidence/"
+      - uses: actions/upload-artifact@v4
+        if: inputs.target == -1
+        with:
+          name: original-native-reference-status
+          path: reference/pilot-status.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: inputs.target == 0
+        with:
+          name: original-boundary-initial
+          path: ${{ runner.temp }}/fresh-out/initial.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: inputs.target > 0
+        with:
+          name: original-boundary-state-${{ inputs.target }}
+          path: ${{ runner.temp }}/fresh-store/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-boundary-evidence-${{ inputs.target }}
+          path: evidence/
+          retention-days: 30

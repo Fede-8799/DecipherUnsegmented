@@ -1,0 +1,143 @@
+name: Gothic Nativo original word boundaries - frozen then fresh 4000
+on:
+  push:
+    branches: [reproduction/gothic-native-original-boundaries]
+    paths: ['.github/workflows/gothic-native-original-boundaries.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gothic-native-original-boundaries
+  cancel-in-progress: false
+jobs:
+  frozen:
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: -1
+      previous: 0
+  smoke:
+    needs: frozen
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 0
+      previous: 0
+  step_200:
+    needs: smoke
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 200
+      previous: 0
+  step_400:
+    needs: step_200
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 400
+      previous: 200
+  step_600:
+    needs: step_400
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 600
+      previous: 400
+  step_800:
+    needs: step_600
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 800
+      previous: 600
+  step_1000:
+    needs: step_800
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 1000
+      previous: 800
+  step_1200:
+    needs: step_1000
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 1200
+      previous: 1000
+  step_1400:
+    needs: step_1200
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 1400
+      previous: 1200
+  step_1600:
+    needs: step_1400
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 1600
+      previous: 1400
+  step_1800:
+    needs: step_1600
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 1800
+      previous: 1600
+  step_2000:
+    needs: step_1800
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 2000
+      previous: 1800
+  step_2200:
+    needs: step_2000
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 2200
+      previous: 2000
+  step_2400:
+    needs: step_2200
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 2400
+      previous: 2200
+  step_2600:
+    needs: step_2400
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 2600
+      previous: 2400
+  step_2800:
+    needs: step_2600
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 2800
+      previous: 2600
+  step_3000:
+    needs: step_2800
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 3000
+      previous: 2800
+  step_3200:
+    needs: step_3000
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 3200
+      previous: 3000
+  step_3400:
+    needs: step_3200
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 3400
+      previous: 3200
+  step_3600:
+    needs: step_3400
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 3600
+      previous: 3400
+  step_3800:
+    needs: step_3600
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 3800
+      previous: 3600
+  step_4000:
+    needs: step_3800
+    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
+    with:
+      target: 4000
+      previous: 3800
