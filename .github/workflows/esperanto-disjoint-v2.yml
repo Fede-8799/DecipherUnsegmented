@@ -1,0 +1,164 @@
+name: Esperanto v2 — lexical disjoint 5000 candidate benchmark
+on:
+  push:
+    branches: [reproduction/esperanto-lexical-disjoint-v2]
+    paths: ['.github/workflows/esperanto-disjoint-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        reference: [epo, fra, ita, lat, deu, rus, tur, fin, rom]
+    env:
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0.35'
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned environment
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$PWD/reproduction:$PYTHONPATH"
+          python -m py_compile reproduction/run_esperanto_disjoint_v2.py
+          python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+      - uses: actions/download-artifact@v4
+        with:
+          name: conlang-preflight-epo-fra
+          run-id: 47213047284
+          github-token: ${{ github.token }}
+          path: preflight
+      - name: Freeze and validate independent evaluation and 5000 candidates
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_esperanto_disjoint_v2.py" --mode prepare --preflight "$base/preflight" --out "$base/prepared" --reference "${{ matrix.reference }}" 2>&1 | tee "$base/prepare.log"
+          grep -q DISJOINT_V2_PREFLIGHT "$base/prepare.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epo-v2-input-${{ matrix.reference }}
+          path: |
+            prepared/corpus.tsv
+            prepared/calibration.tsv
+            prepared/holdout.tsv
+            prepared/reference.stems
+            prepared/vocab-provenance.json
+            prepared/manifest.json
+          if-no-files-found: error
+          retention-days: 30
+  gate:
+    needs: prepare
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: epo-v2-input-*
+          path: inputs
+      - name: All nine arms must have identical independent target partitions
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          manifests=[json.loads(p.read_text()) for p in Path("inputs").glob("*/manifest.json")]
+          assert len(manifests)==9
+          assert {m["reference"] for m in manifests}==set("epo fra ita lat deu rus tur fin rom".split())
+          for m in manifests:
+              assert m["vocab_size"]==5000 and m["split"]["holdout_types"]==5000 and m["split"]["calibration_types"]==1000
+          for n in ("corpus.tsv","holdout.tsv","calibration.tsv"):
+              assert len({m["files"][n] for m in manifests})==1,n
+          print("MATCHED_DISJOINT_GATE_PASS",manifests[0]["split"],flush=True)
+          PY
+  step_500:
+    needs: gate
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        reference: [epo, fra, ita, lat, deu, rus, tur, fin, rom]
+    uses: ./.github/workflows/esperanto-disjoint-v2-stage.yml
+    with:
+      reference: ${{ matrix.reference }}
+      start: 0
+      stop: 500
+  step_1000:
+    needs: step_500
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        reference: [epo, fra, ita, lat, deu, rus, tur, fin, rom]
+    uses: ./.github/workflows/esperanto-disjoint-v2-stage.yml
+    with:
+      reference: ${{ matrix.reference }}
+      start: 500
+      stop: 1000
+  step_1500:
+    needs: step_1000
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        reference: [epo, fra, ita, lat, deu, rus, tur, fin, rom]
+    uses: ./.github/workflows/esperanto-disjoint-v2-stage.yml
+    with:
+      reference: ${{ matrix.reference }}
+      start: 1000
+      stop: 1500
+  step_2000:
+    needs: step_1500
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        reference: [epo, fra, ita, lat, deu, rus, tur, fin, rom]
+    uses: ./.github/workflows/esperanto-disjoint-v2-stage.yml
+    with:
+      reference: ${{ matrix.reference }}
+      start: 1500
+      stop: 2000
+  step_2500:
+    needs: step_2000
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        reference: [epo, fra, ita, lat, deu, rus, tur, fin, rom]
+    uses: ./.github/workflows/esperanto-disjoint-v2-stage.yml
+    with:
+      reference: ${{ matrix.reference }}
+      start: 2000
+      stop: 2500
+  step_3000:
+    needs: step_2500
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        reference: [epo, fra, ita, lat, deu, rus, tur, fin, rom]
+    uses: ./.github/workflows/esperanto-disjoint-v2-stage.yml
+    with:
+      reference: ${{ matrix.reference }}
+      start: 2500
+      stop: 3000
