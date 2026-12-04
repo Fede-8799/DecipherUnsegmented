@@ -1,0 +1,51 @@
+name: Gothic Nativo 3000 to 4000
+on:
+  push:
+    branches: [reproduction/gothic-native-extension-4000]
+    paths: ['.github/workflows/gothic-native-extension-4000.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gothic-native-extension-4000
+  cancel-in-progress: false
+jobs:
+  step_3200:
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 3200
+      previous: 3000
+  step_3400:
+    needs: step_3200
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 3400
+      previous: 3200
+  step_3600:
+    needs: step_3400
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 3600
+      previous: 3400
+  step_3800:
+    needs: step_3600
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 3800
+      previous: 3600
+  step_4000:
+    needs: step_3800
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 4000
+      previous: 3800
