@@ -1,5 +1,6 @@
 """Rebuild exactly one frozen Work view, passing only unpaired inputs to training."""
 import shutil
+import os
 from pathlib import Path
 import argparse, csv, hashlib, json
 from dev_misc.trainlib.logger import create_logger
@@ -21,16 +22,18 @@ def sha(path):
 def gate(root, view):
     tsv, vocab = root/"engine.tsv", root/"pgm.stems"
     expected_count, expected_seqs, engine_sha = EXPECTED[view]
-    assert sha(tsv)==engine_sha and sha(vocab)==VOCAB
+    reference = os.environ.get("GOTHIC_AUDIT_C_REFERENCE_VOCAB") == "1"
+    expected_vocab = "cd4c004c6e48086d5696a52f4ddc68d47502978d8d023ff2408c689a6e83fc4d" if reference else VOCAB
+    assert sha(tsv)==engine_sha and sha(vocab)==expected_vocab
     with tsv.open(encoding="utf-8",newline="") as stream:
         rows=list(csv.DictReader(stream,delimiter="\t"))
     assert len(rows)==expected_count and len({r["sentence_idx"] for r in rows})==expected_seqs
     assert all(not any(r[key] for key in LABEL_FIELDS) for r in rows)
-    assert len(vocab.read_text(encoding="utf-8").splitlines())==598
+    assert len(vocab.read_text(encoding="utf-8").splitlines())==(682 if reference else 598)
     wr0=root/"wr0.txt"
     assert len(wr0.read_text(encoding="utf-8").splitlines())==expected_seqs
     result=dict(view=view,words=expected_count,sequences=expected_seqs,engine_sha256=engine_sha,
-                vocab_sha256=VOCAB,training_label_rows=0,wr0_sha256=sha(wr0),training_fraction=1.0)
+                vocab_sha256=expected_vocab,training_label_rows=0,wr0_sha256=sha(wr0),training_fraction=1.0)
     print("FULL_UNPAIRED_INPUT_GATE_PASS",json.dumps(result,sort_keys=True),flush=True)
     return result
 

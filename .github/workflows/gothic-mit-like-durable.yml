@@ -1,4 +1,4 @@
-name: Gothic MIT-like durable training (deterministic CPU)
+name: Gothic mit-like Audit C matched-vocabulary training
 on:
   push:
     branches: [reproduction/gothic-mit-like-durable]
@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: gothic-mit-like-durable-training
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   step_300:
     uses: ./.github/workflows/gothic-mit-like-durable-stage.yml
