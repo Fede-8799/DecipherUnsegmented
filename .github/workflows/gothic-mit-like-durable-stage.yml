@@ -1,0 +1,116 @@
+name: Gothic MIT-like durable stage
+on:
+  workflow_call:
+    inputs:
+      start:
+        required: true
+        type: number
+      stop:
+        required: true
+        type: number
+permissions:
+  contents: read
+jobs:
+  train:
+    name: MIT-like ${{ inputs.start }} to ${{ inputs.stop }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 43
+    env:
+      CORPUS: mit-reconstruction
+      START: ${{ inputs.start }}
+      STOP: ${{ inputs.stop }}
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned Gothic trainer
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          test "$(nproc)" -ge 4
+      - name: Rebuild the two Work corpus views from pinned public origins
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          scripts="$base/reproduction/gothic_new_corpora"
+          mkdir -p "$RUNNER_TEMP/new-gothic" "$base/evidence"
+          curl -fsSL --retry 3 --max-time 120 https://raw.githubusercontent.com/j-luo93/xib/8c75fb524a216b9ac65ec42dde346c03e85e362d/xib/gomorph.py -o "$RUNNER_TEMP/new-gothic/gomorph.py"
+          python "$scripts/freeze_sources.py" "$RUNNER_TEMP/new-gothic/source" "$RUNNER_TEMP/new-gothic/snapshots" --fetch
+          export PYTHONPATH="$scripts:$base/reproduction:$PYTHONPATH"
+          python "$scripts/prepare.py" "$CORPUS" "$RUNNER_TEMP/new-gothic/snapshots" "$RUNNER_TEMP/new-gothic/derived" "$RUNNER_TEMP/new-gothic/input" "$RUNNER_TEMP/new-gothic/gomorph.py" "$RUNNER_TEMP/tacl/xib" 2>&1 | tee "$base/evidence/data.log"
+          cp "$scripts/SOURCES.md" "$base/evidence/DATA-ATTRIBUTION.md"
+          test "$(find "$RUNNER_TEMP/new-gothic/input" -maxdepth 1 -type f | wc -l)" = 3
+      - uses: actions/download-artifact@v4
+        if: inputs.start > 0
+        with:
+          name: mit-like-${{ github.run_id }}-step-${{ inputs.start }}
+          path: previous
+      - name: Verify and train the next block
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          scripts="$base/reproduction/gothic_new_corpora"
+          export PYTHONPATH="$scripts:$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          run_model() {
+            local label="$1"
+            shift
+            python "$scripts/train.py" "$CORPUS" "$RUNNER_TEMP/new-gothic/input" \
+              "$RUNNER_TEMP/log-$label" "$base/$label" --threads 4 "$@"
+          }
+          flags=()
+          if (( START == 0 )); then
+            run_model smoke-full --steps 4
+            run_model smoke-first --steps 2
+            run_model smoke-resumed --start 2 --steps 4 --resume "$base/smoke-first/latest.pt"
+            python - "$base/smoke-full/latest.pt" "$base/smoke-resumed/latest.pt" <<'PY'
+          import sys
+          import numpy as np
+          import torch
+
+          def compare(a, b, path):
+              assert type(a) is type(b), path
+              if isinstance(a, torch.Tensor):
+                  assert torch.equal(a.rename(None), b.rename(None)), path
+              elif isinstance(a, np.ndarray):
+                  np.testing.assert_array_equal(a, b, err_msg=path)
+              elif isinstance(a, dict):
+                  assert a.keys() == b.keys(), path
+                  for key in a:
+                      compare(a[key], b[key], f"{path}.{key}")
+              elif isinstance(a, (list, tuple)):
+                  assert len(a) == len(b), path
+                  for index, (left, right) in enumerate(zip(a, b)):
+                      compare(left, right, f"{path}[{index}]")
+              else:
+                  assert a == b, path
+
+          compare(*(torch.load(p, map_location="cpu") for p in sys.argv[1:]), "state")
+          print("MIT_LIKE_SPLIT_TRAJECTORY_GATE_PASS")
+          PY
+          else
+            (cd "$base/previous" && sha256sum -c SHA256SUMS)
+            jq -e --argjson start "$START" '.step == $start and .seed == 83017 and .threads == 4 and .batch == "400x1" and .view == "mit-reconstruction"' "$base/previous/status.json"
+            flags+=(--resume "$base/previous/latest.pt")
+          fi
+          run_model evidence --start "$START" --steps "$STOP" "${flags[@]}" 2>&1 | tee "$base/evidence/train.log"
+          if (( START > 0 )); then grep -q "GOTHIC_RESUME_GATE_PASS $START " "$base/evidence/train.log"; fi
+          if (( START < 2001 && STOP >= 2001 )); then grep -q 'BIJ_TRANSITION step=2000 100->10' "$base/evidence/train.log"; fi
+          jq -e --argjson stop "$STOP" '.step == $stop and .seed == 83017 and .data.words == 37325 and .data.sequences == 2919 and .data.training_label_rows == 0 and .data.training_fraction == 1' "$base/evidence/status.json"
+          (cd "$base/evidence" && sha256sum latest.pt status.json > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mit-like-${{ github.run_id }}-step-${{ inputs.stop }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
