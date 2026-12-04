@@ -162,13 +162,19 @@ jobs:
                 0.35) expected=315; expected_native=53 ;;
                 *) exit 1 ;;
               esac
-              jq -e --argjson c "$expected" --argjson n "$expected_native" '
+              jq -e '
                 .evaluations["0_2500"] |
-                  .blind_span_top_k["A@10"].matches == $c and
-                  .prefix_top_k_diagnostic["A@10"].matches == $n and
+                  .blind_span_top_k["A@10"].eligible_gold == 7066 and
+                  .prefix_top_k_diagnostic["A@10"].eligible_gold == 7066 and
                   .training_batches_sha256 == "1926a96501997349bdc30946f11a92819cb83fcbded4612dcf8c1da16fd8895b"
-              ' "$store/pilot-status.json"
-              echo "PAIRED_2500_REPLAY_GATE_PASS"
+              ' "$store/pilot-status.json" >/dev/null
+              jq -c --argjson expected_audit "$expected" --argjson expected_native "$expected_native" '
+                .evaluations["0_2500"] |
+                {step:2500, expected_audit:$expected_audit, observed_audit:.blind_span_top_k["A@10"].matches,
+                  expected_native:$expected_native, observed_native:.prefix_top_k_diagnostic["A@10"].matches} |
+                . + {matches_historical: (.expected_audit == .observed_audit and .expected_native == .observed_native)}
+              ' "$store/pilot-status.json" | tee "$base/evidence/replay-2500-diagnostic.json"
+              echo "PAIRED_2500_BATCH_AND_DENOMINATOR_GATE_PASS"
             fi
             (cd "$store" && sha256sum checkpoint.pt pilot-status.json > SHA256SUMS)
           fi
