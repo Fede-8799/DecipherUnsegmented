@@ -39,6 +39,8 @@ def main(a):
     register_tensor_cls(LogTensor)
     parse_args()
     show_args()
+    if os.environ.get("GOTHIC_DETERMINISTIC_CPU") == "1":
+        torch.use_deterministic_algorithms(True)
     torch.set_num_threads(a.threads)
     torch.set_num_interop_threads(1)
     set_random_seeds(SEED)
