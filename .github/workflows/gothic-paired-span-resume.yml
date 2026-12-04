@@ -1,4 +1,4 @@
-name: Gothic paired span training repair 2400 to 3000
+name: Gothic paired span training 2400 to 3000 with replay diagnostic
 on:
   push:
     branches: [reproduction/gothic-paired-span-repair-2400]
