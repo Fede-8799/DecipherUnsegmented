@@ -1,0 +1,166 @@
+name: Esperanto frozen lexical audit
+on:
+  push:
+    branches: [reproduction/esperanto-frozen-lexical]
+    paths: ['.github/workflows/esperanto-frozen-lexical.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        reference: [fra, tur]
+    env:
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0.35'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: conlang-preflight-epo-${{ matrix.reference }}
+          run-id: 47213047284
+          github-token: ${{ github.token }}
+          path: preflight
+      - uses: actions/download-artifact@v4
+        with:
+          name: conlang-train-epo-${{ matrix.reference }}
+          run-id: 47221496472
+          github-token: ${{ github.token }}
+          path: original
+      - name: Install pinned model
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          mkdir -p evidence/validation
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Export fixed word rankings without updating weights
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          export PYTHONHASHSEED=83017 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          export ORIGINAL_CHECKPOINT="$(find "$base/original" -name checkpoint.pt -print -quit)"
+          export ORIGINAL_VOCAB="$(find "$base/original" -name reference.stems -print -quit)"
+          test -f "$ORIGINAL_CHECKPOINT" && test -f "$ORIGINAL_VOCAB"
+          python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+          python - <<'PY'
+          from pathlib import Path
+          source=Path("reproduction/run_conlang_audit_c.py").read_text()
+          lo=source.index("    def observe(step):")
+          hi=source.index("    with patch.object(trainer",lo)
+          replacement=r'''
+              def observe(stage):
+                  from xib.aligned_corpus.data_loader import collate_aligned_dataset_items
+                  dataset=manager.evaluator.dl.dataset
+                  # Identical deterministic cohort across reference languages, independent of decoder.
+                  indices=list(range(min(100,len(dataset))))
+                  manager.model.eval()
+                  vocab_ipa=[str(v) for v in manager.evaluator.vocab]
+                  assert len(vocab_ipa)==633 and all(v in candidates for v in vocab_ipa)
+                  counts={"tokens":0,"scored":0,"unsupported":0}
+                  with torch.no_grad(), (a.out/f"lexical-{stage}.jsonl").open("w") as f:
+                      for idx in indices:
+                          batch=collate_aligned_dataset_items([dataset[idx]]).cuda()
+                          ret=manager.model(batch)
+                          raw=ret.extracted.matches.raw_ll.rename(None).cpu()
+                          viable=ret.extracted.viable_spans.viable.rename(None).cpu()
+                          sentence=batch.sentences[0]
+                          n=int(batch.lengths[0].item())
+                          assert sum(len(w.lost_token.form) for w in sentence.words)==n
+                          offset=0
+                          for token_idx,word in enumerate(sentence.words):
+                              form=word.lost_token.form
+                              length=len(form)
+                              start=offset
+                              offset+=length
+                              j=length-g.min_word_length
+                              row={"block":idx,"token":token_idx,"form":form,"sentence":str(sentence),"start":start,"length":length}
+                              counts["tokens"]+=1
+                              if j<0 or j>=raw.shape[2] or not bool(viable[0,start,j]):
+                                  row["status"]="unsupported"
+                                  counts["unsupported"]+=1
+                              else:
+                                  scores=raw[0,start,j,:]
+                                  valid=torch.isfinite(scores)&(scores>-9999)
+                                  order=torch.argsort(scores.masked_fill(~valid,float("-inf")),descending=True,stable=True)
+                                  ranked=[v for v in order.tolist() if bool(valid[v])]
+                                  row.update(status="scored",ranked_ids=ranked,scores=[float(scores[v]) for v in ranked],top10=[candidates[vocab_ipa[v]] for v in ranked[:10]])
+                                  counts["scored"]+=1
+                              f.write(json.dumps(row,ensure_ascii=False)+"\n")
+                          if idx==0:
+                              al=ret.costs.alignment
+                              maps={}
+                              for direction in ("known2lost","lost2known"):
+                                  value=getattr(al,direction,None)
+                                  if value is not None:
+                                      maps[direction]=value.rename(None).cpu().tolist()
+                              corpus=dataset.corpus
+                              (a.out/f"alignment-{stage}.json").write_text(json.dumps({"matrices":maps,"lost_units":[str(x) for x in corpus.char_sets[a.target].id2unit],"known_units":[str(x) for x in manager.model.vocab.char_set.id2unit]},ensure_ascii=False))
+                  (a.out/"rank-vocab.json").write_text(json.dumps([{"ipa":v,"word":candidates[v]} for v in vocab_ipa],ensure_ascii=False))
+                  print("LEXICAL_EXPORT",stage,json.dumps(counts),flush=True)
+                  assert counts["scored"]>0
+              def train(dl_reg):
+                  torch.empty((),dtype=torch.int64).random_()
+                  assert vocab.read_bytes()==Path(os.environ["ORIGINAL_VOCAB"]).read_bytes(), "reference vocabulary drift"
+                  observe("initial-native")
+                  # Reconstruct the deterministic global-property annealing schedule.
+                  steps=min(3000,g.num_anneal_steps)
+                  for _ in range(steps):
+                      if g.anneal_baseline: trainer.global_baseline+=(g.max_baseline-g.init_baseline)/g.num_anneal_steps
+                      if g.anneal_temperature: trainer.temperature*=math.exp((math.log(g.end_temperature)-math.log(g.init_temperature))/g.num_anneal_steps)
+                      if g.anneal_pr_hyper: trainer.pr_hyper+=(g.end_pr_hyper-g.init_pr_hyper)/g.num_anneal_steps
+                      if g.anneal_er: trainer.er+=(g.expected_ratio-g.init_expected_ratio)/g.num_anneal_steps
+                      if g.anneal_context_weight: trainer.context_weight+=(g.end_context_weight-g.start_context_weight)/g.num_anneal_steps
+                      trainer.ins_del_cost+=(g.min_ins_del_cost-g.init_ins_del_cost)/g.num_anneal_steps
+                  set_argument("bij_reg_hyper",10.0,_force=True)
+                  observe("initial-final-schedule")
+                  ckpt=torch.load(os.environ["ORIGINAL_CHECKPOINT"],map_location="cpu")
+                  assert ckpt["step"]==3000
+                  manager.model.load_state_dict(ckpt["model"],strict=True)
+                  observe("trained-3000")
+                  # Halt manager after the first evaluation-only round, no optimizer steps.
+                  print("FROZEN_LEXICAL_COMPLETE",flush=True)
+                  raise SystemExit(0)
+          '''
+          # Replacement body is aligned with the original main() indentation.
+          import textwrap
+          replacement=textwrap.indent(textwrap.dedent(replacement),"    ")
+          result=source[:lo]+replacement+"\n"+source[hi:]
+          path=Path("reproduction/_frozen_esperanto_generated.py")
+          path.write_text(result)
+          compile(result,str(path),"exec")
+          PY
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/_frozen_esperanto_generated.py" --preflight "$base/preflight" --out "$base/evidence/pilot" --target epo --reference "${{ matrix.reference }}" --steps 3000 2>&1 | tee "$base/evidence/audit.log"
+          grep -q FROZEN_LEXICAL_COMPLETE "$base/evidence/audit.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: esperanto-frozen-${{ matrix.reference }}
+          path: |
+            evidence/audit.log
+            evidence/pilot/manifest.json
+            evidence/pilot/lexical-*.jsonl
+            evidence/pilot/alignment-*.json
+            evidence/pilot/rank-vocab.json
+            evidence/pilot/reference.stems
+          if-no-files-found: warn
+          retention-days: 30
