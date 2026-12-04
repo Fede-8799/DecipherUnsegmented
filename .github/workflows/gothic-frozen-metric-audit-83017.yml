@@ -1,0 +1,95 @@
+name: Gothic frozen Nativo novel-span metric audit
+on:
+  push:
+    branches: [reproduction/gothic-frozen-metric-audit-83017]
+    paths: ['.github/workflows/gothic-frozen-metric-audit-83017.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gothic-frozen-metric-audit-83017
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    name: Frozen checkpoints on independent Skeireins spans
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    env:
+      PROFILE: '400x1'
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify and extract the source checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for spec in "2600 15831913924 a069e08d22e58f31007a72a4f9f78c921eab4c6aff4851b9d14ecd3aa1417198" "2800 15840530154 6c6cb13073b2b4c9d7fdf6520ccd058da891a8841604db684ec015e61fbc6153" "3000 15847320771 530455b1079d543256cf8f41c8b168781055a8df17427c377f9216d5519281b4"; do
+            read -r step id digest <<< "$spec"
+            endpoint="repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+            gh api "$endpoint" | jq -e --arg digest "sha256:$digest" --arg name "gothic-state-native-400x1-$step" '.workflow_run.id == 47305978841 and .workflow_run.head_sha == "087cdfad816d3425245824fcd93e6692d51b6440" and .name == $name and .digest == $digest and .expired == false'
+            zip="$RUNNER_TEMP/source-$step.zip"
+            gh api "$endpoint/zip" > "$zip"
+            printf '%s  %s\n' "$digest" "$zip" | sha256sum -c
+            dest="$RUNNER_TEMP/frozen-$step"
+            mkdir "$dest"
+            for file in checkpoint.pt pilot-status.json SHA256SUMS; do
+              unzip -p "$zip" "$file" > "$dest/$file"
+            done
+            (cd "$dest" && sha256sum -c SHA256SUMS)
+          done
+      - name: Install pinned environment
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+      - name: Reconstruct and verify identical inputs
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic"
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          python - "$RUNNER_TEMP/gothic" <<'PY'
+          import json,sys,hashlib,shutil,csv
+          from pathlib import Path
+          root=Path(sys.argv[1]); source=root/"independent"/"gothic-pgm.tsv"
+          m=json.loads((root/"sample"/"manifest.json").read_text())
+          assert hashlib.sha256(source.read_bytes()).hexdigest()==m["corpus_sha256"]
+          with source.open(encoding="utf-8",newline="") as f:
+              rows=list(csv.DictReader(f,delimiter="\t"))
+          assert len(rows)==m["total_rows"]==47729
+          assert len({r["sentence_idx"] for r in rows})==m["total_sentences"]==3879
+          out=root/"full"; out.mkdir(); shutil.copyfile(source,out/"train_100pct.tsv")
+          m.update(train_rows=m["total_rows"],train_sentences=m["total_sentences"],train_fraction=1.0,train_sha256=m["corpus_sha256"],note="Full reconstructed corpus; transductive evaluation, no independent holdout. Previous 90% holdout now included in training.")
+          m.pop("heldout_sha256",None)
+          (out/"manifest.json").write_text(json.dumps(m,indent=2,sort_keys=True)+"\n")
+          PY
+      - name: Evaluate frozen weights only on novel fixed spans
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          base="$PWD"
+          mkdir -p "$base/audit-output"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/gothic_skeireins_prepare.py" "$RUNNER_TEMP/gothic/raw/wulfila.zip" "$base/reproduction/gothic_skeireins_crosswalk.json" "$RUNNER_TEMP/gothic/independent/gothic-pgm.tsv" "$RUNNER_TEMP/gothic/independent/pgm.stems" "$RUNNER_TEMP/blind"
+          for step in 2600 2800 3000; do
+            python "$base/reproduction/gothic_frozen_novel_metrics.py" --profile "$PROFILE" --step "$step" --sample "$RUNNER_TEMP/gothic/full" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" --checkpoint "$RUNNER_TEMP/frozen-$step/checkpoint.pt" --wulfila "$RUNNER_TEMP/gothic/raw/wulfila.zip" --blind "$RUNNER_TEMP/blind" --out "$base/audit-output/$step" 2>&1 | tee "$base/audit-output/log-$step.txt"
+          done
+          python "$base/reproduction/analyze_gothic_frozen_metrics.py" "$base/audit-output"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-frozen-novel-span-metrics
+          path: |
+            audit-output/*/*.json
+            audit-output/*/*.npz
+            audit-output/*.json
+            audit-output/*.txt
+          if-no-files-found: warn
