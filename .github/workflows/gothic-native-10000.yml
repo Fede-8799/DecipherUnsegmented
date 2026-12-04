@@ -1,0 +1,321 @@
+name: Gothic native continuation 3000 to 10000
+on:
+  push:
+    branches: [reproduction/gothic-native-10000]
+    paths: ['.github/workflows/gothic-native-10000.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gothic-native-extension-10000
+  cancel-in-progress: false
+jobs:
+  stage_3200:
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 3200
+      previous: 3000
+  stage_3400:
+    needs: stage_3200
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 3400
+      previous: 3200
+  stage_3600:
+    needs: stage_3400
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 3600
+      previous: 3400
+  stage_3800:
+    needs: stage_3600
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 3800
+      previous: 3600
+  stage_4000:
+    needs: stage_3800
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 4000
+      previous: 3800
+  stage_4200:
+    needs: stage_4000
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 4200
+      previous: 4000
+  stage_4400:
+    needs: stage_4200
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 4400
+      previous: 4200
+  stage_4600:
+    needs: stage_4400
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 4600
+      previous: 4400
+  stage_4800:
+    needs: stage_4600
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 4800
+      previous: 4600
+  stage_5000:
+    needs: stage_4800
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 5000
+      previous: 4800
+  stage_5200:
+    needs: stage_5000
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 5200
+      previous: 5000
+  stage_5400:
+    needs: stage_5200
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 5400
+      previous: 5200
+  stage_5600:
+    needs: stage_5400
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 5600
+      previous: 5400
+  stage_5800:
+    needs: stage_5600
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 5800
+      previous: 5600
+  stage_6000:
+    needs: stage_5800
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 6000
+      previous: 5800
+  stage_6200:
+    needs: stage_6000
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 6200
+      previous: 6000
+  stage_6400:
+    needs: stage_6200
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 6400
+      previous: 6200
+  stage_6600:
+    needs: stage_6400
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 6600
+      previous: 6400
+  stage_6800:
+    needs: stage_6600
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 6800
+      previous: 6600
+  stage_7000:
+    needs: stage_6800
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 7000
+      previous: 6800
+  stage_7200:
+    needs: stage_7000
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 7200
+      previous: 7000
+  stage_7400:
+    needs: stage_7200
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 7400
+      previous: 7200
+  stage_7600:
+    needs: stage_7400
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 7600
+      previous: 7400
+  stage_7800:
+    needs: stage_7600
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 7800
+      previous: 7600
+  stage_8000:
+    needs: stage_7800
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 8000
+      previous: 7800
+  stage_8200:
+    needs: stage_8000
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 8200
+      previous: 8000
+  stage_8400:
+    needs: stage_8200
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 8400
+      previous: 8200
+  stage_8600:
+    needs: stage_8400
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 8600
+      previous: 8400
+  stage_8800:
+    needs: stage_8600
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 8800
+      previous: 8600
+  stage_9000:
+    needs: stage_8800
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 9000
+      previous: 8800
+  stage_9200:
+    needs: stage_9000
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 9200
+      previous: 9000
+  stage_9400:
+    needs: stage_9200
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 9400
+      previous: 9200
+  stage_9600:
+    needs: stage_9400
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 9600
+      previous: 9400
+  stage_9800:
+    needs: stage_9600
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 9800
+      previous: 9600
+  stage_10000:
+    needs: stage_9800
+    uses: ./.github/workflows/gothic-native-extension-stage.yml
+    with:
+      arm: native-400x1
+      alpha: '0'
+      target: 10000
+      previous: 9800
+  report:
+    needs: stage_10000
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: gothic-state-native-400x1-10000
+          path: final
+      - name: Verify and publish complete curve
+        run: |
+          set -euo pipefail
+          (cd final && sha256sum -c SHA256SUMS)
+          jq -ce 'select(.completed_steps == 10000)
+            | [.evaluations | to_entries[] | {
+                step: (.key | split("_")[1] | tonumber),
+                native: .value.prefix_top_k_diagnostic,
+                C: .value.blind_span_top_k,
+                batches_sha256: .value.training_batches_sha256
+              }] | sort_by(.step)
+            | select(map(.step) == [range(100; 10001; 100)] and all(.[]; [.native,.C] | all(.[]; length == 3 and all(.[]; .eligible_gold == 7066))))' final/pilot-status.json | tee curve.json
+          jq -r '["step","A@1","A@5","A@10"], (.[] | [.step,.C["A@1"].accuracy,.C["A@5"].accuracy,.C["A@10"].accuracy]) | @csv' curve.json > curve.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gothic-native-extension-curve
+          path: |
+            curve.json
+            curve.csv
+          retention-days: 30
+          if-no-files-found: error
