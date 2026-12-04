@@ -1,0 +1,70 @@
+name: Gothic MIT-like durable training
+on:
+  push:
+    branches: [reproduction/gothic-mit-like-durable]
+    paths: ['.github/workflows/gothic-mit-like-durable.yml']
+permissions:
+  contents: read
+concurrency:
+  group: gothic-mit-like-durable-training
+  cancel-in-progress: false
+jobs:
+  step_300:
+    uses: ./.github/workflows/gothic-mit-like-durable-stage.yml
+    with:
+      start: 0
+      stop: 300
+  step_600:
+    needs: step_300
+    uses: ./.github/workflows/gothic-mit-like-durable-stage.yml
+    with:
+      start: 300
+      stop: 600
+  step_900:
+    needs: step_600
+    uses: ./.github/workflows/gothic-mit-like-durable-stage.yml
+    with:
+      start: 600
+      stop: 900
+  step_1200:
+    needs: step_900
+    uses: ./.github/workflows/gothic-mit-like-durable-stage.yml
+    with:
+      start: 900
+      stop: 1200
+  step_1500:
+    needs: step_1200
+    uses: ./.github/workflows/gothic-mit-like-durable-stage.yml
+    with:
+      start: 1200
+      stop: 1500
+  step_1800:
+    needs: step_1500
+    uses: ./.github/workflows/gothic-mit-like-durable-stage.yml
+    with:
+      start: 1500
+      stop: 1800
+  step_2100:
+    needs: step_1800
+    uses: ./.github/workflows/gothic-mit-like-durable-stage.yml
+    with:
+      start: 1800
+      stop: 2100
+  step_2400:
+    needs: step_2100
+    uses: ./.github/workflows/gothic-mit-like-durable-stage.yml
+    with:
+      start: 2100
+      stop: 2400
+  step_2700:
+    needs: step_2400
+    uses: ./.github/workflows/gothic-mit-like-durable-stage.yml
+    with:
+      start: 2400
+      stop: 2700
+  step_3000:
+    needs: step_2700
+    uses: ./.github/workflows/gothic-mit-like-durable-stage.yml
+    with:
+      start: 2700
+      stop: 3000
