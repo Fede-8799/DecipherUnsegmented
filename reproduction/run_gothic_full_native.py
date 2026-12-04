@@ -284,10 +284,10 @@ def main(args):
         }
         if observe_blind_c is not None:
             assert counts["gold"] == blind["gold"] == 7066
-            if stage == "0_2600":
+            if not args.paired_fresh and stage == "0_2600":
                 assert tuple(counts[k] for k in top_k) == (2317, 2863, 2896)
                 assert blind[10] == 3978
-            if stage == "0_2800" and os.environ.get("GOTHIC_SPAN_PILOT_ALPHA") == "0":
+            if not args.paired_fresh and stage == "0_2800" and os.environ.get("GOTHIC_SPAN_PILOT_ALPHA") == "0":
                 assert tuple(counts[k] for k in top_k) == (2068, 2578, 2770)
             summary["evaluations"][stage]["blind_span_top_k"] = {
                 f"A@{k}": {"matches": blind[k], "eligible_gold": blind["gold"],
