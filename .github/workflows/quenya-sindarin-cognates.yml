@@ -1,0 +1,75 @@
+name: Quenya — Sindarin cognates
+on:
+  push:
+    branches: [reproduction/quenya-separated-benchmarks]
+    paths: ['.github/workflows/quenya-sindarin-cognates.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        reference: [sjn]
+    env:
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0.35'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned model and validate
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          mkdir -p evidence/validation
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Train on attested Quenya with fixed word boundaries
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          export PYTHONHASHSEED=83017 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python -m py_compile reproduction/run_quenya_separated.py
+          python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_quenya_separated.py" --out "$base/evidence/pilot" --reference "${{ matrix.reference }}" --steps 3000 2>&1 | tee "$base/evidence/train.log"
+          grep -q SPAN_GRADIENT_GATE_PASS "$base/evidence/train.log"
+          grep -q 'SEGMENTED_TRAIN_COMPLETE 3000' "$base/evidence/train.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quenya-sindarin-${{ matrix.reference }}
+          path: |
+            evidence/train.log
+            evidence/pilot/manifest.json
+            evidence/pilot/metrics.json
+            evidence/pilot/reference.stems
+            evidence/pilot/vocab-provenance.json
+            evidence/pilot/rank-vocab.json
+            evidence/pilot/lexical-*.jsonl
+            evidence/pilot/alignment-*.json
+            evidence/pilot/self-metrics-*.json
+            evidence/pilot/cognate-gold.json
+            evidence/pilot/attested-lexicon.json
+            evidence/pilot/corpus.tsv
+            evidence/pilot/holdout.tsv
+            evidence/pilot/checkpoint.pt
+          if-no-files-found: warn
+          retention-days: 30
