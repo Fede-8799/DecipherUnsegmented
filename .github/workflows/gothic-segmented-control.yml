@@ -1,0 +1,93 @@
+name: Gothic segmented — positive validity control (Esperanto v2 protocol)
+on:
+  push:
+    branches: [reproduction/gothic-segmented-validity-control]
+    paths: ['.github/workflows/gothic-segmented-control.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned environment
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$PWD/reproduction:$PYTHONPATH"
+          python -m py_compile reproduction/run_gothic_segmented_control.py
+      - name: Rebuild pinned Gothic corpus and freeze independent partitions
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic"
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_gothic_segmented_control.py" --mode prepare --preflight "$RUNNER_TEMP/gothic/independent" --out "$base/prepared"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: got-seg-input-pgm
+          path: |
+            prepared/corpus.tsv
+            prepared/calibration.tsv
+            prepared/holdout.tsv
+            prepared/reference.stems
+            prepared/gold.json
+            prepared/manifest.json
+          if-no-files-found: error
+          retention-days: 30
+  step_500:
+    needs: prepare
+    uses: ./.github/workflows/gothic-segmented-control-stage.yml
+    with:
+      reference: pgm
+      start: 0
+      stop: 500
+  step_1000:
+    needs: step_500
+    uses: ./.github/workflows/gothic-segmented-control-stage.yml
+    with:
+      reference: pgm
+      start: 500
+      stop: 1000
+  step_1500:
+    needs: step_1000
+    uses: ./.github/workflows/gothic-segmented-control-stage.yml
+    with:
+      reference: pgm
+      start: 1000
+      stop: 1500
+  step_2000:
+    needs: step_1500
+    uses: ./.github/workflows/gothic-segmented-control-stage.yml
+    with:
+      reference: pgm
+      start: 1500
+      stop: 2000
+  step_2500:
+    needs: step_2000
+    uses: ./.github/workflows/gothic-segmented-control-stage.yml
+    with:
+      reference: pgm
+      start: 2000
+      stop: 2500
+  step_3000:
+    needs: step_2500
+    uses: ./.github/workflows/gothic-segmented-control-stage.yml
+    with:
+      reference: pgm
+      start: 2500
+      stop: 3000

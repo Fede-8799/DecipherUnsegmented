@@ -1,0 +1,133 @@
+name: Gothic segmented control stage
+on:
+  workflow_call:
+    inputs:
+      reference:
+        required: true
+        type: string
+      start:
+        required: true
+        type: number
+      stop:
+        required: true
+        type: number
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    env:
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned environment
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$PWD/reproduction:$PYTHONPATH"
+          python -m py_compile reproduction/run_gothic_segmented_control.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: got-seg-input-${{ inputs.reference }}
+          path: prepared
+      - uses: actions/download-artifact@v4
+        if: inputs.start > 0
+        with:
+          name: got-seg-state-${{ inputs.reference }}-${{ inputs.start }}
+          path: previous
+      - name: Train next block and score independent data
+        env:
+          START: ${{ inputs.start }}
+          STOP: ${{ inputs.stop }}
+          REF: ${{ inputs.reference }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          flags=()
+          if (( START > 0 )); then
+            (cd previous && sha256sum -c SHA256SUMS)
+            flags+=(--resume "$base/previous/checkpoint.pt")
+          fi
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_gothic_segmented_control.py" --mode train --prepared "$base/prepared" --out "$base/evidence" --reference "$REF" --start "$START" --stop "$STOP" "${flags[@]}" 2>&1 | tee "$base/stage.log"
+          grep -q "DISJOINT_V2_STAGE_COMPLETE $STOP" "$base/stage.log"
+          if (( START > 0 )); then grep -q "DISJOINT_V2_RESUME_GATE_PASS $START" "$base/stage.log"; fi
+          (cd "$base/evidence" && sha256sum checkpoint.pt > SHA256SUMS)
+      - uses: actions/download-artifact@v4
+        if: inputs.start > 0
+        with:
+          name: got-seg-eval-${{ inputs.reference }}-${{ inputs.start }}
+          path: previous-eval
+      - uses: actions/download-artifact@v4
+        if: inputs.start > 500
+        with:
+          name: got-seg-baseline-${{ inputs.reference }}
+          path: baseline
+      - name: Compute pre-registered deterministic metrics on evaluation only
+        env:
+          START: ${{ inputs.start }}
+          STOP: ${{ inputs.stop }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          prev="$base/evidence"
+          initial="$base/evidence"
+          if (( START > 0 )); then prev="$base/previous-eval/evidence"; fi
+          if (( START == 500 )); then initial="$prev"; fi
+          if (( START > 500 )); then initial="$base/baseline"; fi
+          python reproduction/analyze_gothic_segmented_control.py --current "$base/evidence" --initial "$initial" --previous "$prev" --step "$STOP" --previous-step "$START"
+          if (( START == 0 )); then
+            python reproduction/analyze_gothic_segmented_control.py --current "$base/evidence" --initial "$initial" --previous "$prev" --step 0 --previous-step 0
+          fi
+      - uses: actions/upload-artifact@v4
+        if: inputs.start == 0
+        with:
+          name: got-seg-baseline-${{ inputs.reference }}
+          path: |
+            evidence/scores-0.npz
+            evidence/words-0.json
+            evidence/alignment-0.json
+            evidence/rank-vocab.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: got-seg-state-${{ inputs.reference }}-${{ inputs.stop }}
+          path: |
+            evidence/checkpoint.pt
+            evidence/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: got-seg-eval-${{ inputs.reference }}-${{ inputs.stop }}
+          path: |
+            stage.log
+            evidence/scores-*.npz
+            evidence/words-*.json
+            evidence/alignment-*.json
+            evidence/self-metrics-*.json
+            evidence/rank-vocab.json
+            evidence/training-diagnostics.json
+            evidence/analysis-*.json
+            evidence/word-metrics-*.csv
+          if-no-files-found: warn
+          retention-days: 30
