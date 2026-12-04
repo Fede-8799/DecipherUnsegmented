@@ -1,0 +1,48 @@
+name: Linear B paired training alignment
+on:
+  push:
+    branches: [diagnostic/linear-b-train-alignment]
+    paths: ['.github/workflows/linear-b-train-alignment.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pair:
+    name: Paired graphs (seed ${{ matrix.seed }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        seed: [74824, 74827, 74828]
+    env:
+      PYTHONHASHSEED: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+      SEED: ${{ matrix.seed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Train both graphs from identical initial weights
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$PWD/reproduction:$PWD/reproduction/diagnostics:$PYTHONPATH"
+          mkdir -p paired
+          for arm in native reverse; do
+            python reproduction/linear_b_train_alignment.py --arm "$arm" --seed "$SEED" --steps 20 --out "paired/$arm" | tee "paired/$arm.log"
+          done
+          python reproduction/diagnostics/summarize_train_alignment.py paired
+          {
+            echo '### Synthetic held-out, 92 types'
+            echo '```csv'
+            cat paired/paired.csv
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: train-alignment-${{ matrix.seed }}
+          path: paired
+          if-no-files-found: warn
+          retention-days: 30
