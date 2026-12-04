@@ -89,9 +89,9 @@ def build_vocab(a,model_lang):
     sources={}
     langs=ROMANCE if a.reference=="rom" else [a.reference]
     ranked={l:ranked_words(l,a.preflight,sources) for l in langs}
-    voices=subprocess.check_output(["espeak-ng","--voices"],text=True)
     for l in langs:
-        assert any(row.split()[1]==VOICES[l] for row in voices.splitlines()[1:] if len(row.split())>1), ("missing voice",l)
+        p=subprocess.run(["espeak-ng","-q","--ipa=1","-v",VOICES[l],"--stdin"],input=ranked[l][0][0]+"\n",text=True,capture_output=True,check=True)
+        assert p.stdout.strip(), ("missing or empty voice",l)
     pools={l:iter(phonetic(l,ranked[l],model_lang)) for l in langs}
     selected={}
     allocation=collections.Counter()
@@ -180,7 +180,7 @@ def main(a):
     assert all(ipa in selected for ipa in vocab_ipa)
     (a.out/"rank-vocab.json").write_text(json.dumps([{"ipa":ipa,**selected[ipa]} for ipa in vocab_ipa],ensure_ascii=False))
     train_dataset=manager.evaluator.dl.dataset
-    train_ix=sorted(range(len(train_dataset)),key=lambda i:key(str(train_dataset[i].sentence)))[:250]
+    train_ix=sorted(range(len(train_dataset)),key=lambda i:key(str(train_dataset.data[i])))[:250]
     stats=[]
     def observe(step):
         manager.model.eval()
