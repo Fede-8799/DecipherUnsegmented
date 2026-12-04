@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 12
     env:
+      GOTHIC_DETERMINISTIC_CPU: '1'
+      OMP_DYNAMIC: 'FALSE'
+      MKL_DYNAMIC: 'FALSE'
+      MKL_CBWR: COMPATIBLE
       CORPUS: mit-reconstruction
       PYTHONHASHSEED: '83017'
       PYTHONUNBUFFERED: '1'
