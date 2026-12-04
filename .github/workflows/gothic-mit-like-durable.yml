@@ -1,4 +1,4 @@
-name: Gothic MIT-like durable training
+name: Gothic MIT-like durable training (deterministic CPU)
 on:
   push:
     branches: [reproduction/gothic-mit-like-durable]
