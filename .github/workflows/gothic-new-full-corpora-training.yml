@@ -1,0 +1,77 @@
+name: Gothic native training on both new full corpora
+on:
+  push:
+    branches: [reproduction/gothic-new-full-corpora-training]
+    paths: ['.github/workflows/gothic-new-full-corpora-training.yml']
+permissions:
+  contents: read
+concurrency:
+  group: gothic-new-full-corpora-training
+  cancel-in-progress: false
+jobs:
+  train:
+    name: Nativo Gothic 400x1 — ${{ matrix.corpus }} (100%)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        corpus: [mit-reconstruction, proiel-biblical-control]
+    env:
+      CORPUS: ${{ matrix.corpus }}
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned Gothic trainer
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          test "$(nproc)" -ge 4
+      - name: Rebuild the two Work corpus views from pinned public origins
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          scripts="$base/reproduction/gothic_new_corpora"
+          mkdir -p "$RUNNER_TEMP/new-gothic" "$base/evidence"
+          curl -fsSL --retry 3 --max-time 120 https://raw.githubusercontent.com/j-luo93/xib/8c75fb524a216b9ac65ec42dde346c03e85e362d/xib/gomorph.py -o "$RUNNER_TEMP/new-gothic/gomorph.py"
+          python "$scripts/freeze_sources.py" "$RUNNER_TEMP/new-gothic/source" "$RUNNER_TEMP/new-gothic/snapshots" --fetch
+          export PYTHONPATH="$scripts:$base/reproduction:$PYTHONPATH"
+          python "$scripts/prepare.py" "$CORPUS" "$RUNNER_TEMP/new-gothic/snapshots" "$RUNNER_TEMP/new-gothic/derived" "$RUNNER_TEMP/new-gothic/input" "$RUNNER_TEMP/new-gothic/gomorph.py" "$RUNNER_TEMP/tacl/xib" 2>&1 | tee "$base/evidence/data.log"
+          cp "$scripts/SOURCES.md" "$base/evidence/DATA-ATTRIBUTION.md"
+          test "$(find "$RUNNER_TEMP/new-gothic/input" -maxdepth 1 -type f | wc -l)" = 3
+      - name: Train from scratch without gold scoring
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          scripts="$base/reproduction/gothic_new_corpora"
+          export PYTHONPATH="$scripts:$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          timeout --signal=INT --kill-after=2m 315m python "$scripts/train.py" "$CORPUS" "$RUNNER_TEMP/new-gothic/input" "$RUNNER_TEMP/native-out" "$base/evidence" --steps 3000 --threads 4 2>&1 | tee "$RUNNER_TEMP/train.log"
+          grep -q 'GOTHIC_UNPAIRED_TRAINING_GATE_PASS' "$RUNNER_TEMP/train.log"
+          grep -q 'BIJ_TRANSITION step=2000 100->10' "$RUNNER_TEMP/train.log"
+          grep -q 'GOTHIC_FULL_TRAINING_COMPLETE' "$RUNNER_TEMP/train.log"
+          jq -e '.step == 3000 and .data.training_label_rows == 0 and .data.training_fraction == 1.0' "$base/evidence/status.json"
+      - name: Preserve only model and aggregate training evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gothic-native-full-${{ matrix.corpus }}
+          path: |
+            evidence/latest.pt
+            evidence/checkpoints.jsonl
+            evidence/status.json
+            evidence/DATA-ATTRIBUTION.md
+          if-no-files-found: warn
+          retention-days: 7

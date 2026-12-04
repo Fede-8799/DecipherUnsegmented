@@ -1,0 +1,31 @@
+# Fonti, versioni e condizioni d’uso
+
+## Testo gotico e indicizzazione
+
+Wilhelm Streitberg, *Die gotische Bibel*, II ed., parte I, Heidelberg, Carl Winter, 1919. Edizione elettronica *An electronic edition of the Gothic Bible and minor fragments, based on Wilhelm Streitberg’s edition*, Project Wulfila, Università di Anversa. Responsabile scientifico e codifica TEI, Tom De Herdt. Trascrizione e revisione iniziali, Robert Tannert, David Landau e Tom De Herdt. Pacchetto pubblico del 3 settembre 2026, revisione TEI dell’11 giugno 2026. La fotografia inclusa contiene tre membri invariati dell’archivio, `edition.xml`, `tokens.xml` e `lemmas.xml`. [Edizione](https://www.wulfila.be/gothic/text/header/) · [Archivio](https://www.wulfila.be/gothic/text/data.zip) · [Informazioni sul download](https://www.wulfila.be/gothic/download/)
+
+Il progetto indica come di pubblico dominio la fonte storica. Per l’edizione elettronica, la banca dati, le annotazioni linguistiche e gli arricchimenti editoriali, il progetto autorizza il riuso non commerciale con descrizione della fonte e attribuzione. Mantenere questi crediti e il riferimento al progetto in ogni copia delle sue componenti e dei file derivati. Le selezioni, la normalizzazione fonetica, la deduplicazione e il campionamento sono trasformazioni eseguite per questa Work. Le traduzioni interlineari di terzi sono escluse dalla fotografia. [Condizioni Project Wulfila](https://www.wulfila.be/project/copyright/) · [Condizioni specifiche del file TEI](https://www.wulfila.be/gothic/text/header/)
+
+## Strato lessicografico proto-germanico
+
+Collaboratori di English Wiktionary, voci *Reconstruction:Proto-Germanic*. Dati strutturati da kaikki.org tramite Wiktextract, Tatu Ylonen, “Wiktextract: Wiktionary as Machine-Readable Structured Data”, LREC 2022, pp. 1317–1325. Dump Wiktionary del 1 ottobre 2026, estrazione del 30 ottobre 2026. La fotografia conserva i soli fatti necessari delle voci con discendente gotico, comprese posizione e impronta della riga originaria. Le voci sono rintracciabili dalla forma di testa, dalla riga originale e, nella ricostruzione, dalla colonna `entry_url`. La cronologia della relativa voce identifica i contributori. Per l’attribuzione conservare questo avviso, il collegamento alla voce e il riferimento a Wiktextract. La selezione delle relazioni, il filtro dei qualificatori e le radici e IPA derivate sono modifiche di questa Work. Il livello lessicografico derivato è distribuito secondo CC BY-SA 4.0. Il testo e gli indici Wulfila rimangono soggetti alle proprie condizioni. [Wiktionary](https://en.wiktionary.org/wiki/Wiktionary:Copyrights) · [Kaikki](https://kaikki.org/dictionary/Proto-Germanic/index.html) · [Wiktextract](https://aclanthology.org/2022.lrec-1.140/) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+## Metodo, ricostruzione precedente e lettore
+
+Jiaming Luo, Frederik Hartmann, Enrico Santus, Regina Barzilay e Yuan Cao, “Deciphering Undersegmented Ancient Scripts Using Phonetic Prior”, *Transactions of the Association for Computational Linguistics*, 9 (2021), pp. 69–81. Il PDF consultato ha SHA-256 `6c8f5e7cb28364e47772fe7829fa062693094bc0aeea584f558fac5659a943aa`. L’articolo, i pesi e i repository degli autori sono citati per provenienza. Il pacchetto scarica separatamente il codice necessario su richiesta dell’utilizzatore. [Articolo](https://aclanthology.org/2021.tacl-1.5/) · [Deposito MIT](https://hdl.handle.net/1721.1/143521)
+
+| Componente | Revisione |
+|---|---|
+| [DecipherUnsegmented](https://github.com/j-luo93/DecipherUnsegmented/tree/3cdd0f42572a6af5f4c386a09f322d8fbf3b8347) | `3cdd0f42572a6af5f4c386a09f322d8fbf3b8347` |
+| [xib/tacl](https://github.com/j-luo93/xib/tree/50dd1d4133ad154d89f37c476ad7a4adff06e970) | `50dd1d4133ad154d89f37c476ad7a4adff06e970` |
+| [dev_misc](https://github.com/j-luo93/dev_misc/tree/8cb3c73bebe444dd22da25e44a3fe05d13aff8c5) | `8cb3c73bebe444dd22da25e44a3fe05d13aff8c5` |
+| [GoMorph storico](https://github.com/j-luo93/xib/blob/8c75fb524a216b9ac65ec42dde346c03e85e362d/xib/gomorph.py) | `8c75fb524a216b9ac65ec42dde346c03e85e362d` |
+| [Ricetta di Federico e note di provenienza](https://github.com/Fede-8799/DecipherUnsegmented/blob/a3bf7f52e6a7e371d448e1910af49110acb0fd58/reproduction/GOTHIC_DATA_PROVENANCE.md) | `a3bf7f52e6a7e371d448e1910af49110acb0fd58` |
+
+`sources/manifest.json` riporta SHA-256 delle fonti integrali, degli XML Wulfila e delle fotografie. Gli hash della precedente ricostruzione verificata sono in `sources/previous-manifest.json`. `SHA256SUMS` identifica ciascun file distribuito. Gli script contenuti in `scripts/` sono stati scritti per la raccolta, conversione e verifica di questa consegna. Le dipendenze storiche sono reperite alle revisioni indicate e conservano le condizioni dei rispettivi progetti.
+
+## Testo del controllo biblico
+
+PROIEL Treebank, *The Gothic Bible*, release 20180408, commit `f23108682d1d4d8f50d96014f886cf476811453a`, file datato 7 aprile 2018. Responsabile ed editore Dag Trygve Truslew Haug. Annotazione di Michael Frotscher, Corinna Scheungraber, Marek Majer, Ingrid Andersen, Dag Haug ed Eirik Welo. Revisione di Marek Majer, Dag Haug ed Eirik Welo. L’intestazione attribuisce il testo elettronico a Tom De Herdt e al Wulfila Project, marzo 2004. Per il progetto si cita Dag T. T. Haug e Marius L. Jøhndal (2008), “Creating a Parallel Treebank of the Old Indo-European Bible Translations”. [Release fissata](https://github.com/proiel/proiel-treebank/tree/f23108682d1d4d8f50d96014f886cf476811453a) · [XML gotico](https://raw.githubusercontent.com/proiel/proiel-treebank/f23108682d1d4d8f50d96014f886cf476811453a/gothic-nt.xml)
+
+Il README generale della release cita CC BY-NC-SA 3.0 US. L’intestazione di `gothic-nt.xml` specifica CC BY-NC-SA 4.0 per il testo gotico. L’XML è incluso integro con il suo avviso. Per il controllo derivato da questo file si applica CC BY-NC-SA 4.0 con gli stessi crediti. Le modifiche consistono nell’intersezione con gli ID Wulfila, nella selezione dei loci, nella normalizzazione e nel formato di lettura. [Avviso generale](https://github.com/proiel/proiel-treebank/blob/f23108682d1d4d8f50d96014f886cf476811453a/README.md) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
