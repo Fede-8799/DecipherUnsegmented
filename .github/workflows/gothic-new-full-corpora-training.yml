@@ -6,7 +6,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: gothic-new-full-corpora-training
+  # Isolate this retry from the previous run whose runner stopped but still shows in progress.
+  group: gothic-new-full-corpora-training-retry-20261204
   cancel-in-progress: false
 jobs:
   train:
