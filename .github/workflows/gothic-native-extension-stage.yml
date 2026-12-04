@@ -1,0 +1,208 @@
+name: Gothic native extension 200-step stage
+on:
+  workflow_call:
+    inputs:
+      arm:
+        required: true
+        type: string
+      alpha:
+        required: true
+        type: string
+      target:
+        required: true
+        type: number
+      previous:
+        required: true
+        type: number
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    name: ${{ inputs.arm }} / ${{ inputs.target }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 150
+    env:
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: ${{ inputs.alpha }}
+      TARGET: ${{ inputs.target }}
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and validate pinned environment
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/validation
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Verify identical corpus
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic" 2>&1 | tee evidence/data.log
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          python - "$RUNNER_TEMP/gothic" <<'PY'
+          import json,sys,hashlib,shutil,csv
+          from pathlib import Path
+          root=Path(sys.argv[1]); source=root/"independent"/"gothic-pgm.tsv"
+          m=json.loads((root/"sample"/"manifest.json").read_text())
+          assert hashlib.sha256(source.read_bytes()).hexdigest()==m["corpus_sha256"]
+          with source.open(encoding="utf-8",newline="") as f:
+              rows=list(csv.DictReader(f,delimiter="\t"))
+          assert len(rows)==m["total_rows"]==47729
+          assert len({r["sentence_idx"] for r in rows})==m["total_sentences"]==3879
+          out=root/"full"; out.mkdir(); shutil.copyfile(source,out/"train_100pct.tsv")
+          m.update(train_rows=m["total_rows"],train_sentences=m["total_sentences"],train_fraction=1.0,train_sha256=m["corpus_sha256"],note="Full reconstructed corpus; transductive evaluation, no independent holdout. Previous 90% holdout now included in training.")
+          m.pop("heldout_sha256",None)
+          (out/"manifest.json").write_text(json.dumps(m,indent=2,sort_keys=True)+"\n")
+          print("FULL_CORPUS_GATE",m["train_rows"],m["train_sentences"],m["train_sha256"])
+          PY
+          test "$(nproc)" -ge 4
+      - name: Restore pinned original checkpoint 3000
+        if: inputs.previous == 3000
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="https://api.github.com/repos/Fede-8799/DecipherUnsegmented/actions/artifacts/15847320771"
+          curl --fail --silent --show-error --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$endpoint" > "$RUNNER_TEMP/source-metadata.json"
+          jq -e '.id == 15847320771 and .expired == false and .name == "gothic-state-native-400x1-3000" and .digest == "sha256:530455b1079d543256cf8f41c8b168781055a8df17427c377f9216d5519281b4" and .workflow_run.id == 47305978841 and .workflow_run.head_sha == "087cdfad816d3425245824fcd93e6692d51b6440"' "$RUNNER_TEMP/source-metadata.json"
+          curl --fail --silent --show-error --retry 2 --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$endpoint/zip" > "$RUNNER_TEMP/source.zip"
+          echo "530455b1079d543256cf8f41c8b168781055a8df17427c377f9216d5519281b4  $RUNNER_TEMP/source.zip" | sha256sum -c -
+          python - "$RUNNER_TEMP" <<'PY'
+          import sys,zipfile
+          from pathlib import Path
+          root=Path(sys.argv[1]); dest=root/"fresh-store"; dest.mkdir()
+          with zipfile.ZipFile(root/"source.zip") as z:
+              expected={"checkpoint.pt","pilot-status.json","SHA256SUMS"}
+              assert set(z.namelist())==expected and len(z.infolist())==3
+              for f in z.infolist():
+                  assert not f.is_dir() and f.file_size<20_000_000 and (f.external_attr >> 16) & 0o170000 != 0o120000
+                  (dest/f.filename).write_bytes(z.read(f))
+          PY
+          (cd "$RUNNER_TEMP/fresh-store" && sha256sum -c SHA256SUMS)
+          jq -e '.completed_steps == 3000 and .evaluations["0_3000"].blind_span_top_k["A@10"].matches == 4193 and .evaluations["0_3000"].blind_span_top_k["A@10"].eligible_gold == 7066 and .evaluations["0_3000"].training_batches_sha256 == "6c83f94d8ef085214a590091e8dd0f0e222b8d87cf2a55880c63419503e32154"' "$RUNNER_TEMP/fresh-store/pilot-status.json"
+          echo PINNED_3000_CHECKPOINT_GATE_PASS
+      - uses: actions/download-artifact@v4
+        if: inputs.previous > 3000
+        with:
+          name: gothic-state-${{ inputs.arm }}-${{ inputs.previous }}
+          path: ${{ runner.temp }}/fresh-store
+      - name: Initialize, resume or train the scheduled 200 steps
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/fresh-store"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          store="$RUNNER_TEMP/fresh-store"
+          out="$RUNNER_TEMP/fresh-out"
+          smoke_out="$RUNNER_TEMP/resume-smoke-out"
+          test ! -e "$out" && test ! -e "$smoke_out"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          lscpu | tee evidence/cpu.log
+          python -m py_compile reproduction/run_gothic_full_native.py reproduction/gothic_span_pilot_eval.py
+          if [[ "$TARGET" == 0 ]]; then
+            python reproduction/gothic_span_objective.py | tee evidence/objective.log
+            grep -q SPAN_SYNTHETIC_GATE_PASS evidence/objective.log
+          elif [[ "$GOTHIC_SPAN_PILOT_ALPHA" != 0 ]]; then
+            python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py" | tee evidence/objective.log
+          fi
+          limit="$TARGET"
+          weight=100
+          flags=()
+          if (( TARGET == 0 )); then
+            limit=200
+            flags+=(--init-only)
+          elif (( TARGET == 200 )); then
+            flags+=(--expected-initial "$base/initial/initial.json")
+          else
+            (cd "$store" && sha256sum -c SHA256SUMS)
+            flags+=(--resume --evidence-run-id "$GITHUB_RUN_ID")
+          fi
+          if (( TARGET > 2000 )); then weight=10; fi
+          run_model() {
+            local log_dir="$1"
+            shift
+            test ! -e "$log_dir"
+            cd "$RUNNER_TEMP/tacl/xib"
+            python "$base/reproduction/run_gothic_full_native.py" \
+              --sample "$RUNNER_TEMP/gothic/full" --vocab "$RUNNER_TEMP/gothic/independent/pgm.stems" \
+              --out "$log_dir" --store "$store" --threads 4 --chunk-steps 200 --target-step "$limit" \
+              --lr-scale 1.0 --bij-weight "$weight" --seed 83017 --local-only --paired-fresh --extend-to-10000 "${flags[@]}" "$@"
+          }
+          if (( TARGET == 400 )); then
+            before="$(cd "$store" && sha256sum checkpoint.pt pilot-status.json SHA256SUMS)"
+            run_model "$smoke_out" --verify-resume-only 2>&1 | tee "$base/evidence/resume-smoke.log"
+            grep -q 'PAIRED_RESUME_GATE_PASS 200' "$base/evidence/resume-smoke.log"
+            test "$before" = "$(cd "$store" && sha256sum checkpoint.pt pilot-status.json SHA256SUMS)"
+            test ! -e "$out"
+          fi
+          run_model "$out" 2>&1 | tee "$base/evidence/train.log"
+          if (( TARGET == 0 )); then
+            test ! -e "$store/checkpoint.pt"
+            jq -e '.evaluations["0_0"] | select(.prefix_top_k_diagnostic["A@10"].eligible_gold == 7066 and .blind_span_top_k["A@10"].eligible_gold == 7066)' "$out/pilot-status.json" > "$out/step-zero.json"
+          else
+            if (( TARGET > 200 )); then
+              grep -q "PAIRED_RESUME_GATE_PASS $((TARGET - 200))" "$base/evidence/train.log"
+            fi
+            if [[ "$GOTHIC_SPAN_PILOT_ALPHA" != 0 ]]; then
+              grep -q SPAN_GRADIENT_GATE_PASS "$base/evidence/train.log"
+            fi
+            jq -e --argjson target "$TARGET" '
+              .completed_steps == $target and
+              ([.evaluations | to_entries[] | .key | split("_")[1] | tonumber] | sort) == [range(100; $target + 1; 100)]
+            ' "$store/pilot-status.json"
+            if (( TARGET == 2600 )); then
+              case "$GOTHIC_SPAN_PILOT_ALPHA" in
+                0) expected=4048; expected_native=2797 ;;
+                0.35) expected=315; expected_native=53 ;;
+                *) exit 1 ;;
+              esac
+              jq -e '
+                .evaluations["0_2500"] |
+                  .blind_span_top_k["A@10"].eligible_gold == 7066 and
+                  .prefix_top_k_diagnostic["A@10"].eligible_gold == 7066 and
+                  .training_batches_sha256 == "1926a96501997349bdc30946f11a92819cb83fcbded4612dcf8c1da16fd8895b"
+              ' "$store/pilot-status.json" >/dev/null
+              jq -c --argjson expected_audit "$expected" --argjson expected_native "$expected_native" '
+                .evaluations["0_2500"] |
+                {step:2500, expected_audit:$expected_audit, observed_audit:.blind_span_top_k["A@10"].matches,
+                  expected_native:$expected_native, observed_native:.prefix_top_k_diagnostic["A@10"].matches} |
+                . + {matches_historical: (.expected_audit == .observed_audit and .expected_native == .observed_native)}
+              ' "$store/pilot-status.json" | tee "$base/evidence/replay-2500-diagnostic.json"
+              echo "PAIRED_2500_BATCH_AND_DENOMINATOR_GATE_PASS"
+            fi
+            (cd "$store" && sha256sum checkpoint.pt pilot-status.json > SHA256SUMS)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: inputs.target == 0
+        with:
+          name: gothic-step-zero
+          path: |
+            ${{ runner.temp }}/fresh-out/initial.json
+            ${{ runner.temp }}/fresh-out/step-zero.json
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: inputs.target > 0
+        with:
+          name: gothic-state-${{ inputs.arm }}-${{ inputs.target }}
+          path: ${{ runner.temp }}/fresh-store/
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-evidence-${{ inputs.arm }}-${{ inputs.target }}
+          path: evidence/
+          retention-days: 14
