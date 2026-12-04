@@ -16,6 +16,10 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 43
     env:
+      GOTHIC_DETERMINISTIC_CPU: '1'
+      OMP_DYNAMIC: 'FALSE'
+      MKL_DYNAMIC: 'FALSE'
+      MKL_CBWR: COMPATIBLE
       CORPUS: mit-reconstruction
       START: ${{ inputs.start }}
       STOP: ${{ inputs.stop }}
@@ -71,9 +75,10 @@ jobs:
           flags=()
           if (( START == 0 )); then
             run_model smoke-full --steps 4
+            run_model smoke-repeat --steps 4
             run_model smoke-first --steps 2
             run_model smoke-resumed --start 2 --steps 4 --resume "$base/smoke-first/latest.pt"
-            python - "$base/smoke-full/latest.pt" "$base/smoke-resumed/latest.pt" <<'PY'
+            python - "$base/smoke-full/latest.pt" "$base/smoke-repeat/latest.pt" "$base/smoke-resumed/latest.pt" <<'PY'
           import sys
           import numpy as np
           import torch
@@ -95,7 +100,9 @@ jobs:
               else:
                   assert a == b, path
 
-          compare(*(torch.load(p, map_location="cpu") for p in sys.argv[1:]), "state")
+          baseline = torch.load(sys.argv[1], map_location="cpu")
+          for path in sys.argv[2:]:
+              compare(baseline, torch.load(path, map_location="cpu"), path)
           print("MIT_LIKE_SPLIT_TRAJECTORY_GATE_PASS")
           PY
           else
