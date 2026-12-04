@@ -1,0 +1,46 @@
+{
+  "oracle_lexical_and_edit_hits": {
+    "lexical": {
+      "1": 80,
+      "5": 80,
+      "10": 80
+    },
+    "expected_edit": {
+      "1": 80,
+      "5": 80,
+      "10": 80
+    }
+  },
+  "oracle_global": {
+    "hits": 46,
+    "precision_assigned": 1.0,
+    "accuracy_if_others_abstain": 0.5
+  },
+  "oracle_assigned": 46,
+  "eligible": 80,
+  "n": 92,
+  "uniform_top_candidate_lengths_by_glyph_length": {
+    "4": [
+      4
+    ],
+    "2": [
+      2
+    ],
+    "3": [
+      3
+    ],
+    "5": [
+      5
+    ],
+    "8": [
+      8
+    ],
+    "6": [
+      6
+    ]
+  },
+  "uniform_mean_top_length": 3.5375,
+  "uniform_median_top_length": 4.0,
+  "median_tied_candidates": 71.0,
+  "mean_shortest_gold_length": 7.1375
+}

@@ -1,0 +1,61 @@
+{
+  "decoder": {
+    "oracle_n": 13,
+    "lexical_hits": 13,
+    "edit_hits": 13,
+    "flow_hits": 13,
+    "shuffled_columns_synchronized": 13,
+    "unsynchronized_hits": 1,
+    "threshold_hits": {
+      "1": 1,
+      "5": 2,
+      "10": 4
+    },
+    "threshold_denominator": 6
+  },
+  "native": {
+    "one_unit_per_sign": {
+      "hits": {
+        "1": 16,
+        "5": 16,
+        "10": 16
+      },
+      "mean_ties": 1.0
+    },
+    "two_context_free_units_per_sign": {
+      "hits": {
+        "1": 1,
+        "5": 13,
+        "10": 16
+      },
+      "mean_ties": 7.0
+    },
+    "native_delete_logit_minus3": {
+      "hits": {
+        "1": 1,
+        "5": 13,
+        "10": 16
+      },
+      "mean_ties": 7.0
+    },
+    "two_known_one_sign_equal_delete": {
+      "hits": {
+        "1": 0,
+        "5": 0,
+        "10": 16
+      },
+      "mean_ties": 7.0
+    },
+    "two_known_one_sign_delete_logit_minus3": {
+      "hits": {
+        "1": 16,
+        "5": 16,
+        "10": 16
+      },
+      "mean_ties": 1.0
+    },
+    "one2two": true,
+    "use_softmin": true,
+    "choices": 16
+  }
+}

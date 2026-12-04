@@ -1,0 +1,60 @@
+[
+  {
+    "arm": "D",
+    "checkpoint": "583231d48344a193a8b5ac19dfaf493901f7c45ee46290d592faf82fc9a1fcb4",
+    "step": 2500,
+    "n_top1_replayed": 80,
+    "max_abs_baseline_error": 9.1552734375e-05,
+    "native": {
+      "hits": {
+        "1": 0,
+        "5": 0,
+        "10": 1
+      },
+      "denominator": 92,
+      "eligible": 80,
+      "median_rank": 670.5,
+      "mean_top1_length": 3.225
+    },
+    "reverse_edge": {
+      "hits": {
+        "1": 0,
+        "5": 0,
+        "10": 1
+      },
+      "denominator": 92,
+      "eligible": 80,
+      "median_rank": 728.0,
+      "mean_top1_length": 3.3
+    }
+  },
+  {
+    "arm": "lag1",
+    "checkpoint": "1455ff47479ad182c0bdf23c64ccb995b872e661c427724e2fb0ac9d88daffcf",
+    "step": 2650,
+    "n_top1_replayed": 80,
+    "max_abs_baseline_error": 0.0,
+    "native": {
+      "hits": {
+        "1": 1,
+        "5": 1,
+        "10": 1
+      },
+      "denominator": 92,
+      "eligible": 80,
+      "median_rank": 582.5,
+      "mean_top1_length": 3.2375
+    },
+    "reverse_edge": {
+      "hits": {
+        "1": 0,
+        "5": 1,
+        "10": 1
+      },
+      "denominator": 92,
+      "eligible": 80,
+      "median_rank": 589.5,
+      "mean_top1_length": 3.25
+    }
+  }
+]

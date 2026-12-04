@@ -1,0 +1,20 @@
+{
+  "train_types": 735,
+  "sample_types": 74,
+  "sample_tokens": 282,
+  "sample_signs": 57,
+  "singleton_signs": 9,
+  "train_signs": 69,
+  "dev_signs": 60,
+  "dev_oov_signs": 7,
+  "dev_eligible_sample": 80,
+  "dev_eligible_all": 91,
+  "random_74_eligible_quantiles": [
+    67.0,
+    78.0,
+    87.0
+  ],
+  "candidate_spellings": 1418,
+  "gold_spellings": 132,
+  "multigold_rows": 33
+}

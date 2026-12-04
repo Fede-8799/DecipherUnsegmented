@@ -1,0 +1,39 @@
+{
+  "dev_signs": 60,
+  "mit_unicode_exact": 60,
+  "usable_signs": 58,
+  "dev_words": 92,
+  "evaluable": 88,
+  "all_evaluable": {
+    "n": 88,
+    "hits": {
+      "1": 66,
+      "5": 82,
+      "10": 86
+    },
+    "tie_expected_hits": {
+      "1": 65.2123015873016,
+      "5": 82.81150793650794,
+      "10": 85.4375
+    }
+  },
+  "also_eligible_model": {
+    "n": 78,
+    "hits": {
+      "1": 56,
+      "5": 72,
+      "10": 76
+    },
+    "tie_expected_hits": {
+      "1": 55.71230158730159,
+      "5": 72.81150793650794,
+      "10": 75.4375
+    }
+  },
+  "permuted_top10_mean_hits": 2.5412050428380306,
+  "permuted_top10_quantile_hits": [
+    0.1423809523809524,
+    6.7169788192646696
+  ],
+  "disagreement": []
+}

@@ -1,12 +1,17 @@
-# Punto di ripresa dell’audit indipendente
+# Punto di ripresa dell’audit di Lineare B
 
-Branch diagnostico aperto dal commit `2be0400774eccab9832ab57cc6e3dee50d2ae786`. Il confronto delle sei configurazioni fissa l’inventario dei workflow al **4 dicembre 2026, ore 15:50 UTC**.
+Base scientifica del branch `2be0400774eccab9832ab57cc6e3dee50d2ae786`. Prima fotografia salvata con `310888c943e46208300a15a2dae3a0ebdb5b9ce7`. Inventario finale dei risultati pubblicati **4 dicembre 2026, 16:21 UTC**.
 
-| Fase | Evidenza verificata | Passo successivo |
+| Fase | Verifica completata | Evidenza o prossima azione |
 |---|---|---|
-| Fonti | [ACL 2019, tabella 3](https://aclanthology.org/P19-1303.pdf), [codice MIT 2019 `480bad2`](https://github.com/j-luo93/NeuroDecipher/tree/480bad2487820e3737fecfdd108214efa769e34b), [TACL 2021](https://aclanthology.org/2021.tacl-1.5.pdf), xib `50dd1d4`; run della replica `2be0400`, `5a1e1c7`, `649b0f1`. | Matrice di confronto nel report. |
-| Scorer | SHA-256 dev `23dd896a0f5ecd7d078caeb2a06dbec238e06ede23b764de7cf26ce0a93047a4`. Suite nativa 16/16. Oracle sintetico 13/13 per lessico, distanza e flusso. Oracle dev sulla maschera congelata 80/80 e 46/46. | Confrontare i tre output sulle stesse forme. |
-| Corpus e DP | 74 tipi su 735, 282 occorrenze di segno, 57 segni osservati. Dodici righe dev contengono almeno un segno fuori inventario. A emissioni uniformi i primi candidati hanno in media 3,54 fonemi, contro i 7,14 della variante gold più corta. | Collegare la preferenza di lunghezza alle matrici salvate. |
-| Checkpoint | 23 stati già analizzati prima dell’aggiornamento delle 15:50. Lag1 a 2.650, SHA-256 `1455ff47479ad182c0bdf23c64ccb995b872e661c427724e2fb0ac9d88daffcf`, riprodotto localmente in inferenza. Un centro su 92 a Top 1, 5 e 10. | Aggiungere Gap 0,25 a 2.700 e Gap 1 a 2.600; consolidare figure e tabelle. |
+| Fonti | ACL 2019, TACL 2021, release NeuroDecipher `480bad2`, release TACL `3cdd0f4`, xib `50dd1d4` e i tre workflow. | Confronto nel [report](README.md). |
+| Integrità e dati | Identificate sorgenti dei checkpoint e SHA. Usati i 92 ID dev ammessi e le sole liste blind. | [Manifest Lineare B](artifacts.csv), [preparazione dev](prepare_dev.py). |
+| Scorer | 13/13 sintetici, 80/80 dev raggiungibili con logits oracle e 46/46 con flow oracle. | [Controlli](controls.json), [tetti](structural.json). |
+| Linguistica | 60/60 letture Unicode e MIT concordanti. L’oracle con letture note ottiene 86/88 Top 10. | [Risultati oracle](reading_oracle.json). |
+| Scoring effettivo | 158 coppie configurazione/update, 37 matrici grezze, 129 × 5 decodifiche dei gap. | [Serie blind](metrics.csv), [matrici](frozen_analysis.csv), [decoder](decoder_cross.csv). |
+| Addestramento | Verificati hash e identità di 27 stati, 2.250 update nei log e 40 coppie fonema/segno. Ricostruita localmente anche l’inferenza Lag1 2.650. | [Stati](checkpoints.csv), [manifest dell’inferenza](lag1_2650_manifest.json), [gradienti a pesi fissi](gradients.json). |
+| Intervento sul grafo | Fixture CV 1/16 → 16/16 Top 1 con DELETE a −3. Su Gap 0,50 a 2.500 e Lag1 a 2.650 il solo cambio di grafo dà 1/92 Top 10 in entrambi, come il grafo addestrato. | [Ablazione](edge_probe.json). |
+| Gotico | Riletti gli aggregati di cinque artefatti esistenti. | [Digest](gothic_artifacts.csv), [confronto](comparisons.json). |
+| Ripresa | Per aggiornamenti successivi, mantenere questo cutoff, aggiungere solo nuovi ID e uno snapshot distinto. Per verificare il risultato MIT serve ricostruire la configurazione ACL originaria. | [Comandi](RIPRODUZIONE.md) e piano in fondo al [report](README.md). |
 
-Gli artefatti già scaricati sono nella stessa Work, in `linearb-evidence/artifacts/`. Codice e tabelle sono in `linearb-audit/audit/linear_b_20261204/`. I log locali sono in `linearb-evidence/sources/`. I job scientifici e il test finale sono rimasti intatti.
+Il test finale resta sigillato. Tutti gli interventi diagnostici sono locali. Non sono stati avviati job.
