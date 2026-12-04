@@ -1,6 +1,6 @@
 # Punto di ripresa dell’audit di Lineare B
 
-Base scientifica del branch `2be0400774eccab9832ab57cc6e3dee50d2ae786`. Prima fotografia salvata con `310888c943e46208300a15a2dae3a0ebdb5b9ce7`. Inventario finale dei risultati pubblicati **4 dicembre 2026, 16:21 UTC**.
+Base scientifica del branch `2be0400774eccab9832ab57cc6e3dee50d2ae786`. Prima fotografia salvata con `310888c943e46208300a15a2dae3a0ebdb5b9ce7`. Le tabelle, i controlli e le prime tre figure sono stati versionati con [e829863](https://github.com/Fede-8799/DecipherUnsegmented/commit/e8298633f055c732caf570bbcdc6348f3234ddf5). Il report finale aggiunge la matrice delle 40 corrispondenze. Inventario finale dei risultati pubblicati **4 dicembre 2026, 16:21 UTC**.
 
 | Fase | Verifica completata | Evidenza o prossima azione |
 |---|---|---|

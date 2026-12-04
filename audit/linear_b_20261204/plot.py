@@ -59,5 +59,36 @@ def training():
     fig.savefig(ROOT/"loss_lessico.png",bbox_inches="tight");plt.close(fig)
 
 
+def pairs():
+    from matplotlib.colors import LogNorm
+    data = pd.read_csv(ROOT / "phone_correspondences.csv")
+    pairs = sorted(set(zip(data.unicode_reading, data.known_ipa)))
+    ylabel = [f"{phone} → {reading}" for reading, phone in pairs]
+    widths = [data.loc[data.arm == arm, "step"].nunique() for arm in LABELS]
+    fig, axes = plt.subplots(1, len(LABELS), figsize=(13.1, 9.9), sharey=True,
+                             gridspec_kw={"width_ratios": widths})
+    for ax, (arm, title) in zip(axes, LABELS.items()):
+        sub = data[data.arm == arm]
+        mat = sub.pivot(index=["unicode_reading", "known_ipa"], columns="step",
+                        values="probability").reindex(pairs)
+        assert mat.notna().all().all()
+        ax.grid(False)
+        im = ax.imshow(mat.clip(lower=1e-8).values, aspect="auto", interpolation="nearest",
+                       cmap="viridis", norm=LogNorm(vmin=1e-8, vmax=1.))
+        ax.set_title(title, fontsize=10.5)
+        ax.set_xticks(range(len(mat.columns)), labels=mat.columns, rotation=55, fontsize=8)
+        ax.set_yticks(range(len(pairs)), labels=ylabel, fontsize=7)
+        ax.tick_params(axis="y", length=0)
+    fig.subplots_adjust(left=.095, right=.955, top=.895, bottom=.16, wspace=.13)
+    fig.suptitle("Quali corrispondenze ricevono probabilità nei checkpoint?",
+                 x=.09, y=.98, ha="left", fontsize=16, fontweight="bold")
+    fig.text(.09,.94,"Ogni riga associa un fonema greco alla lettura nota di un segno. Ogni colonna è un update osservato. Scala logaritmica comune.",fontsize=10)
+    bar = fig.colorbar(im, cax=fig.add_axes([.22,.067,.57,.016]), orientation="horizontal",
+                       ticks=[1e-8, 1e-6, 1e-4, 1e-2, 1.])
+    bar.set_label("P(segno | fonema) · valori ≤ 10⁻⁸ nel primo colore")
+    fig.savefig(ROOT / "coppie_fonetiche.png", bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__=="__main__":
-    grid("accuratezza.png");grid("fonetica.png",True);training()
+    grid("accuratezza.png");grid("fonetica.png",True);training();pairs()
