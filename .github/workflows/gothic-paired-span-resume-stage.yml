@@ -16,6 +16,7 @@ on:
         type: number
 permissions:
   contents: read
+  actions: read
 jobs:
   stage:
     name: ${{ inputs.arm }} / ${{ inputs.target }}
@@ -79,9 +80,17 @@ jobs:
           ARM: ${{ inputs.arm }}
         run: python reproduction/restore_gothic_paired_artifact.py "$ARM" "$RUNNER_TEMP/fresh-store"
       - uses: actions/download-artifact@v4
-        if: inputs.previous > 200
+        if: inputs.previous > 200 && inputs.previous != 2400
         with:
           name: gothic-state-${{ inputs.arm }}-${{ inputs.previous }}
+          path: ${{ runner.temp }}/fresh-store
+      - name: Download original verified step-2400 state
+        if: inputs.previous == 2400
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47147111451
+          name: gothic-state-${{ inputs.arm }}-2400
           path: ${{ runner.temp }}/fresh-store
       - name: Initialize, resume or train the scheduled 200 steps
         run: |
@@ -147,6 +156,20 @@ jobs:
               .completed_steps == $target and
               ([.evaluations | to_entries[] | .key | split("_")[1] | tonumber] | sort) == [range(100; $target + 1; 100)]
             ' "$store/pilot-status.json"
+            if (( TARGET == 2600 )); then
+              case "$GOTHIC_SPAN_PILOT_ALPHA" in
+                0) expected=4048; expected_native=2797 ;;
+                0.35) expected=315; expected_native=53 ;;
+                *) exit 1 ;;
+              esac
+              jq -e --argjson c "$expected" --argjson n "$expected_native" '
+                .evaluations["0_2500"] |
+                  .blind_span_top_k["A@10"].matches == $c and
+                  .prefix_top_k_diagnostic["A@10"].matches == $n and
+                  .training_batches_sha256 == "1926a96501997349bdc30946f11a92819cb83fcbded4612dcf8c1da16fd8895b"
+              ' "$store/pilot-status.json"
+              echo "PAIRED_2500_REPLAY_GATE_PASS"
+            fi
             (cd "$store" && sha256sum checkpoint.pt pilot-status.json > SHA256SUMS)
           fi
       - uses: actions/upload-artifact@v4
