@@ -1,4 +1,4 @@
-name: Gothic PROIEL durable training
+name: Gothic proiel Audit C matched-vocabulary training
 on:
   push:
     branches: [reproduction/gothic-proiel-durable]
@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: gothic-proiel-durable-training
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   step_300:
     uses: ./.github/workflows/gothic-proiel-durable-stage.yml

@@ -1,5 +1,6 @@
 """Native Gothic 400x1 training on exact, unpaired 100-percent corpus views."""
 import argparse
+import shutil
 import hashlib
 import json
 import math
@@ -53,7 +54,8 @@ def main(a):
     trainer=manager.trainer
     loader=manager.dl_reg[trainer.tracker.tasks[0]]
     n=len(loader.dataset)
-    assert n==inputs["sequences"] and len(manager.model.vocab)==557
+    expected_vocab_size = 633 if os.environ.get('GOTHIC_AUDIT_C_REFERENCE_VOCAB') == '1' else 557
+    assert n==inputs["sequences"] and len(manager.model.vocab)==expected_vocab_size
     assert len(manager.evaluator.dl.dataset)==n
     sampler=ResumableSampler(loader)
     sampler.validate()
@@ -80,6 +82,8 @@ def main(a):
         tmp=path.with_suffix(".tmp")
         torch.save(payload,tmp)
         tmp.replace(path)
+        if os.environ.get("GOTHIC_AUDIT_C_REFERENCE_VOCAB") == "1" and stage % 100 == 0:
+            shutil.copyfile(path,a.artifacts/f"checkpoint-{stage}.pt")
         status=dict(view=a.view,step=stage,seed=SEED,threads=a.threads,batch="400x1",
             data=inputs,bij_hyper=g.bij_reg_hyper,metrics=metrics,
             scientific_scope="unsupervised training; no labeled accuracy calculated")
@@ -117,7 +121,7 @@ def main(a):
         else:
             # The native DataLoader iterator consumes one torch RNG seed on first use.
             torch.empty((),dtype=torch.int64).random_()
-        print("GOTHIC_UNPAIRED_TRAINING_GATE_PASS",a.view,n,557,SEED,a.threads,flush=True)
+        print("GOTHIC_UNPAIRED_TRAINING_GATE_PASS",a.view,n,expected_vocab_size,SEED,a.threads,flush=True)
         started=time.monotonic()
         for next_step in range(a.start+1,a.steps+1):
             if next_step==2001:

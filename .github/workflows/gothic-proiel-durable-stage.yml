@@ -14,7 +14,7 @@ jobs:
   train:
     name: PROIEL ${{ inputs.start }} to ${{ inputs.stop }}
     runs-on: ubuntu-22.04
-    timeout-minutes: 43
+    timeout-minutes: 180
     env:
       GOTHIC_DETERMINISTIC_CPU: '1'
       OMP_DYNAMIC: 'FALSE'
@@ -53,6 +53,13 @@ jobs:
           python "$scripts/prepare.py" "$CORPUS" "$RUNNER_TEMP/new-gothic/snapshots" "$RUNNER_TEMP/new-gothic/derived" "$RUNNER_TEMP/new-gothic/input" "$RUNNER_TEMP/new-gothic/gomorph.py" "$RUNNER_TEMP/tacl/xib" 2>&1 | tee "$base/evidence/data.log"
           cp "$scripts/SOURCES.md" "$base/evidence/DATA-ATTRIBUTION.md"
           test "$(find "$RUNNER_TEMP/new-gothic/input" -maxdepth 1 -type f | wc -l)" = 3
+      - name: Rebuild fixed native Audit C reference
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic-reference"
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic-reference/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic-reference/sample/manifest.json"
+          cp "$RUNNER_TEMP/gothic-reference/independent/pgm.stems" "$RUNNER_TEMP/new-gothic/input/pgm.stems"
       - uses: actions/download-artifact@v4
         if: inputs.start > 0
         with:
@@ -65,6 +72,7 @@ jobs:
           base="$PWD"
           scripts="$base/reproduction/gothic_new_corpora"
           export PYTHONPATH="$scripts:$base/reproduction:$PYTHONPATH"
+          export GOTHIC_AUDIT_C_REFERENCE_VOCAB=1
           cd "$RUNNER_TEMP/tacl/xib"
           run_model() {
             local label="$1"
@@ -115,6 +123,18 @@ jobs:
           if (( START < 2001 && STOP >= 2001 )); then grep -q 'BIJ_TRANSITION step=2000 100->10' "$base/evidence/train.log"; fi
           jq -e --argjson stop "$STOP" '.step == $stop and .seed == 83017 and .view == "proiel-biblical-control" and .data.engine_sha256 == "d9b44f80d6c574598dfdd573b9c7acbde9e0e0d32e39151671a4dd4f0680e21c" and .data.words == 40515 and .data.sequences == 4746 and .data.training_label_rows == 0 and .data.training_fraction == 1' "$base/evidence/status.json"
           (cd "$base/evidence" && sha256sum latest.pt status.json > SHA256SUMS)
+      - name: Score frozen checkpoints with native and blind C
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          scripts="$base/reproduction/gothic_new_corpora"
+          export PYTHONPATH="$scripts:$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          for step in $(seq "$((START+100))" 100 "$STOP"); do
+            python "$scripts/evaluate_audit_c.py" "$RUNNER_TEMP/gothic-reference/independent/gothic-pgm.tsv" "$RUNNER_TEMP/new-gothic/input/pgm.stems" "$base/evidence/checkpoint-$step.pt" "$RUNNER_TEMP/audit-$step" "$base/evidence/audit-$step.json" 2>&1 | tee "$base/evidence/audit-$step.log"
+            rm "$base/evidence/checkpoint-$step.pt"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: proiel-${{ github.run_id }}-step-${{ inputs.stop }}
