@@ -72,6 +72,44 @@ jobs:
           grep -q "DISJOINT_V2_STAGE_COMPLETE $STOP" "$base/stage.log"
           if (( START > 0 )); then grep -q "DISJOINT_V2_RESUME_GATE_PASS $START" "$base/stage.log"; fi
           (cd "$base/evidence" && sha256sum checkpoint.pt > SHA256SUMS)
+      - uses: actions/download-artifact@v4
+        if: inputs.start > 0
+        with:
+          name: epo-v2-eval-${{ inputs.reference }}-${{ inputs.start }}
+          path: previous-eval
+      - uses: actions/download-artifact@v4
+        if: inputs.start > 500
+        with:
+          name: epo-v2-baseline-${{ inputs.reference }}
+          path: baseline
+      - name: Compute pre-registered deterministic metrics on evaluation only
+        env:
+          START: ${{ inputs.start }}
+          STOP: ${{ inputs.stop }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          prev="$base/evidence"
+          initial="$base/evidence"
+          if (( START > 0 )); then prev="$base/previous-eval/evidence"; fi
+          if (( START == 500 )); then initial="$prev"; fi
+          if (( START > 500 )); then initial="$base/baseline"; fi
+          python reproduction/analyze_esperanto_disjoint_v2.py --current "$base/evidence" --initial "$initial" --previous "$prev" --step "$STOP" --previous-step "$START"
+          if (( START == 0 )); then
+            python reproduction/analyze_esperanto_disjoint_v2.py --current "$base/evidence" --initial "$initial" --previous "$prev" --step 0 --previous-step 0
+          fi
+      - uses: actions/upload-artifact@v4
+        if: inputs.start == 0
+        with:
+          name: epo-v2-baseline-${{ inputs.reference }}
+          path: |
+            evidence/scores-0.npz
+            evidence/words-0.json
+            evidence/alignment-0.json
+            evidence/rank-vocab.json
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: epo-v2-state-${{ inputs.reference }}-${{ inputs.stop }}
@@ -92,5 +130,7 @@ jobs:
             evidence/self-metrics-*.json
             evidence/rank-vocab.json
             evidence/training-diagnostics.json
+            evidence/analysis-*.json
+            evidence/word-metrics-*.csv
           if-no-files-found: warn
           retention-days: 30
