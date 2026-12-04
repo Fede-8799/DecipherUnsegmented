@@ -1,5 +1,6 @@
 """Native Gothic 400x1 training on exact, unpaired 100-percent corpus views."""
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -10,12 +11,12 @@ from unittest.mock import patch
 
 import torch
 from dev_misc.arglib import set_argument
-from dev_misc.trainlib import Metrics
+from dev_misc.trainlib import Metric, Metrics
 from xib.aligned_corpus.char_set import CharSetFactory
 from xib.aligned_corpus.corpus import Stem
 from prepare import EXPECTED, gate
 from run_gothic_full_native import (ResumableSampler, ExtractManager, LogTensor,
-    initiate, parse_args, patch_named_tensors, reg, register_tensor_cls, rng_state,
+    initiate, parse_args, patch_named_tensors, reg, register_tensor_cls, restore_rng, rng_state,
     set_random_seeds, show_args, g)
 
 SEED=83017
@@ -54,15 +55,24 @@ def main(a):
     assert len(manager.evaluator.dl.dataset)==n
     sampler=ResumableSampler(loader)
     sampler.validate()
+    def batch_fingerprint():
+        state, pending = rng_state(), sampler.pending
+        try:
+            batches = [sampler.next_indices() for _ in range(12)]
+        finally:
+            restore_rng(state)
+            sampler.pending = pending
+        return hashlib.sha256(json.dumps(batches).encode()).hexdigest()
+
     def disallow_evaluate(*_args,**_kwargs):
         raise AssertionError("Evaluation is not enabled in these unpaired training jobs")
     def dump(stage,accum,metrics):
-        payload=dict(version=1,protocol="gothic-new-full-native-400x1-unpaired-v1",inputs=inputs,
+        payload=dict(version=2,protocol="gothic-new-full-native-400x1-unpaired-v1",inputs=inputs,
             step=stage,phase="post_train_step",seed=SEED,threads=a.threads,
             model=trainer.model.state_dict(),optimizer=trainer.optimizer.state_dict(),
             schedule={n:getattr(trainer,n) for n in SCHEDULE},bij_hyper=g.bij_reg_hyper,
             counters={n:trainer.tracker[n].value for n in COUNTERS},
-            rng=rng_state(),pending=sampler.pending,
+            rng=rng_state(),pending=sampler.pending,next_batches=batch_fingerprint(),
             accum=[(m.name,m.value,m.weight if m.report_mean else None,m.report_mean) for m in accum])
         path=a.artifacts/"latest.pt"
         tmp=path.with_suffix(".tmp")
@@ -82,12 +92,32 @@ def main(a):
     def train(dl_reg):
         assert trainer.global_step==0
         set_argument("bij_reg_hyper",100.0,_force=True)
-        # The native DataLoader iterator consumes one torch RNG seed on first use.
-        torch.empty((),dtype=torch.int64).random_()
-        print("GOTHIC_UNPAIRED_TRAINING_GATE_PASS",a.view,n,557,SEED,a.threads,flush=True)
         accum=Metrics()
+        if a.resume:
+            state=torch.load(a.resume,map_location="cpu")
+            assert state["version"]==2 and state["protocol"]=="gothic-new-full-native-400x1-unpaired-v1"
+            assert state["inputs"]==inputs and state["seed"]==SEED and state["threads"]==a.threads
+            assert state["phase"]=="post_train_step" and state["step"]==a.start
+            assert state["bij_hyper"]==(100 if a.start<=2000 else 10)
+            assert set(state["schedule"])==set(SCHEDULE) and set(state["counters"])==set(COUNTERS)
+            trainer.model.load_state_dict(state["model"],strict=True)
+            trainer.optimizer.load_state_dict(state["optimizer"])
+            for name,value in state["schedule"].items():
+                setattr(trainer,name,value)
+            for name,value in state["counters"].items():
+                trainer.tracker[name]._pbar.count=value
+            sampler.pending=state["pending"]
+            accum=Metrics(*(Metric(n,v,w,report_mean=r) for n,v,w,r in state["accum"]))
+            set_argument("bij_reg_hyper",state["bij_hyper"],_force=True)
+            restore_rng(state["rng"])
+            assert trainer.global_step==a.start and batch_fingerprint()==state["next_batches"]
+            print("GOTHIC_RESUME_GATE_PASS",a.start,state["next_batches"],flush=True)
+        else:
+            # The native DataLoader iterator consumes one torch RNG seed on first use.
+            torch.empty((),dtype=torch.int64).random_()
+        print("GOTHIC_UNPAIRED_TRAINING_GATE_PASS",a.view,n,557,SEED,a.threads,flush=True)
         started=time.monotonic()
-        for next_step in range(1,a.steps+1):
+        for next_step in range(a.start+1,a.steps+1):
             if next_step==2001:
                 set_argument("bij_reg_hyper",10.0,_force=True)
                 print("BIJ_TRANSITION step=2000 100->10",flush=True)
@@ -120,6 +150,10 @@ if __name__=="__main__":
     for k in ("inputs","logs","artifacts"):p.add_argument(k,type=Path)
     p.add_argument("--threads",type=int,default=4,choices=(1,4))
     p.add_argument("--steps",type=int,default=3000)
+    p.add_argument("--start",type=int,default=0)
+    p.add_argument("--resume",type=Path)
     a=p.parse_args()
-    assert 1<=a.steps<=3000
+    assert 0<=a.start<a.steps<=3000 and bool(a.resume)==bool(a.start)
+    if a.resume:
+        assert a.resume.resolve()!=(a.artifacts/"latest.pt").resolve()
     main(a)
