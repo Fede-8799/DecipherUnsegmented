@@ -1,0 +1,35 @@
+name: Gothic record six seeds to 4200
+on:
+  push:
+    branches: [reproduction/gothic-record-seed-replicas]
+    paths: ['.github/workflows/gothic-record-six-seeds.yml']
+permissions:
+  contents: read
+concurrency:
+  group: gothic-record-six-seeds
+  cancel-in-progress: false
+jobs:
+  replica:
+    name: ${{ matrix.profile }}-${{ matrix.seed }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - seed: 83018
+            profile: baseline
+          - seed: 83019
+            profile: baseline
+          - seed: 83020
+            profile: baseline
+          - seed: 83021
+            profile: baseline
+          - seed: 83022
+            profile: plus
+          - seed: 83023
+            profile: minus
+    uses: ./.github/workflows/gothic-record-replica-chain.yml
+    with:
+      arm: ${{ matrix.profile }}-${{ matrix.seed }}
+      profile: ${{ matrix.profile }}
+      seed: ${{ matrix.seed }}
