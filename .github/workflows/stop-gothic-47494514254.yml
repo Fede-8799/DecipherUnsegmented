@@ -1,0 +1,16 @@
+# One-off stop of the Gothic chain requested by the repository owner.
+name: Stop Gothic run 47494514254
+on:
+  push:
+    branches: [reproduction/gothic-native-10000]
+    paths: ['.github/workflows/stop-gothic-47494514254.yml']
+permissions: {}
+concurrency:
+  group: gothic-native-extension-10000
+  cancel-in-progress: true
+jobs:
+  acknowledge:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 1
+    steps:
+      - run: echo "Cancellation requested. No training or data changes."
