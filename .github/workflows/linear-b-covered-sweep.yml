@@ -1,0 +1,160 @@
+name: Linear B complete coverage and distractor sweep
+on:
+  push:
+    paths: ['.github/workflows/linear-b-covered-sweep.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arm: closed-0, pct: 0, lag: lag2, steps: 100, seed: 74824}
+          - {arm: closed-25, pct: 25, lag: lag2, steps: 100, seed: 74824}
+          - {arm: closed-50, pct: 50, lag: lag2, steps: 100, seed: 74824}
+          - {arm: closed-75, pct: 75, lag: lag2, steps: 100, seed: 74824}
+          - {arm: closed-original, pct: 100, lag: lag2, steps: 100, seed: 74824}
+          - {arm: closed-0-lag1, pct: 0, lag: lag1, steps: 100, seed: 74824}
+          - {arm: closed-0-seed, pct: 0, lag: lag2, steps: 100, seed: 74827}
+          - {arm: heldout-full, pct: 100, lag: lag2, steps: 20, seed: 74824}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    env:
+      ARM: ${{ matrix.arm }}
+      PCT: ${{ matrix.pct }}
+      LAG: ${{ matrix.lag }}
+      STEPS: ${{ matrix.steps }}
+      SEED: ${{ matrix.seed }}
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 18cd8e1186636360f81f91da32b944000b73bc07
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-lists
+          run-id: '46861691124'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/data/blind
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Coverage-gated unpaired learning and diagnostic evaluation
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o "$RUNNER_TEMP/source.cog"
+          mkdir -p evidence
+          python - <<'PY' 2>&1 | tee evidence/run.log
+          import os, math, json, hashlib, random
+          from pathlib import Path
+          from types import SimpleNamespace
+          import numpy as np
+          import torch
+          from benchmark_inputs import safe_inputs
+          from linear_b_benchmark import read_json,write_json,sha
+          from frozen_flow.protocol import TRAIN,VOCAB,DEV
+          from mit2019.run import build_model
+          from mit2019.training import FlowTraining,Schedule
+          from mit2019.flow import solve_global_flow
+          from syllabic_gap_sweep import install
+          a=SimpleNamespace(out=Path("evidence").resolve(),seed=int(os.environ["SEED"]),band=20,threads=4,edit_penalty=3.5,norm_ratio=.2)
+          arm=os.environ["ARM"]; pct=int(os.environ["PCT"]); lag=os.environ["LAG"]; steps=int(os.environ["STEPS"])
+          labels,original=safe_inputs(Path(os.environ["RUNNER_TEMP"])/"source.cog")
+          blind=Path(os.environ["DATA"])/"blind"
+          assert sha(blind/"train.json")==TRAIN and sha(blind/"candidate_vocabulary.json")==VOCAB and sha(blind/"dev.json")==DEV
+          assert set(original)==set(read_json(blind/"candidate_vocabulary.json"))
+          train=sorted(read_json(blind/"train.json")); dev=sorted(labels["dev"])
+          assert len(train)==735 and len(dev)==92 and not set(train)&set(dev)
+          gold={y for w in dev for y in labels["dev"][w]}
+          assert len(gold)==132 and gold<=set(original)
+          extras=sorted(set(original)-gold,key=lambda w:(hashlib.sha256(("74824:distractor:"+w).encode()).hexdigest(),w))
+          subsets={str(p):gold|set(extras[:math.ceil(len(gold)*p/(100-p))]) for p in (0,25,50,75)}
+          subsets["original"]=set(original)
+          heldout=arm=="heldout-full"
+          # Transductive controlled arms use the 92 unpaired source strings.
+          # Heldout arm uses only 735 training strings for gradient updates;
+          # dev strings supply alphabet metadata only, never updates.
+          sources=train+dev if heldout else dev
+          candidates=sorted(subsets["original" if pct==100 else str(pct)])
+          del labels["train"]
+          install(.5)
+          model,glyphs,lengths,identity,charset=build_model(a,sources,candidates)
+          aliases=identity["greek_aliases"]; forms=identity["ipa_forms"]
+          assert {w for group in aliases for w in group}==set(candidates)
+          assert all(set(w)<=set(charset) for w in dev)
+          dev_glyphs=glyphs[-92:]; dev_lengths=lengths[-92:]
+          train_glyphs=glyphs[:735] if heldout else glyphs
+          train_lengths=lengths[:735] if heldout else lengths
+          demand=len(train_lengths)
+          assert demand<=len(forms)
+          gold_columns={w:[j for j,g in enumerate(aliases) if set(g)&set(labels["dev"][w])] for w in dev}
+          assert all(gold_columns.values())
+          manifest=dict(arm=arm,seed=a.seed,lag=lag,steps=steps,training_rows=len(train_lengths),dev_rows=92,source_inventory_uses_dev=True,
+              scope="heldout with dev alphabet metadata" if heldout else "transductive closed-set diagnostic, gold-derived vocabulary, no paired training labels",
+              candidate_spellings=len(candidates),candidate_ipa=len(forms),gold_spellings=len(gold),distractors=len(set(candidates)-gold),
+              distractor_fraction=len(set(candidates)-gold)/len(candidates),lexical_coverage=92,flow_demand=demand,eval_gold_alternatives=132)
+          write_json(a.out/"manifest.json",manifest)
+          write_json(a.out/"candidates.json",candidates)
+          print("COVERAGE_PREFLIGHT",json.dumps(manifest),flush=True)
+          def evaluate(step):
+              model.eval(); blocks=[]
+              with torch.no_grad():
+                  for xx,ll in zip(dev_glyphs.split(8),dev_lengths.split(8)):
+                      blocks.append(model.score_words(xx,ll,lag).log_probs.detach().cpu().numpy())
+              raw=np.concatenate(blocks)
+              assert raw.shape==(92,len(forms))
+              assert not np.isnan(raw).any()
+              finite=np.isfinite(raw)
+              reach=[w for i,w in enumerate(dev) if any(finite[i,j] for j in gold_columns[w])]
+              if step==0:
+                  assert len(reach)==92,("Unreachable answers",sorted(set(dev)-set(reach)))
+                  # Gold-only max matching is an oracle diagnostic, never training input.
+                  costs=np.full_like(raw,np.inf,dtype=np.float64)
+                  for i,w in enumerate(dev):
+                      for j in gold_columns[w]:
+                          if finite[i,j]: costs[i,j]=0
+                  lo,hi=0,92
+                  while lo<hi:
+                      mid=(lo+hi+1)//2
+                      try:solve_global_flow(costs,mid,random.Random(a.seed));lo=mid
+                      except RuntimeError:hi=mid-1
+                  manifest["oracle_global_max_correct"]=lo
+                  write_json(a.out/"manifest.json",manifest)
+                  print("ORACLE_GATE_PASS",len(reach),lo,flush=True)
+              result={}
+              filters=subsets if heldout else {"arm":set(candidates)}
+              for key,allowed in filters.items():
+                  ranked_rows=[]
+                  for i,w in enumerate(dev):
+                      ranked=[y for j in np.argsort(-raw[i],kind="stable") if finite[i,j] for y in aliases[int(j)] if y in allowed]
+                      rank=next((k for k,y in enumerate(ranked,1) if y in labels["dev"][w]),None)
+                      ranked_rows.append(dict(id=w,rank=rank))
+                  hits={str(k):sum(r["rank"] is not None and r["rank"]<=k for r in ranked_rows) for k in (1,5,10)}
+                  result[key]=dict(hits=hits,accuracy={k:v/92 for k,v in hits.items()},rows=ranked_rows)
+              np.save(a.out/("raw-%d.npy"%step),raw)
+              write_json(a.out/("eval-%d.json"%step),dict(step=step,reachable=len(reach),metrics=result))
+              print("COVERED_EVAL",step,len(reach),json.dumps({k:v["hits"] for k,v in result.items()}),flush=True)
+          evaluate(0)
+          schedule=Schedule(300,10,demand,max(1,math.ceil(demand/10)),2,0,8,.005,lag)
+          trainer=FlowTraining(model,train_glyphs,train_lengths,forms,schedule,a.seed)
+          def persist():
+              temp=a.out/"checkpoint.tmp"
+              torch.save(dict(manifest=manifest,identity=identity,charset=charset,trainer=trainer.state_dict()),temp)
+              temp.replace(a.out/"checkpoint.pt")
+              write_json(a.out/"status.json",dict(updates=trainer.updates,rounds=trainer.rounds_done,flow=trainer.history))
+          for target in sorted({5,10,20,50,100}&set(range(1,steps+1))|{steps}):
+              trainer.run(persist,target);persist()
+              rng=torch.get_rng_state()
+              try:evaluate(target)
+              finally:torch.set_rng_state(rng)
+          print("COVERED_COMPLETE",arm,flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: linear-b-covered-${{ matrix.arm }}
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: warn
