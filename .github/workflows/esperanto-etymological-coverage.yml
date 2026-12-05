@@ -1,0 +1,261 @@
+name: Esperanto nine-arm corrected etymological coverage
+on:
+  push:
+    paths: ['.github/workflows/esperanto-etymological-coverage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47374279311
+          name: epo-v2-input-epo
+          path: historical
+      - name: Extract explicit etymology links from Wiktionary
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 'https://kaikki.org/dictionary/Esperanto/kaikki.org-dictionary-Esperanto.jsonl' -o dictionary.jsonl
+          python3 - <<'PY'
+          import json,csv,hashlib,re,unicodedata,collections
+          from pathlib import Path
+          def norm(w):return unicodedata.normalize("NFC",w.strip().casefold())
+          old=Path("historical")
+          manifest=json.loads((old/"manifest.json").read_text())
+          for n,h in manifest["files"].items():assert hashlib.sha256((old/n).read_bytes()).hexdigest()==h,n
+          def words(n):
+              with (old/n).open(encoding="utf8") as f:return [r["lost_token"].split(";")[1] for r in csv.DictReader(f,delimiter="\t")]
+          train=words("corpus.tsv"); cal=words("calibration.tsv"); test=words("holdout.tsv")
+          assert len(cal)==1000 and len(test)==5000 and not set(train)&set(cal+test)
+          codes={"fr":"fra","it":"ita","la":"lat","de":"deu","ru":"rus","es":"spa","pt":"por","ro":"ron","ca":"cat","fi":"fin","tr":"tur"}
+          pos={"1":"en","2":"fr","3":"de","4":"it","5":"la","6":"pl","7":"ru"}
+          direct=collections.defaultdict(list); parents=collections.defaultdict(set)
+          def add(w,code,form,kind):
+              form=norm(form)
+              if code in codes and re.fullmatch(r"[^\W\d_]+(?:[-ʼ'][^\W\d_]+)*",form) and len(form)<=40:
+                  rec=dict(language=codes[code],word=form,source_word=w,template=kind)
+                  if rec not in direct[w]:direct[w].append(rec)
+          for line in Path("dictionary.jsonl").open(encoding="utf8"):
+              e=json.loads(line)
+              if e.get("lang_code")!="eo":continue
+              w=norm(e.get("word",""))
+              for t in e.get("etymology_templates",[]):
+                  name=t.get("name","").lower().strip(); args=t.get("args",{})
+                  if name=="eo-der":
+                      for k,v in args.items():
+                          code=pos.get(k,k)
+                          if isinstance(v,str):add(w,code,v,name)
+                  elif name in ("bor","borrowed","der","derived","inh","inherited","lbor","learned borrowing","slbor","semi-learned borrowing") and args.get("1")=="eo":
+                      add(w,args.get("2",""),args.get("3",""),name)
+              for sense in e.get("senses",[]):
+                  for p in sense.get("form_of",[]):
+                      if p.get("word"):parents[w].add(norm(p["word"]))
+          labels={}
+          for w in cal+test:
+              links=list(direct[w])
+              # Only follow documented inflection links, not heuristic suffix stripping.
+              for parent in sorted(parents[w]):
+                  for v in direct[parent]:
+                      r=dict(v,inflection_of=parent)
+                      if r not in links:links.append(r)
+              if links:labels[w]=links
+          counts=collections.Counter()
+          for w,links in labels.items():
+              for c in {v["language"] for v in links}:counts[c]+=1
+          out=Path("etym");out.mkdir()
+          data=dict(source="https://kaikki.org/dictionary/Esperanto/kaikki.org-dictionary-Esperanto.jsonl",sha256=hashlib.sha256(Path("dictionary.jsonl").read_bytes()).hexdigest(),labels=labels,counts=dict(counts),total_eval=len(cal+test),scope="explicit etymology templates, direct borrowing/derivation and documented inflections; not exhaustive")
+          assert len(labels)>0, "No supported documented etymologies extracted"
+          (out/"etymology.json").write_text(json.dumps(data,ensure_ascii=False,sort_keys=True))
+          print("ETYMOLOGY_PREFLIGHT",json.dumps({k:v for k,v in data.items() if k!="labels"}),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epo-documented-etymologies
+          path: etym/
+          retention-days: 30
+  train:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        reference: [epo, fra, ita, lat, deu, rus, tur, fin, rom]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    env:
+      REF: ${{ matrix.reference }}
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0.35'
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 45cea86c169a1642d2fa4155564969a348959039
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47374279311
+          name: epo-v2-input-${{ matrix.reference }}
+          path: historical
+      - uses: actions/download-artifact@v4
+        with:
+          name: epo-documented-etymologies
+          path: etym
+      - name: Install pinned model
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+      - name: Replace capped lists with documented gold and controlled fillers
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$PWD/reproduction:$PYTHONPATH"
+          python - <<'PY'
+          import os,json,csv,hashlib,collections,shutil,re,subprocess
+          from pathlib import Path
+          from run_esperanto_disjoint_v2 import target_ipa,VOICES,ROMANCE,digest,family
+          from xib.aligned_corpus.ipa_sequence import IpaSequence
+          ref=os.environ["REF"]; ml="epo_ref" if ref=="epo" else ref
+          old=Path("historical"); out=Path("prepared");out.mkdir()
+          m=json.loads((old/"manifest.json").read_text())
+          assert m["reference"]==ref and m["vocab_size"]==5000
+          for n,h in m["files"].items():assert digest(old/n)==h,n
+          def words(n):
+              with (old/n).open(encoding="utf8") as f:return [r["lost_token"].split(";")[1] for r in csv.DictReader(f,delimiter="\t")]
+          train=words("corpus.tsv");cal=words("calibration.tsv");test=words("holdout.tsv")
+          assert len(cal)==1000 and len(test)==5000 and not set(train)&set(cal+test)
+          data=json.loads(Path("etym/etymology.json").read_text())
+          allowed=set(ROMANCE if ref=="rom" else [ref])
+          expected={}; provenance={}; errors=[]
+          def convert(lang,w):
+              if lang=="epo":raw=target_ipa("epo",w);assert raw
+              else:
+                  raw=subprocess.run(["espeak-ng","-q","--ipa=1","-v",VOICES[lang],w],capture_output=True,text=True,check=True).stdout
+                  raw=re.sub(r"[\sˈˌː_\u200d\u200c]","",raw).replace("g","ɡ")
+              seq=IpaSequence(ml,raw);_=seq.feature_matrix
+              assert 1<=len(seq)<=30
+              return str(seq)
+          cache={}
+          for w in cal+test:
+              links=[dict(language="epo",word=w,template="identity")] if ref=="epo" else [v for v in data["labels"].get(w,[]) if v["language"] in allowed]
+              if not links:continue
+              expected[w]=set()
+              for v in links:
+                  k=(v["language"],v["word"])
+                  if k not in cache:
+                      try:cache[k]=convert(*k)
+                      except (AssertionError,ValueError,KeyError,AttributeError,RuntimeError,subprocess.CalledProcessError) as e:cache[k]=None
+                  ipa=cache[k]
+                  if ipa is None:
+                      errors.append(dict(source=w,reference=v));continue
+                  expected[w].add(ipa)
+                  info=dict(language=k[0],word=k[1],frequency=1)
+                  provenance.setdefault(ipa,{"primary":info,"aliases":[]})
+                  if info not in provenance[ipa]["aliases"]:provenance[ipa]["aliases"].append(info)
+          old_vocab=json.loads((old/"vocab-provenance.json").read_text())
+          required=set(provenance)
+          # Preserve all gold before filling the original 5000 candidate budget.
+          # Self-control uses all 6000 held-out/calibration identities, no truncation.
+          budget=max(5000,len(required))
+          for ipa,v in sorted(old_vocab.items(),key=lambda t:hashlib.sha256(("83017:"+t[0]).encode()).hexdigest()):
+              if len(provenance)>=budget:break
+              if ipa not in provenance:provenance[ipa]=v
+          annotated=len(expected); covered=sum(bool(v) for v in expected.values())
+          report=dict(reference=ref,annotated=annotated,covered=covered,unannotated=6000-annotated,
+              missing_alternatives=errors,gold_unique_ipa=len(required),vocab_size=len(provenance),
+              distractors=len(provenance)-len(required),historical_gold_ipa_coverage=sum(bool(v&set(old_vocab)) for v in expected.values()),
+              source_sha256=data["sha256"],scope="documented etymological links only; no labels fabricated; control languages may have no annotations")
+          (out/"coverage.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print("ETO_COVERAGE_PREFLIGHT",json.dumps(report,ensure_ascii=False),flush=True)
+          # Fail on missing alternatives; never silently drop a labelled answer.
+          assert covered==annotated and not errors,report
+          if ref not in ("tur","fin"):assert annotated>0,report
+          for name in ("corpus.tsv","calibration.tsv","holdout.tsv"):shutil.copyfile(old/name,out/name)
+          (out/"reference.stems").write_text("".join(f"{ml};0~{len(v['primary']['word'])-1}@{v['primary']['word']}:{{{ipa}}};{v['primary']['word']}\n" for ipa,v in sorted(provenance.items())),encoding="utf8")
+          (out/"vocab-provenance.json").write_text(json.dumps(provenance,ensure_ascii=False))
+          (out/"etym-gold.json").write_text(json.dumps({w:sorted(v) for w,v in expected.items()},ensure_ascii=False))
+          m.update(vocab_size=len(provenance),etymology_coverage=report)
+          m["files"]={n:digest(out/n) for n in m["files"]}
+          (out/"manifest.json").write_text(json.dumps(m,ensure_ascii=False,sort_keys=True))
+          PY
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          p=Path("reproduction/run_esperanto_disjoint_v2.py");s=p.read_text()
+          m=json.loads(Path("prepared/manifest.json").read_text())
+          s=s.replace("N=5000","N="+str(m["vocab_size"]),1)
+          old='"--no_save_alignment","--bij_reg_hyper","100","--random_seed","83017","--segmented","--span_candidates","oracle_word"]'
+          assert s.count(old)==1
+          s=s.replace(old,old[:-1]+',"--min_word_length","1","--max_word_length","30"]')
+          old='    selected=json.loads((a.prepared/"vocab-provenance.json").read_text())'
+          assert s.count(old)==1
+          s=s.replace(old,old+'\n    etym_gold=json.loads((a.prepared/"etym-gold.json").read_text())')
+          old='                            if a.reference=="epo":'
+          assert s.count(old)==1
+          s=s.replace(old,'                            if form in etym_gold:')
+          old='correct=[k for k,v in enumerate(vocab_ipa) if any(x["word"]==form for x in selected[v]["aliases"]) and bool(valid[k])]'
+          assert s.count(old)==1
+          s=s.replace(old,'correct=[k for k,v in enumerate(vocab_ipa) if v in etym_gold[form] and bool(valid[k])]')
+          old='            assert n==CAL_N+TEST_N'
+          assert s.count(old)==1
+          s=s.replace(old,old+'''
+                      assert sum(self_gold[x+"_total"] for x in ("calibration","holdout"))==len(etym_gold)
+                      assert all(self_gold[x+"_covered"]==self_gold[x+"_total"] for x in ("calibration","holdout")), dict(self_gold)
+                      print("ETYMOLOGY_MODEL_COVERAGE_GATE_PASS",step,dict(self_gold),flush=True)
+          '''.rstrip())
+          old='        assert bool(a.resume)==bool(a.start) and 0<=a.start<a.stop<=3000 and a.stop-a.start==500'
+          assert s.count(old)==1
+          s=s.replace(old,'        assert bool(a.resume)==bool(a.start) and 0<=a.start<a.stop<=3000 and a.stop-a.start in (100,500)')
+          p.write_text(s)
+          PY
+          python -m py_compile reproduction/run_esperanto_disjoint_v2.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: epo-eto-input-${{ matrix.reference }}
+          path: prepared/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Train first 100 steps after model coverage gate
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_esperanto_disjoint_v2.py" --mode train --prepared "$base/prepared" --out "$base/evidence" --reference "$REF" --start 0 --stop 100 2>&1 | tee "$base/stage.log"
+          grep -q 'ETYMOLOGY_MODEL_COVERAGE_GATE_PASS 0' "$base/stage.log"
+          grep -q 'DISJOINT_V2_STAGE_COMPLETE 100' "$base/stage.log"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: epo-eto-result-${{ matrix.reference }}
+          path: |
+            stage.log
+            evidence/checkpoint.pt
+            evidence/self-metrics-*.json
+            evidence/words-*.json
+            evidence/rank-vocab.json
+            evidence/alignment-*.json
+            evidence/training-diagnostics.json
+            evidence/scores-*.npz
+          if-no-files-found: warn
+          retention-days: 30
