@@ -1,0 +1,173 @@
+name: Esperanto base 25 percent corrected retry
+on:
+  push:
+    paths: ['.github/workflows/esperanto-base25-retry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [base]
+        pct: [25]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    env:
+      MODE: ${{ matrix.mode }}
+      PCT: ${{ matrix.pct }}
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0.35'
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 45cea86c169a1642d2fa4155564969a348959039
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47374279311
+          name: epo-v2-input-epo
+          path: historical
+      - name: Install pinned runtime
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+      - name: Construct gold-complete lists from historical independent splits
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$PWD/reproduction:$PYTHONPATH"
+          python - <<'PY'
+          import os,sys,json,csv,hashlib,math,shutil,collections
+          from pathlib import Path
+          from run_esperanto_disjoint_v2 import family,target_ipa,digest
+          from xib.aligned_corpus.ipa_sequence import IpaSequence
+          old=Path("historical"); out=Path("prepared");out.mkdir()
+          manifest=json.loads((old/"manifest.json").read_text())
+          assert manifest["reference"]=="epo" and manifest["vocab_size"]==5000
+          for n,h in manifest["files"].items():assert digest(old/n)==h,n
+          def words(name):
+              with (old/name).open(encoding="utf-8") as f:
+                  return [r["lost_token"].split(";")[1] for r in csv.DictReader(f,delimiter="\t")]
+          train=words("corpus.tsv");cal=words("calibration.tsv");test=words("holdout.tsv")
+          assert len(cal)==1000 and len(test)==5000 and len(set(cal+test))==6000
+          assert not set(train)&set(cal+test)
+          assert not {family(w) for w in train}&{family(w) for w in cal+test}
+          mode=os.environ["MODE"];pct=int(os.environ["PCT"])
+          def canonical(w):
+              raw=target_ipa("epo",w)
+              assert raw is not None,w
+              p=IpaSequence("epo_ref",raw);_=p.feature_matrix
+              return str(p),len(p)
+          def root(w):
+              return family(w) if mode=="base" else w
+          all_lengths=[canonical(x)[1] for w in cal+test for x in (w,family(w))]
+          maxlen=max(10,max(all_lengths));assert maxlen<=20
+          selected={}; gold={}
+          for w in cal+test:
+              b=root(w); ipa,size=canonical(b)
+              assert 1<=size<=maxlen
+              info=dict(language="epo",word=w,frequency=1,normalized=b)
+              if ipa not in selected:
+                  selected[ipa]=dict(primary=dict(language="epo",word=b,frequency=1),aliases=[])
+              selected[ipa]["aliases"].append(info);gold[w]=ipa
+          base_count=len(selected)
+          original=json.loads((old/"vocab-provenance.json").read_text())
+          pool={}
+          for v in original.values():
+              for info in v["aliases"]:
+                  w=info["word"];b=root(w)
+                  try:ipa,size=canonical(b)
+                  except (AssertionError,ValueError,KeyError,AttributeError,RuntimeError):continue
+                  if ipa in selected or not 1<=size<=maxlen:continue
+                  pool.setdefault(ipa,dict(primary=dict(language="epo",word=b,frequency=info.get("frequency",1)),aliases=[dict(language="epo",word=w,normalized=b,frequency=info.get("frequency",1))]))
+          n=math.ceil(base_count*pct/(100-pct))
+          historical_pool=len(pool)
+          # Real attested target-train words are independent of held-out families.
+          for w in sorted(train):
+              b=root(w)
+              try:ipa,size=canonical(b)
+              except (AssertionError,ValueError,KeyError,AttributeError,RuntimeError):continue
+              if ipa in selected or not 1<=size<=maxlen:continue
+              info=dict(language="epo",word=b,frequency=1,origin="historical_train_lexicon")
+              pool.setdefault(ipa,dict(primary=info,aliases=[dict(language="epo",word=w,normalized=b,frequency=1,origin="historical_train_lexicon")]))
+          assert len(pool)>=n,(mode,len(pool),n)
+          print("DISTRACTOR_POOL_EXPANDED",historical_pool,len(pool),n,flush=True)
+          for ipa in sorted(pool,key=lambda x:hashlib.sha256(("83017:"+x).encode()).hexdigest())[:n]:selected[ipa]=pool[ipa]
+          assert set(gold.values())<=set(selected)
+          for name in ("corpus.tsv","calibration.tsv","holdout.tsv"):shutil.copyfile(old/name,out/name)
+          (out/"reference.stems").write_text("".join(f"epo_ref;0~{len(v['primary']['word'])-1}@{v['primary']['word']}:{{{ipa}}};{v['primary']['word']}\n" for ipa,v in sorted(selected.items())),encoding="utf-8")
+          (out/"vocab-provenance.json").write_text(json.dumps(selected,ensure_ascii=False))
+          report=dict(mode=mode,training_types=len(train),calibration=1000,holdout=5000,gold_occurrences=6000,gold_unique_ipa=base_count,distractors=n,vocab_size=len(selected),max_word_length=maxlen,coverage=1.0,
+              normalized_forms=sum(root(w)!=w for w in cal+test),note="Gold-derived unpaired evaluation vocabulary; target training stays historically disjoint. Bases are inflection-stripped proxies, not validated roots.")
+          manifest.update(vocab_size=len(selected),covered_protocol=report)
+          manifest["files"]={name:digest(out/name) for name in manifest["files"]}
+          (out/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,sort_keys=True))
+          (out/"coverage.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          (out/"gold-ipa.json").write_text(json.dumps(gold,ensure_ascii=False))
+          print("ESPERANTO_COVERAGE_PREFLIGHT",json.dumps(report),flush=True)
+          PY
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          p=Path("reproduction/run_esperanto_disjoint_v2.py")
+          s=p.read_text()
+          manifest=json.loads(Path("prepared/manifest.json").read_text())
+          n=manifest["vocab_size"]; maxlen=manifest["covered_protocol"]["max_word_length"]
+          s=s.replace("N=5000","N="+str(n),1)
+          old='"--no_save_alignment","--bij_reg_hyper","100","--random_seed","83017","--segmented","--span_candidates","oracle_word"]'
+          assert s.count(old)==1
+          s=s.replace(old,old[:-1]+',"--min_word_length","1","--max_word_length",'+repr(str(maxlen))+']')
+          old='            assert n==CAL_N+TEST_N'
+          assert s.count(old)==1
+          s=s.replace(old,old+'''
+                      assert self_gold["calibration_covered"]==CAL_N and self_gold["holdout_covered"]==TEST_N, dict(self_gold)
+                      print("ESPERANTO_MODEL_COVERAGE_GATE_PASS", dict(self_gold), flush=True)
+          '''.rstrip())
+          old='        assert bool(a.resume)==bool(a.start) and 0<=a.start<a.stop<=3000 and a.stop-a.start==500'
+          assert s.count(old)==1
+          s=s.replace(old,'        assert bool(a.resume)==bool(a.start) and 0<=a.start<a.stop<=3000 and a.stop-a.start in (100,500)')
+          p.write_text(s)
+          PY
+          python -m py_compile reproduction/run_esperanto_disjoint_v2.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epo-covered-input-${{ matrix.mode }}-${{ matrix.pct }}
+          path: prepared/
+          retention-days: 30
+      - name: Verify model reachability and train 100 steps
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_esperanto_disjoint_v2.py" --mode train --prepared "$base/prepared" --out "$base/evidence" --reference epo --start 0 --stop 100 2>&1 | tee "$base/stage.log"
+          grep -q ESPERANTO_MODEL_COVERAGE_GATE_PASS "$base/stage.log"
+          grep -q 'DISJOINT_V2_STAGE_COMPLETE 100' "$base/stage.log"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: epo-covered-result-${{ matrix.mode }}-${{ matrix.pct }}
+          path: |
+            stage.log
+            evidence/checkpoint.pt
+            evidence/self-metrics-*.json
+            evidence/words-*.json
+            evidence/rank-vocab.json
+            evidence/alignment-*.json
+            evidence/training-diagnostics.json
+          if-no-files-found: warn
+          retention-days: 30
