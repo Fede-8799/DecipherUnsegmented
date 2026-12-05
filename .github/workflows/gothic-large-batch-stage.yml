@@ -77,8 +77,36 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python reproduction/restore_gothic_paired_artifact.py initial initial
+      - name: Restore verified checkpoint 2000 from previous run
+        if: inputs.previous == 2000
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="https://api.github.com/repos/Fede-8799/DecipherUnsegmented/actions/artifacts/15919498410"
+          curl -fsS --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$endpoint" > "$RUNNER_TEMP/source-resume-meta.json"
+          jq -e '.id == 15919498410 and .expired == false and .name == "gothic-state-native-1600x1-2000" and .digest == "sha256:38dd0bf05cd4a91e9feaffe74f285dcb1bf532e3adad8445d6893bb7f2156954" and .workflow_run.id == 47364218850 and .workflow_run.head_sha == "5ecdafe6ef6f436c374e6602e7516c9b7d5985dc"' "$RUNNER_TEMP/source-resume-meta.json"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$endpoint/zip" > "$RUNNER_TEMP/source-resume.zip"
+          echo "38dd0bf05cd4a91e9feaffe74f285dcb1bf532e3adad8445d6893bb7f2156954  $RUNNER_TEMP/source-resume.zip" | sha256sum -c -
+          python - "$RUNNER_TEMP" <<'CHECKPOINT_PY'
+          import sys, zipfile
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          dest = root / "fresh-store"
+          dest.mkdir()
+          with zipfile.ZipFile(root / "source-resume.zip") as z:
+              expected = {"checkpoint.pt", "pilot-status.json", "SHA256SUMS"}
+              assert set(z.namelist()) == expected and len(z.infolist()) == 3
+              for item in z.infolist():
+                  assert not item.is_dir() and item.file_size < 20_000_000
+                  assert (item.external_attr >> 16) & 0o170000 != 0o120000
+                  (dest / item.filename).write_bytes(z.read(item))
+          CHECKPOINT_PY
+          (cd "$RUNNER_TEMP/fresh-store" && sha256sum -c SHA256SUMS)
+          jq -e '.completed_steps == 2000 and .evaluations["0_2000"].blind_span_top_k["A@10"].eligible_gold == 7066' "$RUNNER_TEMP/fresh-store/pilot-status.json"
+          echo PINNED_RESUME_2000_PASS
       - uses: actions/download-artifact@v4
-        if: inputs.previous > 0
+        if: inputs.previous > 0 && inputs.previous != 2000
         with:
           name: gothic-state-${{ inputs.arm }}-${{ inputs.previous }}
           path: ${{ runner.temp }}/fresh-store
