@@ -1,0 +1,189 @@
+name: Gothic coverage controlled stage
+on:
+  workflow_call:
+    inputs:
+      distractor_pct:
+        type: number
+        required: true
+      target:
+        type: number
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    env:
+      PCT: ${{ inputs.distractor_pct }}
+      TARGET: ${{ inputs.target }}
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0'
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild exact record corpus and vocabulary
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation"
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic"
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          export PYTHONPATH="$PWD/reproduction:$PYTHONPATH"
+          python - "$RUNNER_TEMP/gothic" "$RUNNER_TEMP/tacl/upstream/xib" <<'PY'
+          import csv,json,sys,hashlib,shutil,os,runpy,math
+          from pathlib import Path
+          from rebuild_gothic_independent import PG_CHARS, PG_IPA, strip_diacritics, check_ipa, stem, sha256
+          from xib.aligned_corpus.corpus import Stem
+          root=Path(sys.argv[1]); ind=root/"independent"
+          corpus=ind/"gothic-pgm.tsv"; original=ind/"pgm.stems"
+          with corpus.open(encoding="utf-8") as f: rows=list(csv.DictReader(f,delimiter="\t"))
+          assert len(rows)==47729 and len({r["sentence_idx"] for r in rows})==3879
+          gold_lines={s for r in rows for s in r["known_stems"].split("|") if s}
+          assert sum(bool(r["known_stems"]) for r in rows)==7066
+          def ipa(lines):
+              return {v for s in lines for v in Stem.from_saved_string(s).ipa}
+          original_lines=set(original.read_text().splitlines())
+          gold=ipa(gold_lines); baseline=ipa(original_lines)
+          assert len(baseline)==633 and len(gold)>0
+          full_lines=original_lines|gold_lines
+          base=ipa(full_lines)
+          pct=int(os.environ["PCT"])
+          n=math.ceil(len(base)*pct/(100-pct))
+          alphabet={u for v in base for u in v.units}
+          get_stem=runpy.run_path(str(Path(sys.argv[2])/"scripts/stemmer_FH.py"))["get_germ_stem"]
+          pool={}
+          if n:
+              for line in (root/"raw"/"pgm.jsonl").open(encoding="utf-8"):
+                  e=json.loads(line)
+                  if e.get("lang_code")!="gem-pro": continue
+                  head=e["word"].lower().lstrip("*")
+                  if not head or not PG_CHARS.fullmatch(strip_diacritics(head)): continue
+                  try:
+                      r=get_stem(head).split("@",1)[1].split(":",1)[0]
+                      raw,size=check_ipa("pgm",strip_diacritics(r).translate(PG_IPA))
+                      if not 4<=size<=10: continue
+                      line=stem("pgm",head,r,0,raw)
+                      values=ipa([line])
+                      if len(values)!=1: continue
+                      v=next(iter(values))
+                      if v in base or not set(v.units)<=alphabet: continue
+                      key=str(v)
+                      pool[key]=min(line,pool.get(key,line))
+                  except (ValueError,KeyError,IndexError,AttributeError): continue
+              assert len(pool)>=n,(len(pool),n)
+          keys=sorted(pool,key=lambda k:hashlib.sha256(("83017:"+k).encode()).hexdigest())[:n]
+          final_lines=full_lines|{pool[k] for k in keys}
+          final=ipa(final_lines)
+          assert gold<=final and len(final)==len(base)+n
+          out=root/"full"; out.mkdir()
+          shutil.copyfile(corpus,out/"train_100pct.tsv")
+          dest=root/"controlled"; dest.mkdir()
+          vocab=dest/"pgm.stems"; vocab.write_text("".join(s+"\n" for s in sorted(final_lines)),encoding="utf-8")
+          prov=json.loads((ind/"provenance.json").read_text())
+          prov["counts"]["vocabulary_unique_ipa_entries"]=len(final)
+          prov["counts"]["vocabulary_serialized_entries"]=len(final_lines)
+          prov["outputs"]["pgm.stems"]=sha256(vocab)
+          (dest/"provenance.json").write_text(json.dumps(prov,sort_keys=True))
+          m=json.loads((root/"sample"/"manifest.json").read_text())
+          m.update(train_rows=47729,train_sentences=3879,train_fraction=1.0,train_sha256=sha256(corpus),vocabulary_sha256=sha256(vocab),note="Full corpus transductive gold-complete control")
+          m.pop("heldout_sha256",None)
+          (out/"manifest.json").write_text(json.dumps(m,sort_keys=True))
+          report=dict(total_rows=len(rows),annotated_rows=7066,gold_unique=len(gold),original_missing=len(gold-baseline),original_vocab=len(baseline),baseline_union=len(base),added_distractors=n,final_vocab=len(final),coverage=1.0,actual_distractor_fraction=len(final-gold)/len(final),distractor_target_pct=pct)
+          Path("evidence/coverage.json").write_text(json.dumps(report,indent=2))
+          Path("evidence/candidates.stems").write_bytes(vocab.read_bytes())
+          print("SERIALIZED_COVERAGE_GATE_PASS",json.dumps(report),flush=True)
+          PY
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("reproduction/run_gothic_full_native.py")
+          s=p.read_text()
+          old='    groups = len(manager.evaluator.dl.dataset)'
+          assert s.count(old)==1
+          s=s.replace(old,'''    import csv
+              from xib.aligned_corpus.corpus import Stem
+              with corpus.open(encoding="utf-8") as f:
+                  rows = list(csv.DictReader(f, delimiter="\\t"))
+              gold = {v for r in rows for entry in r["known_stems"].split("|") if entry
+                      for v in Stem.from_saved_string(entry).ipa}
+              actual = set(manager.evaluator.vocab)
+              assert gold <= actual, ("Missing model candidates", sorted(map(str, gold - actual)))
+              print("MODEL_COVERAGE_GATE_PASS", len(gold), len(actual), flush=True)
+          '''.rstrip()+'\n'+old)
+          # Preserve the original schedule and label the new continuation accurately.
+          s=s.replace('"source_run": 47305978841','"source_run": int(os.environ["GITHUB_RUN_ID"])')
+          old='        records = annotate(model_ret, batch)'
+          assert s.count(old)==1
+          s=s.replace(old,old+'''
+                  for record in records:
+                      for segment in record.gold.segments:
+                          assert segment.aligned_contents <= actual, "Gold annotation missing from loaded vocabulary"
+          '''.rstrip())
+          p.write_text(s)
+          PY
+          python -m py_compile reproduction/run_gothic_full_native.py
+      - uses: actions/download-artifact@v4
+        if: inputs.target == 200
+        with:
+          name: gothic-covered-${{ inputs.distractor_pct }}-initial
+          path: initial
+      - name: Restore preceding checkpoint
+        if: inputs.target > 200
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/store"
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n "gothic-covered-$PCT-$((TARGET-200))" -D "$RUNNER_TEMP/store"
+          (cd "$RUNNER_TEMP/store" && sha256sum -c SHA256SUMS)
+      - name: Coverage-gated training and both decoder metrics
+        run: |
+          set -euo pipefail
+          base="$PWD"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          mkdir -p "$RUNNER_TEMP/store"
+          limit="$TARGET"; weight=100; flags=()
+          if (( TARGET == 0 )); then limit=200; flags+=(--init-only)
+          elif (( TARGET == 200 )); then flags+=(--expected-initial "$base/initial/initial.json")
+          else flags+=(--resume --evidence-run-id "$GITHUB_RUN_ID"); fi
+          if (( TARGET > 2000 )); then weight=10; fi
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_gothic_full_native.py" --sample "$RUNNER_TEMP/gothic/full" --vocab "$RUNNER_TEMP/gothic/controlled/pgm.stems" --out "$RUNNER_TEMP/out" --store "$RUNNER_TEMP/store" --threads 4 --chunk-steps 200 --target-step "$limit" --lr-scale 1.0 --bij-weight "$weight" --seed 83017 --local-only --paired-fresh "${flags[@]}" 2>&1 | tee "$base/evidence/train.log"
+          grep -q MODEL_COVERAGE_GATE_PASS "$base/evidence/train.log"
+          cp "$RUNNER_TEMP/out/pilot-status.json" "$base/evidence/"
+          if (( TARGET > 0 )); then
+            (cd "$RUNNER_TEMP/store" && sha256sum checkpoint.pt pilot-status.json > SHA256SUMS)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: inputs.target == 0
+        with:
+          name: gothic-covered-${{ inputs.distractor_pct }}-initial
+          path: ${{ runner.temp }}/out/initial.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: inputs.target > 0
+        with:
+          name: gothic-covered-${{ inputs.distractor_pct }}-${{ inputs.target }}
+          path: ${{ runner.temp }}/store/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-covered-evidence-${{ inputs.distractor_pct }}-${{ inputs.target }}
+          path: evidence/
+          retention-days: 14
