@@ -1,0 +1,219 @@
+name: Gothic record - full gold coverage and distractors
+on:
+  push:
+    paths:
+      - '.github/workflows/gothic-covered-record.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  step_0:
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 0
+  step_200:
+    needs: step_0
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 200
+  step_400:
+    needs: step_200
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 400
+  step_600:
+    needs: step_400
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 600
+  step_800:
+    needs: step_600
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 800
+  step_1000:
+    needs: step_800
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 1000
+  step_1200:
+    needs: step_1000
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 1200
+  step_1400:
+    needs: step_1200
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 1400
+  step_1600:
+    needs: step_1400
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 1600
+  step_1800:
+    needs: step_1600
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 1800
+  step_2000:
+    needs: step_1800
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 2000
+  step_2200:
+    needs: step_2000
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 2200
+  step_2400:
+    needs: step_2200
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 2400
+  step_2600:
+    needs: step_2400
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 2600
+  step_2800:
+    needs: step_2600
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 2800
+  step_3000:
+    needs: step_2800
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 3000
+  step_3200:
+    needs: step_3000
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 3200
+  step_3400:
+    needs: step_3200
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 3400
+  step_3600:
+    needs: step_3400
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 3600
+  step_3800:
+    needs: step_3600
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 3800
+  step_4000:
+    needs: step_3800
+    strategy:
+      fail-fast: false
+      matrix:
+        distractor_pct: [0, 25]
+    uses: ./.github/workflows/gothic-covered-stage.yml
+    with:
+      distractor_pct: ${{ matrix.distractor_pct }}
+      target: 4000
