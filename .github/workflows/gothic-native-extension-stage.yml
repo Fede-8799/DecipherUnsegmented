@@ -93,8 +93,36 @@ jobs:
           (cd "$RUNNER_TEMP/fresh-store" && sha256sum -c SHA256SUMS)
           jq -e '.completed_steps == 3000 and .evaluations["0_3000"].blind_span_top_k["A@10"].matches == 4193 and .evaluations["0_3000"].blind_span_top_k["A@10"].eligible_gold == 7066 and .evaluations["0_3000"].training_batches_sha256 == "6c83f94d8ef085214a590091e8dd0f0e222b8d87cf2a55880c63419503e32154"' "$RUNNER_TEMP/fresh-store/pilot-status.json"
           echo PINNED_3000_CHECKPOINT_GATE_PASS
+      - name: Restore verified checkpoint 5600 from previous run
+        if: inputs.previous == 5600
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="https://api.github.com/repos/Fede-8799/DecipherUnsegmented/actions/artifacts/15919106095"
+          curl -fsS --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$endpoint" > "$RUNNER_TEMP/source-resume-meta.json"
+          jq -e '.id == 15919106095 and .expired == false and .name == "gothic-state-native-400x1-5600" and .digest == "sha256:66a75c7e1c3f3407e77c4e416bd588fdf94170540740497de5980669710bb7b9" and .workflow_run.id == 47362205731 and .workflow_run.head_sha == "58f716eab622cc875bda07d6173a8287337495ac"' "$RUNNER_TEMP/source-resume-meta.json"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$endpoint/zip" > "$RUNNER_TEMP/source-resume.zip"
+          echo "66a75c7e1c3f3407e77c4e416bd588fdf94170540740497de5980669710bb7b9  $RUNNER_TEMP/source-resume.zip" | sha256sum -c -
+          python - "$RUNNER_TEMP" <<'CHECKPOINT_PY'
+          import sys, zipfile
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          dest = root / "fresh-store"
+          dest.mkdir()
+          with zipfile.ZipFile(root / "source-resume.zip") as z:
+              expected = {"checkpoint.pt", "pilot-status.json", "SHA256SUMS"}
+              assert set(z.namelist()) == expected and len(z.infolist()) == 3
+              for item in z.infolist():
+                  assert not item.is_dir() and item.file_size < 20_000_000
+                  assert (item.external_attr >> 16) & 0o170000 != 0o120000
+                  (dest / item.filename).write_bytes(z.read(item))
+          CHECKPOINT_PY
+          (cd "$RUNNER_TEMP/fresh-store" && sha256sum -c SHA256SUMS)
+          jq -e '.completed_steps == 5600 and .evaluations["0_5600"].blind_span_top_k["A@10"].eligible_gold == 7066' "$RUNNER_TEMP/fresh-store/pilot-status.json"
+          echo PINNED_RESUME_5600_PASS
       - uses: actions/download-artifact@v4
-        if: inputs.previous > 3000
+        if: inputs.previous > 3000 && inputs.previous != 5600
         with:
           name: gothic-state-${{ inputs.arm }}-${{ inputs.previous }}
           path: ${{ runner.temp }}/fresh-store
