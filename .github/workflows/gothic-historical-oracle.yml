@@ -1,0 +1,184 @@
+name: Gothic historical oracle coverage audit
+on:
+  push:
+    paths: ['.github/workflows/gothic-historical-oracle.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  oracle:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46857747642
+          name: gothic-blind-inputs
+          path: audit/blind
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46857747642
+          name: gothic-gold-scorer-only
+          path: audit/gold
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46857747642
+          name: gothic-frozen-rankings
+          path: audit/rankings
+      - name: Exact historical lexical and geometric coverage
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,csv,hashlib,re
+          from pathlib import Path
+          a=Path("audit"); read=lambda p:json.loads(p.read_text())
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          for d in (a/"blind",a/"gold"):
+              for name,digest in read(d/"hashes.json").items():
+                  assert sha(d/name)==digest,(d,name)
+          m=read(a/"blind/original-manifest.json")
+          assert m["corpus_sha256"]=="8d24bc4e1c94eef2d94f49fa1b75937ca65477a4ac13b33edbfbc198cea45298"
+          assert sha(a/"blind/pgm.stems")==m["vocabulary_sha256"]=="cd4c004c6e48086d5696a52f4ddc68d47502978d8d023ff2408c689a6e83fc4d"
+          r=read(a/"rankings/rankings.json")
+          assert r["blind_hashes"]==read(a/"blind/hashes.json")
+          vocab=set(r["candidate_vocabulary"]); assert len(vocab)==633
+          gold={}; rows=[]
+          for split in ("train","holdout"):
+              g=read(a/"gold"/(split+".json"))
+              assert not set(gold)&set(g)
+              assert set(g)==set(r["predictions"][split])
+              for k,v in g.items(): assert v["text"]==r["predictions"][split][k]["text"]
+              gold.update(g)
+              with (a/"blind"/(split+".tsv")).open(newline="") as f:
+                  reader=csv.DictReader(f,delimiter="\t"); fields=reader.fieldnames; rows.extend(reader)
+          assert len(rows)==47729 and len(gold)==3879
+          assert len({(x["sentence_idx"],x["word_idx"]) for x in rows})==47729
+          rows.sort(key=lambda x:(int(x["sentence_idx"]),int(x["word_idx"])))
+          with (a/"full-blind.tsv").open("w",newline="") as f:
+              w=csv.DictWriter(f,fieldnames=fields,delimiter="\t",lineterminator="\n");w.writeheader();w.writerows(rows)
+          (a/"all-gold.json").write_text(json.dumps(gold,ensure_ascii=False))
+          missing=[]; partial=[]; geometry=[]; total=0; covered=0; all_alternatives=0; joint=0
+          for idx,entry in gold.items():
+              for i,item in enumerate(entry["items"]):
+                  total+=1; targets=set(item["targets"]); assert targets
+                  good=targets&vocab
+                  covered+=bool(good); all_alternatives+=targets<=vocab
+                  geom=any(0<=s<=e<len(entry["text"]) and 4<=e-s+1<=10 for s,e in item["spans"])
+                  joint+=bool(good) and geom
+                  if not good: missing.append([idx,i,sorted(targets)])
+                  if targets-good: partial.append([idx,i,sorted(targets-good)])
+                  if not geom:geometry.append([idx,i,item["spans"]])
+          assert total==7066,total
+          report=dict(corpus_rows=len(rows),sentences=len(gold),gold_occurrences=total,actual_historical_vocab=len(vocab),at_least_one_target=covered,all_alternatives=all_alternatives,lexical_and_geometric=joint,missing=missing,missing_alternatives=partial,invalid_spans=geometry)
+          (a/"lexical-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print("ORACLE_LEXICAL",json.dumps(report,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gothic-historical-lexical-oracle
+          path: audit/lexical-report.json
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47347823032
+          name: gothic-state-native-400x1-3800
+          path: audit/state
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Frozen record decoder oracle, no training
+        run: |
+          set -euo pipefail
+          (cd audit/state && sha256sum -c SHA256SUMS)
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          export AUDIT="$PWD/audit"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python - <<'PY'
+          import os,sys,csv,json,torch
+          from pathlib import Path
+          from dev_misc.arglib import g,parse_args
+          from dev_misc.devlib import initiate
+          from dev_misc.devlib.named_tensor import patch_named_tensors,register_tensor_cls
+          from dev_misc.trainlib import set_random_seeds
+          from xib.cfg import reg
+          from xib.model.log_tensor import LogTensor
+          from xib.training.manager import ExtractManager
+          from xib.aligned_corpus.char_set import CharSetFactory
+          from xib.aligned_corpus.data_loader import collate_aligned_dataset_items
+          a=Path(os.environ["AUDIT"])
+          state=torch.load(a/"state/checkpoint.pt",map_location="cpu")
+          assert state["step"]==3800 and state["manifest"]["train_sha256"]=="8d24bc4e1c94eef2d94f49fa1b75937ca65477a4ac13b33edbfbc198cea45298"
+          sys.argv[1:]=["--cfg","FinalPgm","--data_path",str(a/"full-blind.tsv"),"--vocab_path",str(a/"blind/pgm.stems"),"--log_dir",str(a/"model-log"),"--char_per_batch","400","--accum_gradients","1","--eval_interval","100","--check_interval","100","--no_save_alignment","--bij_reg_hyper","10","--random_seed","83017","--num_steps","4000"]
+          initiate(reg,logger=True,log_dir=True,log_level=True,gpus=True,random_seed=True,commit_id=True)
+          patch_named_tensors();register_tensor_cls(LogTensor);parse_args()
+          torch.set_num_threads(4);torch.set_num_interop_threads(1);set_random_seeds(g.random_seed)
+          assert g.min_word_length==4 and g.max_word_length==10 and g.use_stem and not g.segmented
+          CharSetFactory().get_char_set(["a"],"pgm",False)
+          manager=ExtractManager();manager.model.load_state_dict(state["model"],strict=True)
+          for k,v in state["schedule"].items():setattr(manager.trainer,k,v)
+          manager.model.eval()
+          ds=manager.evaluator.dl.dataset
+          labels=json.loads((a/"all-gold.json").read_text())
+          ids=sorted(map(int,labels));assert len(ds)==len(ids)==3879
+          vocab=list(map(str,manager.evaluator.vocab));vmap={v:i for i,v in enumerate(vocab)}
+          assert set(vocab)==set(json.loads((a/"rankings/rankings.json").read_text())["candidate_vocabulary"])
+          counts=dict(total=0,lexical=0,all_spans_finite=0,viable_oracle=0,native_search_reachable=0,audit_c_search_reachable=0)
+          missing=[];seen=set()
+          with torch.no_grad():
+              for bi,group in enumerate(state["eval_batches"]):
+                  ii=list(map(int,group));assert not seen.intersection(ii);seen.update(ii)
+                  batch=collate_aligned_dataset_items([ds[i] for i in ii]).cuda()
+                  ret=manager.model(batch); rec=manager.evaluator._get_annotations_for_batch(ret,batch)
+                  raw=ret.extracted.matches.raw_ll.rename(None).cpu()
+                  viable=ret.extracted.viable_spans.viable.rename(None).cpu()
+                  for j,(i,record) in enumerate(zip(ii,rec)):
+                      entry=labels[str(ids[i])]
+                      assert str(record.gold.content)==entry["text"]
+                      n=int(batch.lengths[j].item())
+                      native={s.start:s.end for p in record.pred.segments for s in p.single_segments}
+                      starts={s+d for s in native for d in (-1,0,1) if 0<=s+d<n}
+                      for h,item in enumerate(entry["items"]):
+                          counts["total"]+=1
+                          targets=[vmap[v] for v in item["targets"] if v in vmap]
+                          counts["lexical"]+=bool(targets)
+                          finite=vo=na=ac=False
+                          for s,e in item["spans"]:
+                              for end in range(s+3,min(e,s+9,n-1)+1):
+                                  k=end-s-3
+                                  if not targets or k>=raw.shape[2]:continue
+                                  vals=raw[j,s,k,targets]
+                                  valid=bool((torch.isfinite(vals)&(vals>-9999)).any())
+                                  if valid:
+                                      finite=True
+                                      if native.get(s)==end:na=True
+                                      if bool(viable[j,s,k]):
+                                          vo=True
+                                          if s in starts:ac=True
+                          for key,flag in (("all_spans_finite",finite),("viable_oracle",vo),("native_search_reachable",na),("audit_c_search_reachable",ac)):
+                              counts[key]+=flag
+                          if not vo:missing.append([ids[i],h,item])
+                  if bi%100==0:print("ORACLE_PROGRESS",bi,counts,flush=True)
+          assert len(seen)==3879 and counts["total"]==7066
+          report=dict(checkpoint_step=3800,counts=counts,unreachable_viable=missing,note="Oracle uses gold only after blind forward pass. Native and Audit C reachability reflect selected starts/spans, not ranking accuracy.")
+          (a/"decoder-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print("ORACLE_DECODER",json.dumps(counts),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-historical-decoder-oracle
+          path: |
+            audit/lexical-report.json
+            audit/decoder-report.json
+          if-no-files-found: warn
