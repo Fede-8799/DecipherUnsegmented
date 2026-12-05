@@ -1,0 +1,204 @@
+name: Gothic record replica sequential chain
+on:
+  workflow_call:
+    inputs:
+      arm:
+        required: true
+        type: string
+      profile:
+        required: true
+        type: string
+      seed:
+        required: true
+        type: number
+permissions:
+  contents: read
+jobs:
+  step_200:
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 0
+      target: 200
+  step_400:
+    needs: step_200
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 200
+      target: 400
+  step_600:
+    needs: step_400
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 400
+      target: 600
+  step_800:
+    needs: step_600
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 600
+      target: 800
+  step_1000:
+    needs: step_800
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 800
+      target: 1000
+  step_1200:
+    needs: step_1000
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 1000
+      target: 1200
+  step_1400:
+    needs: step_1200
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 1200
+      target: 1400
+  step_1600:
+    needs: step_1400
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 1400
+      target: 1600
+  step_1800:
+    needs: step_1600
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 1600
+      target: 1800
+  step_2000:
+    needs: step_1800
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 1800
+      target: 2000
+  step_2200:
+    needs: step_2000
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 2000
+      target: 2200
+  step_2400:
+    needs: step_2200
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 2200
+      target: 2400
+  step_2600:
+    needs: step_2400
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 2400
+      target: 2600
+  step_2800:
+    needs: step_2600
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 2600
+      target: 2800
+  step_3000:
+    needs: step_2800
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 2800
+      target: 3000
+  step_3200:
+    needs: step_3000
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 3000
+      target: 3200
+  step_3400:
+    needs: step_3200
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 3200
+      target: 3400
+  step_3600:
+    needs: step_3400
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 3400
+      target: 3600
+  step_3800:
+    needs: step_3600
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 3600
+      target: 3800
+  step_4000:
+    needs: step_3800
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 3800
+      target: 4000
+  step_4200:
+    needs: step_4000
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      profile: ${{ inputs.profile }}
+      seed: ${{ inputs.seed }}
+      previous: 4000
+      target: 4200
