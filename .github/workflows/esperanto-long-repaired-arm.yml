@@ -1,0 +1,480 @@
+name: Independent repaired Esperanto arm
+on:
+  workflow_call:
+    inputs:
+      arm:
+        type: string
+        required: true
+      reference:
+        type: string
+        required: true
+      input_run:
+        type: string
+        required: true
+      input_artifact:
+        type: string
+        required: true
+      kind:
+        type: string
+        required: true
+      resume_start:
+        type: number
+        default: 0
+      resume_run:
+        type: string
+        default: ''
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train_100:
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: ${{ inputs.resume_start }}
+      stop: 100
+      first: true
+      resume_run: ${{ inputs.resume_run }}
+  train_200:
+    needs: train_100
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 100
+      stop: 200
+  train_300:
+    needs: train_200
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 200
+      stop: 300
+  train_400:
+    needs: train_300
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 300
+      stop: 400
+  train_500:
+    needs: train_400
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 400
+      stop: 500
+  train_600:
+    needs: train_500
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 500
+      stop: 600
+  train_700:
+    needs: train_600
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 600
+      stop: 700
+  train_800:
+    needs: train_700
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 700
+      stop: 800
+  train_900:
+    needs: train_800
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 800
+      stop: 900
+  train_1000:
+    needs: train_900
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 900
+      stop: 1000
+  train_1100:
+    needs: train_1000
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 1000
+      stop: 1100
+  train_1200:
+    needs: train_1100
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 1100
+      stop: 1200
+  train_1300:
+    needs: train_1200
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 1200
+      stop: 1300
+  train_1400:
+    needs: train_1300
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 1300
+      stop: 1400
+  train_1500:
+    needs: train_1400
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 1400
+      stop: 1500
+  train_1600:
+    needs: train_1500
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 1500
+      stop: 1600
+  train_1700:
+    needs: train_1600
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 1600
+      stop: 1700
+  train_1800:
+    needs: train_1700
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 1700
+      stop: 1800
+  train_1900:
+    needs: train_1800
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 1800
+      stop: 1900
+  train_2000:
+    needs: train_1900
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 1900
+      stop: 2000
+  train_2100:
+    needs: train_2000
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 2000
+      stop: 2100
+  train_2200:
+    needs: train_2100
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 2100
+      stop: 2200
+  train_2300:
+    needs: train_2200
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 2200
+      stop: 2300
+  train_2400:
+    needs: train_2300
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 2300
+      stop: 2400
+  train_2500:
+    needs: train_2400
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 2400
+      stop: 2500
+  train_2600:
+    needs: train_2500
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 2500
+      stop: 2600
+  train_2700:
+    needs: train_2600
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 2600
+      stop: 2700
+  train_2800:
+    needs: train_2700
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 2700
+      stop: 2800
+  train_2900:
+    needs: train_2800
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 2800
+      stop: 2900
+  train_3000:
+    needs: train_2900
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: train
+      start: 2900
+      stop: 3000
+  eval_0:
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: eval
+      start: 0
+      stop: 0
+      previous_eval: 0
+  eval_500:
+    needs: [train_500, eval_0]
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: eval
+      start: 500
+      stop: 500
+      previous_eval: 0
+  eval_1000:
+    needs: [train_1000, eval_500]
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: eval
+      start: 1000
+      stop: 1000
+      previous_eval: 500
+  eval_1500:
+    needs: [train_1500, eval_1000]
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: eval
+      start: 1500
+      stop: 1500
+      previous_eval: 1000
+  eval_2000:
+    needs: [train_2000, eval_1500]
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: eval
+      start: 2000
+      stop: 2000
+      previous_eval: 1500
+  eval_2500:
+    needs: [train_2500, eval_2000]
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: eval
+      start: 2500
+      stop: 2500
+      previous_eval: 2000
+  eval_3000:
+    needs: [train_3000, eval_2500]
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: ${{ inputs.arm }}
+      reference: ${{ inputs.reference }}
+      input_run: ${{ inputs.input_run }}
+      input_artifact: ${{ inputs.input_artifact }}
+      kind: ${{ inputs.kind }}
+      mode: eval
+      start: 3000
+      stop: 3000
+      previous_eval: 2500
