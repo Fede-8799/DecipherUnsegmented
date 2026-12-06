@@ -1,0 +1,23 @@
+name: Esperanto only - frozen self-control at step 40
+on:
+  push:
+    branches: ['reproduction/esperanto-self-frozen-step40']
+    paths: ['.github/workflows/esperanto-self-frozen-step40.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  eval_esperanto:
+    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
+    with:
+      arm: etym-epo
+      reference: epo
+      input_run: '47573714704'
+      input_artifact: epo-eto-input-epo
+      kind: etym
+      mode: eval
+      start: 40
+      stop: 40
+      resume_run: '47639526784'
+      baseline_run: '47647600891'
+      previous_eval: 0
