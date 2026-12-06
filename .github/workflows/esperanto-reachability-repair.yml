@@ -1,0 +1,217 @@
+name: Esperanto reachability repair and staged restart
+on:
+  push:
+    branches: [reproduction/esperanto-reachability-repair]
+    paths: ['.github/workflows/esperanto-reachability-repair.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: esperanto-reachability-repair
+  cancel-in-progress: false
+jobs:
+  pilot:
+    name: Repair (${{ matrix.arm }})
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - arm: etym-epo
+            ref: epo
+            previous_run: '47573714704'
+            artifact: epo-eto-input-epo
+            kind: etym
+          - arm: etym-fra
+            ref: fra
+            previous_run: '47575259974'
+            artifact: epo-eto-input-fra
+            kind: etym
+          - arm: etym-ita
+            ref: ita
+            previous_run: '47573714704'
+            artifact: epo-eto-input-ita
+            kind: etym
+          - arm: etym-lat
+            ref: lat
+            previous_run: '47573714704'
+            artifact: epo-eto-input-lat
+            kind: etym
+          - arm: etym-deu
+            ref: deu
+            previous_run: '47575259974'
+            artifact: epo-eto-input-deu
+            kind: etym
+          - arm: etym-rus
+            ref: rus
+            previous_run: '47573714704'
+            artifact: epo-eto-input-rus
+            kind: etym
+          - arm: etym-tur
+            ref: tur
+            previous_run: '47573714704'
+            artifact: epo-eto-input-tur
+            kind: etym
+          - arm: etym-fin
+            ref: fin
+            previous_run: '47573714704'
+            artifact: epo-eto-input-fin
+            kind: etym
+          - arm: etym-rom
+            ref: rom
+            previous_run: '47575259974'
+            artifact: epo-eto-input-rom
+            kind: etym
+          - arm: word-0
+            ref: epo
+            previous_run: '47571450550'
+            artifact: epo-covered-input-word-0
+            kind: self
+          - arm: word-25
+            ref: epo
+            previous_run: '47571450550'
+            artifact: epo-covered-input-word-25
+            kind: self
+          - arm: base-0
+            ref: epo
+            previous_run: '47571450550'
+            artifact: epo-covered-input-base-0
+            kind: self
+          - arm: base-25
+            ref: epo
+            previous_run: '47575229230'
+            artifact: epo-covered-input-base-25
+            kind: self
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    env:
+      REF: ${{ matrix.ref }}
+      ARM_KIND: ${{ matrix.kind }}
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0.35'
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 45cea86c169a1642d2fa4155564969a348959039
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: correction
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.previous_run }}
+          name: ${{ matrix.artifact }}
+          path: prepared
+      - name: Verify archived lexicon and install pinned model
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import csv, hashlib, json, os
+          from pathlib import Path
+          p=Path("prepared")
+          m=json.loads((p/"manifest.json").read_text())
+          assert m["reference"]==os.environ["REF"]
+          for name,h in m["files"].items():
+              assert hashlib.sha256((p/name).read_bytes()).hexdigest()==h,name
+          v=json.loads((p/"vocab-provenance.json").read_text())
+          assert len(v)==m["vocab_size"]
+          def forms(n):
+              with (p/n).open(encoding="utf-8") as f:
+                  return {r["lost_token"].split(";")[1] for r in csv.DictReader(f,delimiter="\t")}
+          evaluation=forms("calibration.tsv") | forms("holdout.tsv")
+          assert len(evaluation)==6000 and not forms("corpus.tsv") & evaluation
+          if os.environ["ARM_KIND"]=="etym":
+              gold=json.loads((p/"etym-gold.json").read_text())
+              assert m["etymology_coverage"]["annotated"]==len(gold)
+              assert m["etymology_coverage"]["covered"]==len(gold)
+              maxlen=30
+          else:
+              gold={w:[ipa] for w,ipa in json.loads((p/"gold-ipa.json").read_text()).items()}
+              assert set(gold)==evaluation
+              maxlen=m["covered_protocol"]["max_word_length"]
+          assert set(gold)<=evaluation
+          assert all(a and set(a)<=v.keys() for a in gold.values())
+          print("EPO_ARCHIVED_LEXICON_PASS",len(gold),len(v),flush=True)
+          with open(os.environ["GITHUB_ENV"],"a") as out:
+              print(f"EPO_VOCAB_SIZE={len(v)}",f"EPO_MAXLEN={maxlen}",sep="\n",file=out)
+          PY
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          if [ "$ARM_KIND" = etym ]; then
+            python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+          fi
+          python correction/reproduction/esperanto_repaired_edit_patch.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+          cp correction/reproduction/run_esperanto_reachability_repair.py reproduction/
+          python -m py_compile reproduction/run_esperanto_reachability_repair.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+      - name: Train first 20 updates without the full evaluation blocking it
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/step20" --reference "$REF" --start 0 --stop 20 2>&1 | tee "$base/train20.log"
+          grep -q 'DISJOINT_V2_STAGE_COMPLETE 20' "$base/train20.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epo-repair-${{ matrix.arm }}-step20
+          path: |
+            step20/checkpoint.pt
+            step20/training-diagnostics.json
+            train20.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Resume from verified checkpoint and train to 100
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/step100" --reference "$REF" --start 20 --stop 100 --resume "$base/step20/checkpoint.pt" 2>&1 | tee "$base/train100.log"
+          grep -q 'DISJOINT_V2_RESUME_GATE_PASS 20' "$base/train100.log"
+          grep -q 'DISJOINT_V2_STAGE_COMPLETE 100' "$base/train100.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epo-repair-${{ matrix.arm }}-step100
+          path: |
+            step100/checkpoint.pt
+            step100/training-diagnostics.json
+            train100.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Measure all held-out cases with reachable candidates and unchanged ranking criterion
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          export EPO_PHASE=eval
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/evaluation" --reference "$REF" --start 100 --stop 120 --resume "$base/step100/checkpoint.pt" 2>&1 | tee "$base/evaluation.log"
+          grep -q 'EPO_RAW_PARITY_PASS' "$base/evaluation.log"
+          grep -q 'EPO_FULL_COVERAGE_GATE_PASS 100' "$base/evaluation.log"
+          grep -q 'EPO_REPAIRED_EVAL_COMPLETE 100' "$base/evaluation.log"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: epo-repair-${{ matrix.arm }}-evaluation
+          path: |
+            evaluation.log
+            evaluation/coverage-check.json
+            evaluation/self-metrics-*.json
+            evaluation/words-*.json
+            evaluation/rank-vocab.json
+            evaluation/scores-*.npz
+            evaluation/alignment-*.json
+          if-no-files-found: warn
+          retention-days: 14
