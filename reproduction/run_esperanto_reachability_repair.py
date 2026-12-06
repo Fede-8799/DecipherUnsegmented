@@ -198,7 +198,7 @@ def setup(a):
     corpus=root/"corpus.tsv";vocab=root/"reference.stems"
     sys.argv[1:]=["--cfg","FinalPgm","--data_path",str(corpus),"--vocab_path",str(vocab),
         "--log_dir",str(a.out/"model"),"--lost_lang","epo","--known_lang",model_lang,
-        "--char_per_batch","400","--accum_gradients","1","--eval_interval","100","--check_interval","100",
+        "--char_per_batch","80","--accum_gradients","5","--eval_interval","100","--check_interval","100",
         "--no_save_alignment","--bij_reg_hyper","100","--random_seed","83017","--segmented","--span_candidates","oracle_word",
         "--min_word_length","1","--max_word_length",os.environ["EPO_MAXLEN"]]
     initiate(reg,logger=True,log_dir=True,log_level=True,gpus=True,random_seed=True,commit_id=True)
@@ -318,7 +318,7 @@ def train(a,model_lang):
     def do_train(dl_reg):
         if a.start:
             state=torch.load(a.resume,map_location="cpu")
-            assert state["protocol"]=="lexical-disjoint-v2" and state["manifest"]==manifest and state["step"]==a.start
+            assert state["memory_profile"]=="80x5" and state["protocol"]=="lexical-disjoint-v2" and state["manifest"]==manifest and state["step"]==a.start
             trainer.model.load_state_dict(state["model"],strict=True);trainer.optimizer.load_state_dict(state["optimizer"])
             for k,v in state["schedule"].items():setattr(trainer,k,v)
             for k,v in state["counters"].items():trainer.tracker[k]._pbar.count=v
@@ -344,7 +344,7 @@ def train(a,model_lang):
             stats.append(row)
             if step==1 or step%10==0:print("DISJOINT_V2_PROGRESS",json.dumps(row),flush=True)
         assert trainer.global_step==a.stop
-        state={"protocol":"lexical-disjoint-v2","manifest":manifest,"step":a.stop,"model":trainer.model.state_dict(),
+        state={"memory_profile":"80x5","protocol":"lexical-disjoint-v2","manifest":manifest,"step":a.stop,"model":trainer.model.state_dict(),
             "optimizer":trainer.optimizer.state_dict(),"schedule":{k:getattr(trainer,k) for k in SCHEDULE},
             "counters":{k:trainer.tracker[k].value for k in COUNTERS},"rng":rng_state(),"pending":sampler.pending,
             "batch_digest":sampler.batch_digest,"next_batches":fingerprint(),"bij_weight":float(g.bij_reg_hyper)}
@@ -370,5 +370,5 @@ if __name__=="__main__":
     model_lang=setup(a)
     if a.mode=="prepare":prepare(a,model_lang)
     else:
-        assert bool(a.resume)==bool(a.start) and 0<=a.start<a.stop<=3000 and a.stop-a.start in (20,80,100)
+        assert bool(a.resume)==bool(a.start) and 0<=a.start<a.stop<=3000 and a.stop-a.start in (1,4,15,20,80,100)
         train(a,model_lang)

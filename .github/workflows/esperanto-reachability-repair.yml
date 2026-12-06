@@ -1,4 +1,4 @@
-name: Esperanto reachability repair and staged restart
+name: Esperanto low-memory restart and durable checkpoints
 on:
   push:
     branches: [reproduction/esperanto-reachability-repair]
@@ -84,7 +84,7 @@ jobs:
             artifact: epo-covered-input-base-25
             kind: self
     runs-on: ubuntu-22.04
-    timeout-minutes: 300
+    timeout-minutes: 345
     env:
       REF: ${{ matrix.ref }}
       ARM_KIND: ${{ matrix.kind }}
@@ -92,6 +92,7 @@ jobs:
       GOTHIC_SPAN_PILOT_ALPHA: '0.35'
       PYTHONHASHSEED: '83017'
       PYTHONUNBUFFERED: '1'
+      MALLOC_ARENA_MAX: '2'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -152,43 +153,138 @@ jobs:
           python correction/reproduction/esperanto_repaired_edit_patch.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
           cp correction/reproduction/run_esperanto_reachability_repair.py reproduction/
           python -m py_compile reproduction/run_esperanto_reachability_repair.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
-      - name: Train first 20 updates without the full evaluation blocking it
+      - name: Train updates 1 through 1
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/tacl/activate-tacl.sh"
           base="$PWD"
           export PYTHONPATH="$base/reproduction:$PYTHONPATH"
           cd "$RUNNER_TEMP/tacl/xib"
-          python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/step20" --reference "$REF" --start 0 --stop 20 2>&1 | tee "$base/train20.log"
+          /usr/bin/time -v python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/step1" --reference "$REF" --start 0 --stop 1 2>&1 | tee "$base/train1.log"
+          grep -q 'DISJOINT_V2_STAGE_COMPLETE 1' "$base/train1.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epo-80x5-${{ matrix.arm }}-step1
+          path: |
+            step1/checkpoint.pt
+            step1/training-diagnostics.json
+            train1.log
+          if-no-files-found: error
+          retention-days: 7
+      - name: Train updates 2 through 5
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          /usr/bin/time -v python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/step5" --reference "$REF" --start 1 --stop 5 --resume "$base/step1/checkpoint.pt" 2>&1 | tee "$base/train5.log"
+          grep -q 'DISJOINT_V2_RESUME_GATE_PASS 1' "$base/train5.log"
+          grep -q 'DISJOINT_V2_STAGE_COMPLETE 5' "$base/train5.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epo-80x5-${{ matrix.arm }}-step5
+          path: |
+            step5/checkpoint.pt
+            step5/training-diagnostics.json
+            train5.log
+          if-no-files-found: error
+          retention-days: 7
+      - name: Train updates 6 through 20
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          /usr/bin/time -v python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/step20" --reference "$REF" --start 5 --stop 20 --resume "$base/step5/checkpoint.pt" 2>&1 | tee "$base/train20.log"
+          grep -q 'DISJOINT_V2_RESUME_GATE_PASS 5' "$base/train20.log"
           grep -q 'DISJOINT_V2_STAGE_COMPLETE 20' "$base/train20.log"
       - uses: actions/upload-artifact@v4
         with:
-          name: epo-repair-${{ matrix.arm }}-step20
+          name: epo-80x5-${{ matrix.arm }}-step20
           path: |
             step20/checkpoint.pt
             step20/training-diagnostics.json
             train20.log
           if-no-files-found: error
-          retention-days: 14
-      - name: Resume from verified checkpoint and train to 100
+          retention-days: 7
+      - name: Train updates 21 through 40
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/tacl/activate-tacl.sh"
           base="$PWD"
           export PYTHONPATH="$base/reproduction:$PYTHONPATH"
           cd "$RUNNER_TEMP/tacl/xib"
-          python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/step100" --reference "$REF" --start 20 --stop 100 --resume "$base/step20/checkpoint.pt" 2>&1 | tee "$base/train100.log"
-          grep -q 'DISJOINT_V2_RESUME_GATE_PASS 20' "$base/train100.log"
+          /usr/bin/time -v python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/step40" --reference "$REF" --start 20 --stop 40 --resume "$base/step20/checkpoint.pt" 2>&1 | tee "$base/train40.log"
+          grep -q 'DISJOINT_V2_RESUME_GATE_PASS 20' "$base/train40.log"
+          grep -q 'DISJOINT_V2_STAGE_COMPLETE 40' "$base/train40.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epo-80x5-${{ matrix.arm }}-step40
+          path: |
+            step40/checkpoint.pt
+            step40/training-diagnostics.json
+            train40.log
+          if-no-files-found: error
+          retention-days: 7
+      - name: Train updates 41 through 60
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          /usr/bin/time -v python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/step60" --reference "$REF" --start 40 --stop 60 --resume "$base/step40/checkpoint.pt" 2>&1 | tee "$base/train60.log"
+          grep -q 'DISJOINT_V2_RESUME_GATE_PASS 40' "$base/train60.log"
+          grep -q 'DISJOINT_V2_STAGE_COMPLETE 60' "$base/train60.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epo-80x5-${{ matrix.arm }}-step60
+          path: |
+            step60/checkpoint.pt
+            step60/training-diagnostics.json
+            train60.log
+          if-no-files-found: error
+          retention-days: 7
+      - name: Train updates 61 through 80
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          /usr/bin/time -v python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/step80" --reference "$REF" --start 60 --stop 80 --resume "$base/step60/checkpoint.pt" 2>&1 | tee "$base/train80.log"
+          grep -q 'DISJOINT_V2_RESUME_GATE_PASS 60' "$base/train80.log"
+          grep -q 'DISJOINT_V2_STAGE_COMPLETE 80' "$base/train80.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epo-80x5-${{ matrix.arm }}-step80
+          path: |
+            step80/checkpoint.pt
+            step80/training-diagnostics.json
+            train80.log
+          if-no-files-found: error
+          retention-days: 7
+      - name: Train updates 81 through 100
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          /usr/bin/time -v python "$base/reproduction/run_esperanto_reachability_repair.py" --mode train --prepared "$base/prepared" --out "$base/step100" --reference "$REF" --start 80 --stop 100 --resume "$base/step80/checkpoint.pt" 2>&1 | tee "$base/train100.log"
+          grep -q 'DISJOINT_V2_RESUME_GATE_PASS 80' "$base/train100.log"
           grep -q 'DISJOINT_V2_STAGE_COMPLETE 100' "$base/train100.log"
       - uses: actions/upload-artifact@v4
         with:
-          name: epo-repair-${{ matrix.arm }}-step100
+          name: epo-80x5-${{ matrix.arm }}-step100
           path: |
             step100/checkpoint.pt
             step100/training-diagnostics.json
             train100.log
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
       - name: Measure all held-out cases with reachable candidates and unchanged ranking criterion
         run: |
           set -euo pipefail
@@ -204,7 +300,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled()
         with:
-          name: epo-repair-${{ matrix.arm }}-evaluation
+          name: epo-80x5-${{ matrix.arm }}-evaluation
           path: |
             evaluation.log
             evaluation/coverage-check.json
