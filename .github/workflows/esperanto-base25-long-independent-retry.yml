@@ -1,0 +1,19 @@
+name: Esperanto base-25 independent retry (3000 updates)
+on:
+  push:
+    branches: [reproduction/esperanto-reachability-repair]
+    paths: ['.github/workflows/esperanto-base25-long-independent-retry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retry:
+    uses: ./.github/workflows/esperanto-long-repaired-arm.yml
+    with:
+      arm: base-25
+      reference: epo
+      input_run: '47575229230'
+      input_artifact: epo-covered-input-base-25
+      kind: self
+      resume_start: 0
