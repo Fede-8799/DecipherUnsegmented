@@ -29,6 +29,9 @@ on:
       resume_run:
         type: string
         default: ''
+      baseline_run:
+        type: string
+        default: ''
       previous_eval:
         type: number
         default: 0
@@ -174,8 +177,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - uses: actions/download-artifact@v4
-        if: inputs.mode == 'eval' && inputs.start > 0
+        if: inputs.mode == 'eval' && inputs.start > 0 && inputs.baseline_run == ''
         with:
+          name: epo-long-eval-${{ inputs.arm }}-0
+          path: initial
+      - uses: actions/download-artifact@v4
+        if: inputs.mode == 'eval' && inputs.start > 0 && inputs.baseline_run != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.baseline_run }}
           name: epo-long-eval-${{ inputs.arm }}-0
           path: initial
       - uses: actions/download-artifact@v4
