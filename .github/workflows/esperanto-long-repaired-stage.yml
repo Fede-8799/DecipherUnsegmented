@@ -136,7 +136,13 @@ jobs:
           cp correction/reproduction/run_esperanto_long_repaired.py reproduction/
           cp correction/reproduction/analyze_esperanto_long_repaired.py reproduction/
           python -m py_compile reproduction/run_esperanto_long_repaired.py reproduction/analyze_esperanto_long_repaired.py
-          if [ -f previous/SHA256SUMS ]; then (cd previous && sha256sum -c SHA256SUMS); fi
+          if (( START > 0 )); then
+            mapfile -t checkpoints < <(find previous -type f -name checkpoint.pt)
+            test "${#checkpoints[@]}" -eq 1
+            folder=$(dirname "${checkpoints[0]}")
+            if [ -f "$folder/SHA256SUMS" ]; then (cd "$folder" && sha256sum -c SHA256SUMS); fi
+            cp "${checkpoints[0]}" checkpoint-resume.pt
+          fi
       - name: Execute checkpointed training or frozen independent scoring
         run: |
           set -euo pipefail
@@ -144,7 +150,7 @@ jobs:
           base="$PWD"
           export PYTHONPATH="$base/reproduction:$PYTHONPATH"
           args=()
-          if (( START > 0 )); then args+=(--resume "$base/previous/checkpoint.pt"); fi
+          if (( START > 0 )); then args+=(--resume "$base/checkpoint-resume.pt"); fi
           if [ "$MODE" = eval ]; then export EPO_PHASE=eval; fi
           cd "$RUNNER_TEMP/tacl/xib"
           /usr/bin/time -v python "$base/reproduction/run_esperanto_long_repaired.py" --mode train --prepared "$base/prepared" --out "$base/evidence" --reference "$REF" --start "$START" --stop "$STOP" "${args[@]}" 2>&1 | tee "$base/stage.log"
@@ -183,8 +189,8 @@ jobs:
           set -euo pipefail
           source "$RUNNER_TEMP/tacl/activate-tacl.sh"
           initial=evidence; prev=evidence
-          if (( START > 0 )); then initial=initial/evidence; prev="$initial"; fi
-          if (( PREV_EVAL > 0 )); then prev=prior_eval/evidence; fi
+          if (( START > 0 )); then initial=$(dirname "$(find initial -name scores-0.npz -print -quit)"); prev="$initial"; fi
+          if (( PREV_EVAL > 0 )); then prev=$(dirname "$(find prior_eval -name "scores-$PREV_EVAL.npz" -print -quit)"); fi
           python reproduction/analyze_esperanto_long_repaired.py --current evidence --initial "$initial" --previous "$prev" --step "$START" --previous-step "$PREV_EVAL"
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled() && inputs.mode == 'eval'
