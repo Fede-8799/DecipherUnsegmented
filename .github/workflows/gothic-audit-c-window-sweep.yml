@@ -1,0 +1,240 @@
+name: Gothic frozen Audit C search window sweep
+on:
+  push:
+    branches: [reproduction/gothic-audit-c-window-sweep]
+    paths: ['.github/workflows/gothic-audit-c-window-sweep.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  oracle:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46857747642
+          name: gothic-blind-inputs
+          path: audit/blind
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46857747642
+          name: gothic-gold-scorer-only
+          path: audit/gold
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46857747642
+          name: gothic-frozen-rankings
+          path: audit/rankings
+      - name: Exact historical lexical and geometric coverage
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,csv,hashlib,re
+          from pathlib import Path
+          a=Path("audit"); read=lambda p:json.loads(p.read_text())
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          for d in (a/"blind",a/"gold"):
+              for name,digest in read(d/"hashes.json").items():
+                  assert sha(d/name)==digest,(d,name)
+          m=read(a/"blind/original-manifest.json")
+          assert m["corpus_sha256"]=="8d24bc4e1c94eef2d94f49fa1b75937ca65477a4ac13b33edbfbc198cea45298"
+          assert sha(a/"blind/pgm.stems")==m["vocabulary_sha256"]=="cd4c004c6e48086d5696a52f4ddc68d47502978d8d023ff2408c689a6e83fc4d"
+          r=read(a/"rankings/rankings.json")
+          assert r["blind_hashes"]==read(a/"blind/hashes.json")
+          vocab=set(r["candidate_vocabulary"]); assert len(vocab)==633
+          gold={}; rows=[]
+          for split in ("train","holdout"):
+              g=read(a/"gold"/(split+".json"))
+              assert not set(gold)&set(g)
+              assert set(g)==set(r["predictions"][split])
+              for k,v in g.items(): assert v["text"]==r["predictions"][split][k]["text"]
+              gold.update(g)
+              with (a/"blind"/(split+".tsv")).open(newline="") as f:
+                  reader=csv.DictReader(f,delimiter="\t"); fields=reader.fieldnames; rows.extend(reader)
+          assert len(rows)==47729 and len(gold)==3879
+          assert len({(x["sentence_idx"],x["word_idx"]) for x in rows})==47729
+          rows.sort(key=lambda x:(int(x["sentence_idx"]),int(x["word_idx"])))
+          with (a/"full-blind.tsv").open("w",newline="") as f:
+              w=csv.DictWriter(f,fieldnames=fields,delimiter="\t",lineterminator="\n");w.writeheader();w.writerows(rows)
+          (a/"all-gold.json").write_text(json.dumps(gold,ensure_ascii=False))
+          missing=[]; partial=[]; geometry=[]; total=0; covered=0; all_alternatives=0; joint=0
+          for idx,entry in gold.items():
+              for i,item in enumerate(entry["items"]):
+                  total+=1; targets=set(item["targets"]); assert targets
+                  good=targets&vocab
+                  covered+=bool(good); all_alternatives+=targets<=vocab
+                  geom=any(0<=s<=e<len(entry["text"]) and 4<=e-s+1<=10 for s,e in item["spans"])
+                  joint+=bool(good) and geom
+                  if not good: missing.append([idx,i,sorted(targets)])
+                  if targets-good: partial.append([idx,i,sorted(targets-good)])
+                  if not geom:geometry.append([idx,i,item["spans"]])
+          assert total==7066,total
+          report=dict(corpus_rows=len(rows),sentences=len(gold),gold_occurrences=total,actual_historical_vocab=len(vocab),at_least_one_target=covered,all_alternatives=all_alternatives,lexical_and_geometric=joint,missing=missing,missing_alternatives=partial,invalid_spans=geometry)
+          (a/"lexical-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print("ORACLE_LEXICAL",json.dumps(report,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gothic-historical-lexical-oracle
+          path: audit/lexical-report.json
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47347823032
+          name: gothic-state-native-400x1-3800
+          path: audit/state
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Frozen Audit C sweep, no training
+        run: |
+          set -euo pipefail
+          (cd audit/state && sha256sum -c SHA256SUMS)
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          export AUDIT="$PWD/audit"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python - <<'PY'
+          import os,sys,csv,json,torch
+          from pathlib import Path
+          from dev_misc.arglib import g,parse_args
+          from dev_misc.devlib import initiate
+          from dev_misc.devlib.named_tensor import patch_named_tensors,register_tensor_cls
+          from dev_misc.trainlib import set_random_seeds
+          from xib.cfg import reg
+          from xib.model.log_tensor import LogTensor
+          from xib.training.manager import ExtractManager
+          from xib.aligned_corpus.char_set import CharSetFactory
+          from xib.aligned_corpus.data_loader import collate_aligned_dataset_items
+          a=Path(os.environ["AUDIT"])
+          state=torch.load(a/"state/checkpoint.pt",map_location="cpu")
+          assert state["step"]==3800 and state["manifest"]["train_sha256"]=="8d24bc4e1c94eef2d94f49fa1b75937ca65477a4ac13b33edbfbc198cea45298"
+          sys.argv[1:]=["--cfg","FinalPgm","--data_path",str(a/"full-blind.tsv"),"--vocab_path",str(a/"blind/pgm.stems"),"--log_dir",str(a/"model-log"),"--char_per_batch","400","--accum_gradients","1","--eval_interval","100","--check_interval","100","--no_save_alignment","--bij_reg_hyper","10","--random_seed","83017","--num_steps","4000"]
+          initiate(reg,logger=True,log_dir=True,log_level=True,gpus=True,random_seed=True,commit_id=True)
+          patch_named_tensors();register_tensor_cls(LogTensor);parse_args()
+          torch.set_num_threads(4);torch.set_num_interop_threads(1);set_random_seeds(g.random_seed)
+          assert g.min_word_length==4 and g.max_word_length==10 and g.use_stem and not g.segmented
+          CharSetFactory().get_char_set(["a"],"pgm",False)
+          manager=ExtractManager();manager.model.load_state_dict(state["model"],strict=True)
+          for k,v in state["schedule"].items():setattr(manager.trainer,k,v)
+          manager.model.eval()
+          ds=manager.evaluator.dl.dataset
+          labels=json.loads((a/"all-gold.json").read_text())
+          ids=sorted(map(int,labels));assert len(ds)==len(ids)==3879
+          vocab=list(map(str,manager.evaluator.vocab));vmap={v:i for i,v in enumerate(vocab)}
+          assert set(vocab)==set(json.loads((a/"rankings/rankings.json").read_text())["candidate_vocabulary"])
+          import time, math
+          from collections import Counter
+          manager.model.requires_grad_(False)
+          windows=(1,2,3,5,None)
+          keys={w:("all" if w is None else "pm"+str(w)) for w in windows}
+          def blank():
+              return dict(occurrences=0,reachable=0,top1=0,top5=0,top10=0,proposed_starts=0,ranked_starts=0,finite_pairs=0,ranking_seconds=0.0)
+          stats={keys[w]:blank() for w in windows}
+          seen=set()
+          rows=[]
+          forward_seconds=0.0
+          started=time.perf_counter()
+          with torch.no_grad():
+              for bi,group in enumerate(state["eval_batches"]):
+                  ii=list(map(int,group));assert not seen.intersection(ii);seen.update(ii)
+                  batch=collate_aligned_dataset_items([ds[i] for i in ii]).cuda()
+                  t=time.perf_counter()
+                  ret=manager.model(batch); rec=manager.evaluator._get_annotations_for_batch(ret,batch)
+                  raw=ret.extracted.matches.raw_ll.rename(None).cpu()
+                  viable=ret.extracted.viable_spans.viable.rename(None).cpu()
+                  forward_seconds+=time.perf_counter()-t
+                  for j,(i,record) in enumerate(zip(ii,rec)):
+                      n=int(batch.lengths[j].item())
+                      native={s.start:s.end for p in record.pred.segments for s in p.single_segments}
+                      matrix=raw[j]
+                      # Construct all candidate rankings blindly, before reading labels.
+                      pool={}
+                      valid_cells={}
+                      distances={}
+                      for s in range(n):
+                          dist=min((abs(s-d) for d in native),default=math.inf)
+                          distances[s]=dist
+                          applicable=[keys[w] for w in windows if w is None or dist<=w]
+                          for key in applicable:stats[key]["proposed_starts"]+=1
+                          t=time.perf_counter()
+                          js=[k for k in range(matrix.shape[1]) if s+k+4<=n and bool(viable[j,s,k])]
+                          if not js:continue
+                          values=matrix[s,js,:]
+                          valid=torch.isfinite(values)&(values>-9999.0)
+                          scores=values.masked_fill(~valid,float("-inf")).reshape(-1)
+                          order=torch.argsort(scores,descending=True,stable=True)
+                          pairs=[]
+                          for idx in order[:10].tolist():
+                              if bool(torch.isfinite(scores[idx])):
+                                  p,v=divmod(idx,matrix.shape[-1])
+                                  pairs.append((s+js[p]+3,v))
+                          # Retain finite-mask for measuring pre-ranking reachability.
+                          valid_cells[s]=(js,valid)
+                          pool[s]=pairs
+                          elapsed=time.perf_counter()-t
+                          count=int(valid.sum().item())
+                          for key in applicable:
+                              stats[key]["ranked_starts"]+=1
+                              stats[key]["finite_pairs"]+=count
+                              stats[key]["ranking_seconds"]+=elapsed
+                      entry=labels[str(ids[i])]
+                      assert str(record.gold.content)==entry["text"]
+                      for h,item in enumerate(entry["items"]):
+                          targets={vmap[v] for v in item["targets"] if v in vmap}
+                          assert targets
+                          per={key:{"reachable":False,"rank":0} for key in stats}
+                          for s,e in item["spans"]:
+                              if s not in valid_cells:continue
+                              js,valid=valid_cells[s]
+                              reachable=any(s+k+3<=e and bool(valid[p,list(targets)].any()) for p,k in enumerate(js))
+                              rank=min((r for r,(end,v) in enumerate(pool[s],1) if end<=e and v in targets),default=0)
+                              for w in windows:
+                                  if w is not None and distances[s]>w:continue
+                                  value=per[keys[w]]
+                                  value["reachable"]|=reachable
+                                  if rank and (not value["rank"] or rank<value["rank"]):value["rank"]=rank
+                          rows.append({"sentence_id":ids[i],"gold_index":h,"windows":per})
+                          for key,value in per.items():
+                              st=stats[key];st["occurrences"]+=1
+                              st["reachable"]+=int(value["reachable"])
+                              for k in (1,5,10):st["top"+str(k)]+=int(0<value["rank"]<=k)
+                  if bi%100==0:print("WINDOW_PROGRESS",bi,json.dumps(stats),flush=True)
+          assert len(seen)==3879 and len(rows)==7066
+          assert all(st["occurrences"]==7066 for st in stats.values())
+          for metric in ("reachable","top1","top5","top10","ranked_starts","finite_pairs"):
+              values=[stats[keys[w]][metric] for w in windows]
+              assert values==sorted(values),(metric,values)
+          for key,value in manager.model.state_dict().items():
+              assert torch.equal(value.cpu(),state["model"][key].cpu()),("weights changed",key)
+          gate=stats["pm1"]["reachable"]==5602 and stats["all"]["reachable"]==7059
+          for st in stats.values():
+              for metric in ("reachable","top1","top5","top10"):
+                  st[metric+"_pct"]=100*st[metric]/7066
+              st["estimated_shared_forward_plus_ranking_seconds"]=forward_seconds+st["ranking_seconds"]
+          report=dict(checkpoint_step=3800,denominator=7066,gate_pass=gate,expected_pm1_reachable=5602,expected_all_reachable=7059,windows=stats,forward_seconds=forward_seconds,sweep_elapsed_seconds=time.perf_counter()-started,notes=["Historical full corpus was used for training: this is transductive, not a new held-out result.","Exact Audit C convention: independent stable top-10 length/stem ranking per proposed start; gold prefix match evaluated only after blind ranking.","Ranking time per window sums the measured time of applicable starts in one shared sweep; not separately measured end-to-end latency."])
+          (a/"window-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          (a/"window-occurrences.json").write_text(json.dumps(rows,ensure_ascii=False))
+          print("WINDOW_SWEEP_SUMMARY",json.dumps(report),flush=True)
+          assert gate,"Historical coverage gate mismatch: do not interpret the sweep"
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-audit-c-window-sweep
+          path: |
+            audit/lexical-report.json
+            audit/window-report.json
+            audit/window-occurrences.json
+          if-no-files-found: warn
