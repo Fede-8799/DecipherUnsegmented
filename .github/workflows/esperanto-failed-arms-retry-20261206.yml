@@ -1,0 +1,38 @@
+name: Esperanto failed arms independent campaign (3000 updates)
+on:
+  push:
+    branches: [reproduction/esperanto-failed-arms-retry-20261206]
+    paths: ['.github/workflows/esperanto-failed-arms-retry-20261206.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  word25:
+    uses: ./.github/workflows/esperanto-long-repaired-arm.yml
+    with:
+      arm: word-25
+      reference: epo
+      input_run: '47571450550'
+      input_artifact: epo-covered-input-word-25
+      kind: self
+      resume_start: 0
+  base25:
+    uses: ./.github/workflows/esperanto-long-repaired-arm.yml
+    with:
+      arm: base-25
+      reference: epo
+      input_run: '47575229230'
+      input_artifact: epo-covered-input-base-25
+      kind: self
+      resume_start: 0
+  etymepo:
+    uses: ./.github/workflows/esperanto-long-repaired-arm.yml
+    with:
+      arm: etym-epo
+      reference: epo
+      input_run: '47573714704'
+      input_artifact: epo-eto-input-epo
+      kind: etym
+      resume_start: 40
+      resume_run: '47639526784'
