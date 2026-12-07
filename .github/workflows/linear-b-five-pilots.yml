@@ -1,0 +1,21 @@
+name: Linear B five completed pilots - continuation to 3000
+on:
+  push:
+    branches: ['research/linear-b-five-pilot-continuations-20261207']
+    paths: ['.github/workflows/linear-b-five-pilots.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: linear-b-five-pilot-continuations
+  cancel-in-progress: false
+jobs:
+  continuation:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        arm: [baseline, reset100, top20, fullflow, noedit]
+    uses: ./.github/workflows/linear-b-five-pilot-chain.yml
+    with:
+      arm: ${{ matrix.arm }}
