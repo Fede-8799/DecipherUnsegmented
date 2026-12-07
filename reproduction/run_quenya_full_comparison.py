@@ -283,7 +283,7 @@ def main(a):
         N=len(selected)
         assert N>10
         sources={"eldamo":eldamo};allocation={a.reference:N}
-        vocab.write_text("".join(f"{model_lang};0~{len(v['primary']['word'])-1}@{v['primary']['word']}:{{{ipa}}};{v['primary']['word']}\\n" for ipa,v in sorted(selected.items())),encoding="utf-8")
+        vocab.write_text("".join(f"{model_lang};0~{len(v['primary']['word'])-1}@{v['primary']['word']}:{{{ipa}}};{v['primary']['word']}\n" for ipa,v in sorted(selected.items())),encoding="utf-8")
         (a.out/"vocab-provenance.json").write_text(json.dumps(selected,ensure_ascii=False))
         CharSetFactory().get_char_set([v["primary"]["word"] for v in selected.values()],model_lang,False)
         assert N==726
