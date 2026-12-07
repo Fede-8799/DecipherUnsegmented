@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; live reconciliation 2026-12-07T17:14:53Z; Quenya source repair validated at 2026-12-07T17:16:00Z.",
+  "time_basis": "UTC; Actions jobs reconciled through 2026-12-07 17:20:29 UTC; latest persisted ARC-02 shard observed 2026-12-07T17:12:39Z; job snapshot, not atomic",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -20,7 +20,13 @@
       "active_stage": 2600,
       "last_success_job_id": 146755723658,
       "last_success_at": "2026-12-07T16:37:25Z",
-      "active_job_id": 146802070236
+      "active_job_id": 146802070236,
+      "checkpoint_artifact": {
+        "id": 16081082426,
+        "name": "original-boundary-state-2400",
+        "digest": "sha256:073a26af3a876f0056a3e2139d7a5c62752e1f8148026af63ff431e806f3054c",
+        "expired": false
+      }
     },
     {
       "id": "GOT-02",
@@ -89,7 +95,7 @@
       ],
       "active_stage": 1200,
       "active_job_id": 146805702978,
-      "resume_checkpoint_validation": "Restore verified step-1000 checkpoint completed successfully in recovery job; step-1200 active."
+      "resume_checkpoint_validation": "Step-1000 restore completed successfully in recovery job; step-1200 is active."
     },
     {
       "id": "GOT-05",
@@ -128,7 +134,7 @@
       ],
       "active_stage": 1200,
       "active_job_id": 146805702384,
-      "resume_checkpoint_validation": "Restore verified step-1000 checkpoint completed successfully in recovery job; step-1200 active."
+      "resume_checkpoint_validation": "Step-1000 restore completed successfully in recovery job; step-1200 is active."
     },
     {
       "id": "GOT-06",
@@ -138,12 +144,18 @@
       "run_id": 47818019055,
       "job_selector": "baseline-83020",
       "start_step": 0,
-      "last_completed_stage": 400,
+      "last_completed_stage": 600,
       "target_step": 4200,
-      "status": "running",
+      "status": "queued",
       "started_at": "2026-12-07T12:17:09Z",
-      "active_stage": 600,
-      "active_job_id": 146743631617
+      "active_stage": 800,
+      "active_job_id": 146829310588,
+      "checkpoint_artifact": {
+        "id": 16083319878,
+        "name": "gothic-replica-baseline-83020-600",
+        "digest": "sha256:4add26dc34f6fd157ffc54cca0eaaec962d74a6cee4a37a9dc5e4ffdcb76c682",
+        "expired": false
+      }
     },
     {
       "id": "GOT-07",
@@ -153,12 +165,18 @@
       "run_id": 47818019055,
       "job_selector": "baseline-83021",
       "start_step": 0,
-      "last_completed_stage": 200,
+      "last_completed_stage": 400,
       "target_step": 4200,
       "status": "queued",
       "started_at": "2026-12-07T12:20:21Z",
-      "active_stage": 400,
-      "active_job_id": 146702849195
+      "active_stage": 600,
+      "active_job_id": 146828226509,
+      "checkpoint_artifact": {
+        "id": 16083354641,
+        "name": "gothic-replica-baseline-83021-400",
+        "digest": "sha256:7a550d6ab954a9bb58a7c04698001ae995b3c45577c3f350510473696f5a74c0",
+        "expired": false
+      }
     },
     {
       "id": "GOT-08",
@@ -277,9 +295,9 @@
       "start_step": 0,
       "last_completed_stage": 1200,
       "target_step": 3000,
-      "status": "running",
+      "status": "queued",
       "started_at": "2026-12-06T12:09:16Z",
-      "active_stage": 1300,
+      "active_stage": 1400,
       "last_success_job_id": 146640402949,
       "last_success_at": "2026-12-07T15:41:55Z",
       "checkpoint_artifact": {
@@ -290,7 +308,7 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146761401016
+      "active_job_id": 146831868644
     },
     {
       "id": "ESP-05",
@@ -1387,7 +1405,7 @@
         "id": 16082724529,
         "name": "gothic6-47851779457-1-s0256-g3",
         "digest": "sha256:93b61bda26d1695cfef7ec67203a6cd6d1cbcfa83b8933f67e71546dc738f51d",
-        "note": "Partial shard update; block 300 remains active, latest fully completed stage is 200."
+        "note": "Partial shard; block300 active; not a completed-stage checkpoint."
       }
     },
     {
@@ -1541,6 +1559,11 @@
       "observed_at": "2026-12-07T17:14:53Z",
       "issue": "28 GitHub Actions jobs were in_progress across the registered running campaigns and ARC-02 cleanup support run, exceeding the authorized global cap of 20; per-host CPU/RAM utilization is not exposed by the queried Actions API.",
       "action": "No workflow was launched or retried in this cycle; recheck capacity before any new dispatch."
+    },
+    {
+      "observed_at": "2026-12-07 17:20:29 UTC",
+      "issue": "26 Actions jobs in_progress; authorized global runner cap is 20.",
+      "action": "No new run launched; per-runner CPU/RAM utilization is not exposed through the available Actions data."
     }
   ]
 }
