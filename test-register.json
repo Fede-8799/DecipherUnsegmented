@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; live run/job/artifact reconciliation through 2026-12-07T18:45:02Z; most recent evidence event 2026-12-07T18:44:07Z; snapshot is not atomic",
+  "time_basis": "UTC; run/job/artifact reconciliation through 2026-12-07T19:40:20Z; most recent evidence event 2026-12-07T19:40:20Z; snapshot is not atomic",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -13,30 +13,62 @@
       "run_id": 47825994873,
       "job_selector": "step_",
       "start_step": 1800,
-      "last_completed_stage": 2600,
+      "last_completed_stage": 2800,
       "target_step": 4000,
       "status": "running",
       "started_at": "2026-12-07T13:01:10Z",
-      "active_stage": 2800,
-      "last_success_job_id": 146802070236,
-      "last_success_at": "2026-12-07T17:52:44Z",
-      "active_job_id": 146856039949,
+      "active_stage": 3000,
+      "last_success_job_id": 146856039949,
+      "last_success_at": "2026-12-07T18:55:47Z",
+      "active_job_id": 146899996062,
       "checkpoint_artifact": {
-        "id": 16088454308,
-        "name": "original-boundary-state-2600",
-        "digest": "sha256:6a9cd5439ed8704209fc89deebddb1625918b359b801866c5f32cf43e62bf661",
+        "id": 16093817507,
+        "name": "original-boundary-state-2800",
+        "digest": "sha256:2df28122d0debb692e0d5f91d45011ebdddca9bcbbc63141ac1e4ff9787831c2",
         "expired": false
       },
       "latest_verified_metrics": {
-        "step": 2400,
-        "source_job_id": 146755723658,
-        "scope": "training corpus; not held-out",
-        "blind_span_top10_hits": 2177,
-        "denominator": 7066,
-        "original_boundary_top10_hits": 2521
+        "step": 2800,
+        "source_job_id": 146856039949,
+        "scope": "training corpus, original word boundaries; not held-out",
+        "original_boundary_top1": {
+          "hits": 1069,
+          "denominator": 7066
+        },
+        "original_boundary_top5": {
+          "hits": 1801,
+          "denominator": 7066
+        },
+        "original_boundary_top10": {
+          "hits": 2276,
+          "denominator": 7066,
+          "accuracy": 0.32210585904330596
+        },
+        "blind_span_top1": {
+          "hits": 1076,
+          "denominator": 7066
+        },
+        "blind_span_top5": {
+          "hits": 1667,
+          "denominator": 7066
+        },
+        "blind_span_top10": {
+          "hits": 1907,
+          "denominator": 7066,
+          "accuracy": 0.2698839513161619
+        },
+        "original_evaluator_f1": 0.035754187050850796,
+        "all_reported_numeric_metrics_finite": true,
+        "peak_rss_mib": 3568.4
       },
-      "active_since": "2026-12-07T17:52:47Z",
-      "progress_note": "Stage 2600 verified; stage 2800 active. No newer checkpoint verified."
+      "active_since": "2026-12-07T18:55:49Z",
+      "progress_note": "Step 2800 checkpoint/evidence verified; step 3000 active. Live log for current stage was unavailable at the time of reconciliation.",
+      "latest_evidence_artifact": {
+        "id": 16094840836,
+        "name": "original-boundary-evidence-2800",
+        "digest": "sha256:2e08304735eef64ac25ffc57d9b34ff245eb2e12597bc2ad4bdd6505dc8c3ad8",
+        "expired": false
+      }
     },
     {
       "id": "GOT-02",
@@ -48,10 +80,10 @@
       "start_step": 0,
       "last_completed_stage": 400,
       "target_step": 4000,
-      "status": "queued",
+      "status": "running",
       "started_at": "2026-12-07T12:11:33Z",
       "active_stage": 600,
-      "active_job_id": null,
+      "active_job_id": 146854182430,
       "last_success_job_id": 146854182430,
       "latest_verified_metrics": {
         "step": 200,
@@ -61,8 +93,8 @@
         "denominator": 7066
       },
       "active_since": "2026-12-07T16:40:44Z",
-      "queued_job_id": 146854182430,
-      "progress_note": "Step 400 complete; step 600 job queued."
+      "queued_job_id": null,
+      "progress_note": "Step 600 job is in_progress."
     },
     {
       "id": "GOT-03",
@@ -74,7 +106,7 @@
       "start_step": 0,
       "last_completed_stage": 400,
       "target_step": 4000,
-      "status": "queued",
+      "status": "running",
       "started_at": "2026-12-07T12:11:33Z",
       "last_success_job_id": 146854182539,
       "latest_verified_metrics": {
@@ -113,9 +145,9 @@
         "all_numeric_metrics_finite": true
       },
       "active_stage": 600,
-      "active_job_id": null,
-      "queued_job_id": 146854182539,
-      "progress_note": "Step 400 complete; step 600 job queued."
+      "active_job_id": 146854182539,
+      "queued_job_id": null,
+      "progress_note": "Step 600 job is in_progress."
     },
     {
       "id": "GOT-04",
@@ -125,16 +157,16 @@
       "run_id": 47869751239,
       "job_selector": "seed_83018_",
       "start_step": 800,
-      "last_completed_stage": 1200,
+      "last_completed_stage": 1400,
       "target_step": 4200,
       "status": "running",
       "started_at": "2026-12-07T12:26:41Z",
       "failure_diagnosis": "Resume chain: 200–800 deliberately skipped, 1000 succeeded; 1200–4200 skipped by default transitive success condition. Explicit immediate predecessor success guard required for resumed chains.",
       "last_success_job_id": 146863207081,
       "checkpoint_artifact": {
-        "id": 16088672852,
-        "name": "gothic-replica-baseline-83018-1200",
-        "digest": "sha256:b664a32eaa7521290f6810a32f2f2fcc2e2c5e54aef00e55d8748290c55dc0f7",
+        "id": 16096141645,
+        "name": "gothic-replica-baseline-83018-1400",
+        "digest": "sha256:674f1a230c549899585f67be8817836cbb88abd1ad4c660e8c8c44a6052a412f",
         "expired": false
       },
       "recovery_action": {
@@ -151,15 +183,45 @@
       "previous_run_ids": [
         47818019055
       ],
-      "active_stage": 1400,
-      "active_job_id": 146863207081,
+      "active_stage": 1600,
+      "active_job_id": 146910344260,
       "resume_checkpoint_validation": "Step-1000 restore succeeded; step-1200 job active. No step-1200 artifact yet.",
-      "active_since": "2026-12-07T18:38:00Z",
+      "active_since": "2026-12-07T19:10:55Z",
       "latest_evidence_artifact": {
-        "id": 16087779937,
-        "name": "gothic-replica-baseline-83018-1200-evidence",
-        "digest": "sha256:1476ec9b3eb636d511a4762e45b3934608ccc434ec6c0da1edb26a52b0e46ae6",
+        "id": 16095007823,
+        "name": "gothic-replica-evidence-baseline-83018-1400",
+        "digest": "sha256:aa6bc39bcc15236f563f7495c3d0e4c853bff2ba052496af240746253298db1c",
         "expired": false
+      },
+      "last_success_at": "2026-12-07T19:10:53Z",
+      "latest_verified_metrics": {
+        "step": 1400,
+        "source_job_id": 146863207081,
+        "scope": "training corpus; not held-out",
+        "blind_span_top1": {
+          "hits": 2434,
+          "denominator": 7066
+        },
+        "blind_span_top5": {
+          "hits": 3104,
+          "denominator": 7066
+        },
+        "blind_span_top10": {
+          "hits": 3233,
+          "denominator": 7066,
+          "accuracy": 0.45754316444947635
+        },
+        "prefix_top10": {
+          "hits": 2568,
+          "denominator": 7066
+        },
+        "original_evaluator": {
+          "precision": 0.062254861053141326,
+          "recall": 0.31672799320645806,
+          "f1": 0.10405672165273312
+        },
+        "all_reported_numeric_metrics_finite": true,
+        "peak_rss_mib": 4980.1
       }
     },
     {
@@ -170,16 +232,16 @@
       "run_id": 47869751239,
       "job_selector": "seed_83019_",
       "start_step": 800,
-      "last_completed_stage": 1200,
+      "last_completed_stage": 1400,
       "target_step": 4200,
       "status": "running",
       "started_at": "2026-12-07T12:25:41Z",
       "failure_diagnosis": "Resume chain: 200–800 deliberately skipped, 1000 succeeded; 1200–4200 skipped by default transitive success condition. Explicit immediate predecessor success guard required for resumed chains.",
       "last_success_job_id": 146864334401,
       "checkpoint_artifact": {
-        "id": 16087474845,
-        "name": "gothic-replica-baseline-83019-1200",
-        "digest": "sha256:bce054854688dab8be7a006f11e027db86028916678889fece00c2137fc39a13",
+        "id": 16095911361,
+        "name": "gothic-replica-baseline-83019-1400",
+        "digest": "sha256:35e95bff6ad4adf8d297fae063afea414fa6a47e5d9c7db86e2427b1ab201ffb",
         "expired": false
       },
       "recovery_action": {
@@ -196,15 +258,45 @@
       "previous_run_ids": [
         47818019055
       ],
-      "active_stage": 1400,
-      "active_job_id": 146864334401,
+      "active_stage": 1600,
+      "active_job_id": 146911152394,
       "resume_checkpoint_validation": "Step-1000 restore succeeded; step-1200 job active. No step-1200 artifact yet.",
-      "active_since": "2026-12-07T18:38:00Z",
+      "active_since": "2026-12-07T19:12:41Z",
       "latest_evidence_artifact": {
-        "id": 16090420508,
-        "name": "gothic-replica-baseline-83019-1200-evidence",
-        "digest": "sha256:f02a428bcbbb3283319b0f0f2cbc7b413e0403d439eea17f69043d10a1873641",
+        "id": 16095507253,
+        "name": "gothic-replica-evidence-baseline-83019-1400",
+        "digest": "sha256:26dd8237f2aea815e3ed65165a3deb75b9ae8f4ed63390b0dbd463b60aa410eb",
         "expired": false
+      },
+      "last_success_at": "2026-12-07T19:12:39Z",
+      "latest_verified_metrics": {
+        "step": 1400,
+        "source_job_id": 146864334401,
+        "scope": "training corpus; not held-out",
+        "blind_span_top1": {
+          "hits": 1064,
+          "denominator": 7066
+        },
+        "blind_span_top5": {
+          "hits": 1463,
+          "denominator": 7066
+        },
+        "blind_span_top10": {
+          "hits": 1964,
+          "denominator": 7066,
+          "accuracy": 0.27795075007076137
+        },
+        "prefix_top10": {
+          "hits": 1280,
+          "denominator": 7066
+        },
+        "original_evaluator": {
+          "precision": 0.026387474891993952,
+          "recall": 0.13572035097631516,
+          "f1": 0.04418438300082501
+        },
+        "all_reported_numeric_metrics_finite": true,
+        "peak_rss_mib": 5035.3
       }
     },
     {
@@ -270,10 +362,10 @@
       "start_step": 0,
       "last_completed_stage": 400,
       "target_step": 4200,
-      "status": "queued",
+      "status": "running",
       "started_at": "2026-12-07T12:20:21Z",
       "active_stage": 600,
-      "active_job_id": null,
+      "active_job_id": 146828226509,
       "checkpoint_artifact": {
         "id": 16083354641,
         "name": "gothic-replica-baseline-83021-400",
@@ -311,7 +403,8 @@
         },
         "all_numeric_metrics_finite": true
       },
-      "queued_job_id": 146828226509
+      "queued_job_id": null,
+      "active_since": "2026-12-07T19:01:26Z"
     },
     {
       "id": "GOT-08",
@@ -326,8 +419,8 @@
       "status": "queued",
       "started_at": "2026-12-07T12:24:17Z",
       "active_stage": 800,
-      "last_success_job_id": 146743631617,
-      "last_success_at": "2026-12-07T16:38:12Z",
+      "last_success_job_id": 146802646662,
+      "last_success_at": "2026-12-07T17:47:26Z",
       "active_job_id": null,
       "latest_verified_metrics": {
         "step": 400,
@@ -337,11 +430,11 @@
         "denominator": 7066
       },
       "active_since": "2026-12-07T16:40:50Z",
-      "queued_job_id": 146802646662,
+      "queued_job_id": 146852360718,
       "checkpoint_artifact": {
-        "id": 16083319878,
-        "name": "gothic-replica-baseline-83022-600",
-        "digest": "sha256:4add26dc34f6fd157ffc54cca0eaaec962d74a6cee4a37a9dc5e4ffdcb76c682",
+        "id": 16088362729,
+        "name": "gothic-replica-plus-83022-600",
+        "digest": "sha256:55f9605bbd628afb342fff29d3cfee463b3de21e930a590450aa1cd269f8ffe3",
         "expired": false
       }
     },
@@ -440,7 +533,8 @@
       "active_eval_job_id": null,
       "completed_eval_stage": 1000,
       "eval_job_id": 146766130330,
-      "progress_note": "Parent run reports queued, but training job 146766130088 is in_progress; eval1000 completed. Checkpoint remains 1000; live log unavailable."
+      "progress_note": "Still at step1000 verified checkpoint with train1100 active since16:40:45Z; live logs unavailable. Parent run reports queued.",
+      "run_status_observation": "Parent workflow status queued; job-level API shows train1100 in_progress."
     },
     {
       "id": "ESP-02",
@@ -450,13 +544,13 @@
       "run_id": 47647600891,
       "job_selector": "campaign (word-0,",
       "start_step": 0,
-      "last_completed_stage": 1000,
+      "last_completed_stage": 1100,
       "target_step": 3000,
       "status": "running",
       "started_at": "2026-12-06T12:29:23Z",
-      "active_stage": 1100,
-      "last_success_job_id": 146682029946,
-      "last_success_at": "2026-12-07T15:56:45Z",
+      "active_stage": 1000,
+      "last_success_job_id": 146772125097,
+      "last_success_at": "2026-12-07T19:26:53Z",
       "checkpoint_artifact": {
         "id": 16076633369,
         "name": "epo-long-state-word-0-1000",
@@ -465,7 +559,7 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146772125097,
+      "active_job_id": 146772125032,
       "latest_verified_metrics": {
         "id": "ESP-02",
         "job": 146386645428,
@@ -483,7 +577,9 @@
       "active_eval_job_id": 146772125032,
       "active_since": "2026-12-07T17:31:22Z",
       "active_eval_stage": 1000,
-      "progress_note": "Parent run reports queued, but both train1100 and eval1000 jobs are in_progress; checkpoint remains 1000. Live logs unavailable."
+      "progress_note": "Train1100 completed; train1200 queued. Eval1000 remains in_progress. Parent workflow status queued.",
+      "queued_train_stage": 1200,
+      "queued_job_id": 146913104765
     },
     {
       "id": "ESP-03",
@@ -823,17 +919,35 @@
       "run_id": 47820625649,
       "job_selector": "etymepo /",
       "start_step": 0,
-      "last_completed_stage": 200,
+      "last_completed_stage": 300,
       "target_step": 3000,
       "status": "running",
       "started_at": "2026-12-07T12:29:39Z",
-      "active_stage": 300,
+      "active_stage": 400,
       "previous_run_ids": [
         47647600891
       ],
-      "active_job_id": 146761107824,
-      "active_since": "2026-12-07T15:41:32Z",
-      "progress_note": "Job remains in_progress since 15:41:32Z; no step300 artifact or accessible live heartbeat/log. Possible stall is unverified; do not retry while job is active."
+      "active_job_id": 146907946947,
+      "active_since": "2026-12-07T19:07:29Z",
+      "progress_note": "Step300 checkpoint verified; step400 is active. No later checkpoint yet.",
+      "last_success_job_id": 146761107824,
+      "last_success_at": "2026-12-07T19:07:27Z",
+      "checkpoint_artifact": {
+        "id": 16094123176,
+        "name": "epo-long-state-etym-epo-300",
+        "digest": "sha256:ce1919a3dbf0754e34916631725216b28c845ec912c49e2b4af548943eb9d2b7",
+        "expired": false
+      },
+      "latest_verified_metrics": {
+        "step": 300,
+        "source_job_id": 146761107824,
+        "total_loss": 15.183595657348633,
+        "grad_norm": 3.0428812503814697,
+        "posterior_spans": 0.9952203631401062,
+        "avg_log_probs": 0.15268704295158386,
+        "bij_reg": 0.16710466146469116,
+        "all_reported_numeric_metrics_finite": true
+      }
     },
     {
       "id": "ESP-12",
@@ -1139,7 +1253,7 @@
       "run_id": 47870930906,
       "job_selector": "step_",
       "start_step": 0,
-      "last_completed_stage": 120,
+      "last_completed_stage": 240,
       "target_step": 3000,
       "status": "running",
       "started_at": "2026-12-07T12:11:25Z",
@@ -1218,25 +1332,38 @@
         "stage_complete_log_verified": true
       },
       "checkpoint_artifact": {
-        "id": 16066255914,
-        "name": "lb-causal-noreset-120",
-        "digest": "sha256:83edb417fc1291e274a22a8411bc0db927be7000f0453b32597ab673ea09f468",
-        "expired": false,
-        "source_run_id": 47817379459,
-        "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
-        "validation": "Archive digest, checkpoint internal SHA256, step, and manifest verified by restore job; resumed evaluation gate still pending."
+        "id": 16097035681,
+        "name": "lb-causal-noreset-240",
+        "digest": "sha256:71bcc49edd50c3ac23a9fc5982b621a23e70932f797876c990085cc42a8f3700",
+        "expired": false
       },
       "pilot_finished_at": "2026-12-07T13:35:32Z",
       "previous_run_ids": [
         47817379459
       ],
-      "active_stage": 240,
+      "active_stage": 360,
       "continuation_started_at": "2026-12-07T16:48:12Z",
       "resume_step": 120,
       "continuation_commit": "4870214314fba8b313299bd2e27a80def1b5d58a",
-      "active_job_id": 146809868229,
-      "active_since": "2026-12-07T16:48:14Z",
-      "progress_note": "Step240 job active for about two hours; live log unavailable and no newer verified checkpoint than120. Stall suspected but not confirmed."
+      "active_job_id": 146912912691,
+      "active_since": "2026-12-07T19:25:03Z",
+      "progress_note": "Step240 job active for about two hours; live log unavailable and no newer verified checkpoint than120. Stall suspected but not confirmed.",
+      "last_success_job_id": 146809868229,
+      "last_success_at": "2026-12-07T19:24:55Z",
+      "latest_verified_metrics": {
+        "step": 240,
+        "source_job_id": 146809868229,
+        "scope": "92-form dev",
+        "full_vocab_top1": 1,
+        "full_vocab_top5": 4,
+        "full_vocab_top10": 5,
+        "dev_gold_only_diagnostic_top1": 4,
+        "dev_gold_only_diagnostic_top5": 10,
+        "dev_gold_only_diagnostic_top10": 15,
+        "loss": 2.3700185,
+        "grad_norm": 0.83980638,
+        "all_reported_numeric_metrics_finite": true
+      }
     },
     {
       "id": "LB-04",
@@ -1761,52 +1888,37 @@
       "run_id": 47883177145,
       "job_selector": "experiment (qya)",
       "start_step": 0,
-      "last_completed_stage": 0,
+      "last_completed_stage": 3000,
       "target_step": 3000,
-      "status": "running",
+      "status": "completed",
       "started_at": "2026-12-07T17:48:30Z",
       "verified_pilot_result": {
-        "source_job_id": 146607453023,
-        "step": 100,
+        "source_job_id": 146853102127,
+        "step": 3000,
         "train_types": 593,
         "train_evaluated": 250,
+        "train_covered": 250,
+        "train_top1": 248,
+        "train_top5": 249,
+        "train_top10": 250,
         "holdout_types": 138,
+        "holdout_covered": 138,
+        "holdout_top1": 137,
+        "holdout_top5": 138,
+        "holdout_top10": 138,
         "candidate_ipa_count": 726,
-        "holdout_reachable": 138,
-        "initial": {
-          "train_hits": {
-            "1": 3,
-            "5": 12,
-            "10": 20
-          },
-          "holdout_hits": {
-            "1": 3,
-            "5": 8,
-            "10": 12
-          }
-        },
-        "final": {
-          "train_hits": {
-            "1": 249,
-            "5": 250,
-            "10": 250
-          },
-          "holdout_hits": {
-            "1": 137,
-            "5": 137,
-            "10": 138
-          }
-        },
-        "scope": "Quenya self-retrieval, disjoint surface forms, known word boundaries, unpaired candidate union from both partitions; roots may overlap; no independent distractor vocabulary; not cross-language decipherment",
-        "artifact_id": 16057586759,
-        "stage_complete_log_verified": true
+        "scope": "Quenya lexical self-retrieval, disjoint surface-form holdout; known word boundaries; unpaired train/holdout candidate union; root overlap allowed; no independent distractor vocabulary; not cross-language decipherment",
+        "final_loss": -10.763938903808594,
+        "final_grad_norm": 1.4372411966323853,
+        "all_reported_metrics_finite": true,
+        "coverage_gate_passed": true,
+        "artifact_digest": "sha256:a8464170a7822700f407bd45845110f9c0c26b518e40a785dd152cb8f76ccdc5"
       },
       "checkpoint_artifact": {
-        "id": 16057586759,
-        "digest": "sha256:71482df18d67517e76e0245309bad72ee4e868927b2657122b797b37f36278ac",
-        "name": "elvish-covered-qya",
-        "expired": false,
-        "source_run_id": 47812849405
+        "id": 16096411437,
+        "name": "quenya-full-3000-qya",
+        "digest": "sha256:a8464170a7822700f407bd45845110f9c0c26b518e40a785dd152cb8f76ccdc5",
+        "expired": false
       },
       "previous_run_ids": [
         47812849405,
@@ -1836,9 +1948,11 @@
       "retry_basis": "Explicit retry after correcting preparation errors.",
       "previous_failed_job_id": 146817610025,
       "retry_started_at": "2026-12-07T17:48:30Z",
-      "active_job_id": 146853102127,
-      "active_stage": 3000,
-      "progress_note": "Quenya self-retrieval full run active; no completed step/checkpoint observed in this run."
+      "active_job_id": null,
+      "active_stage": null,
+      "progress_note": "Quenya self-retrieval full run active; no completed step/checkpoint observed in this run.",
+      "last_success_job_id": 146853102127,
+      "completed_at": "2026-12-07T19:32:50Z"
     },
     {
       "id": "TOL-02",
@@ -1915,11 +2029,11 @@
       "run_id": 47851779457,
       "job_selector": "block_",
       "start_step": 0,
-      "last_completed_stage": 400,
+      "last_completed_stage": 500,
       "target_step": 4200,
       "status": "running",
       "started_at": "2026-12-07T15:15:22Z",
-      "active_stage": 500,
+      "active_stage": 600,
       "previous_run_ids": [
         47850921152
       ],
@@ -1984,37 +2098,49 @@
           "name": "gothic6-checkpoint-distributed-400",
           "digest": "sha256:f155d643e32f4240ba68d9c21f59f1aa95dac120fbfb0c798e0212e888a607f8",
           "expired": false
+        },
+        {
+          "id": 16094747207,
+          "name": "gothic6-checkpoint-serial-500",
+          "digest": "sha256:6dc70f681625be3e7c5190731c07fb9f00d83ee1e2135001af9148162b334761",
+          "expired": false
+        },
+        {
+          "id": 16093688351,
+          "name": "gothic6-checkpoint-distributed-500",
+          "digest": "sha256:d045efc2fd56f86ea4105fa8c0f5f6149b6915a63b22635c5f8520a55fdb0edb",
+          "expired": false
         }
       ],
-      "last_success_at": "2026-12-07T17:42:40Z",
+      "last_success_at": "2026-12-07T19:06:56Z",
       "last_success_job_id": 146812723971,
       "latest_partial_artifact": {
-        "id": 16093251700,
-        "name": "gothic6-47851779457-1-s0456-updated",
-        "digest": "sha256:860794917ff0e2ccf1ee75888c8c3dbf7886d73323064b53f2e00e7f2f440b45",
+        "id": 16096636998,
+        "name": "gothic6-checkpoint-distributed-600",
+        "digest": "sha256:46d5edf6afca87448c4243bd80ea698a9d350acb3bf50f4b0a5252c6ed6ea769",
         "expired": false
       },
       "latest_verified_metrics": {
-        "step": 400,
+        "step": 500,
         "denominator": 645,
-        "distributed_top1": 0.015504,
-        "distributed_top5": 0.027907,
-        "distributed_top10": 0.044961,
-        "distributed_top10_hits": 29,
-        "serial_top1": 0.021705,
-        "serial_top5": 0.04031,
-        "serial_top10": 0.051163,
-        "serial_top10_hits": 33,
-        "distributed_top10_delta_pp": -0.6202,
-        "scope": "same 10% training sentences, transductive diagnostic; not held-out"
+        "distributed_top1": 0.013953488372093023,
+        "distributed_top5": 0.02945736434108527,
+        "distributed_top10": 0.043410852713178294,
+        "distributed_top10_hits": 28,
+        "serial_top1": 0.018604651162790697,
+        "serial_top5": 0.03255813953488372,
+        "serial_top10": 0.04186046511627907,
+        "serial_top10_hits": 27,
+        "distributed_top10_delta_pp": 0.155,
+        "scope": "same 10% training sentences; transductive diagnostic, not held-out; accuracy movement is not an equivalence gate"
       },
       "active_job_ids": [
-        146603788923,
-        146603788924,
-        146603788925,
-        146603788926,
-        146603788927,
-        146603788928
+        146907597271,
+        146907597328,
+        146907597347,
+        146907597439,
+        146907597475,
+        146907597505
       ],
       "second_comparison": {
         "step": 300,
@@ -2050,7 +2176,7 @@
         "rng_equal": false,
         "gate_policy": "warn-only numeric differences; protocol/nonfinite fatal"
       },
-      "progress_note": "Block400 fully complete; block500 six jobs active, partial rank artifacts through intra-stage step456. Cleanup support run47856978052 remains active; do not duplicate. No complete block500 checkpoint yet."
+      "progress_note": "Block500 ranks completed and checkpoint/trajectory artifacts exist; block600 six rank jobs remain in_progress with persisted distributed checkpoint artifact at step600. Block600 comparison/audit is not complete. Latest verified numerical audit remains step400 (gradients and weights within tolerance, RNG differs); no new numeric equivalence claimed."
     },
     {
       "id": "TOL-03",
@@ -2088,7 +2214,7 @@
       "repair_validation": "New run; end-to-end scientific gates pending",
       "active_job_id": 146853102150,
       "active_stage": 3000,
-      "progress_note": "Five-language Quenya comparison run 47883177145 active; this arm has no completed stage/checkpoint in current run. No live output beyond job-in-progress state."
+      "progress_note": "Quenya full comparison run47883177145 continues; this arm remains in_progress with no completed stage/checkpoint yet."
     },
     {
       "id": "TOL-04",
@@ -2126,7 +2252,7 @@
       "repair_validation": "New run; end-to-end scientific gates pending",
       "active_job_id": 146853101960,
       "active_stage": 3000,
-      "progress_note": "Five-language Quenya comparison run 47883177145 active; this arm has no completed stage/checkpoint in current run. No live output beyond job-in-progress state."
+      "progress_note": "Quenya full comparison run47883177145 continues; this arm remains in_progress with no completed stage/checkpoint yet."
     },
     {
       "id": "TOL-05",
@@ -2164,7 +2290,7 @@
       "repair_validation": "New run; end-to-end scientific gates pending",
       "active_job_id": 146853101501,
       "active_stage": 3000,
-      "progress_note": "Five-language Quenya comparison run 47883177145 active; this arm has no completed stage/checkpoint in current run. No live output beyond job-in-progress state."
+      "progress_note": "Quenya full comparison run47883177145 continues; this arm remains in_progress with no completed stage/checkpoint yet."
     },
     {
       "id": "TOL-06",
@@ -2202,7 +2328,7 @@
       "repair_validation": "New run; end-to-end scientific gates pending",
       "active_job_id": 146853102038,
       "active_stage": 3000,
-      "progress_note": "Five-language Quenya comparison run 47883177145 active; this arm has no completed stage/checkpoint in current run. No live output beyond job-in-progress state."
+      "progress_note": "Quenya full comparison run47883177145 continues; this arm remains in_progress with no completed stage/checkpoint yet."
     }
   ],
   "do_not_restart": [
@@ -2272,6 +2398,11 @@
       "observed_at": "2026-12-07T18:45:02Z",
       "issue": "ESP-12 and ESP-13 retry run 47883241289 failed on first training step with exit 143; logs do not establish whether this was service shutdown or cancellation. No post-step checkpoint exists.",
       "action": "Marked failed; do not repeat the identical retry until the exit cause is resolved. Capacity remains over the authorized cap."
+    },
+    {
+      "observed_at": "2026-12-07T19:40:20Z",
+      "issue": "24 GitHub Actions jobs are in_progress and 17 are queued in DecipherUnsegmented, exceeding the authorized global cap of 20. The run-level queued Esperanto campaign 47647600891 contains two in_progress jobs (ESP-01 train1100 and ESP-02 eval1000), plus queued work; these must be counted at job level. NeuroDecipher-1 has no active or queued jobs. Actions logs expose selected peak RSS for completed jobs but no live per-runner CPU/RAM utilization.",
+      "action": "No new workflow was dispatched or retried; no safe selective cancellation was verified. Avoid additional dispatch until active jobs fall within the 20-runner cap."
     }
   ]
 }
