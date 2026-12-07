@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; Actions jobs reconciled through 2026-12-07 17:20:29 UTC; latest persisted ARC-02 shard observed 2026-12-07T17:12:39Z; job snapshot, not atomic",
+  "time_basis": "UTC; latest observed event 2026-12-07T17:42:47Z; partial job snapshot",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -155,7 +155,8 @@
         "name": "gothic-replica-baseline-83020-600",
         "digest": "sha256:4add26dc34f6fd157ffc54cca0eaaec962d74a6cee4a37a9dc5e4ffdcb76c682",
         "expired": false
-      }
+      },
+      "last_success_at": "2026-12-07T17:15:06Z"
     },
     {
       "id": "GOT-07",
@@ -176,7 +177,8 @@
         "name": "gothic-replica-baseline-83021-400",
         "digest": "sha256:7a550d6ab954a9bb58a7c04698001ae995b3c45577c3f350510473696f5a74c0",
         "expired": false
-      }
+      },
+      "last_success_at": "2026-12-07T17:13:35Z"
     },
     {
       "id": "GOT-08",
@@ -203,12 +205,13 @@
       "run_id": 47818019055,
       "job_selector": "minus-83023",
       "start_step": 0,
-      "last_completed_stage": 400,
+      "last_completed_stage": 600,
       "target_step": 4200,
-      "status": "running",
+      "status": "queued",
       "started_at": "2026-12-07T12:24:25Z",
-      "active_stage": 600,
-      "active_job_id": 146763776051
+      "active_stage": 800,
+      "active_job_id": 146763776051,
+      "last_success_at": "2026-12-07T17:23:21Z"
     },
     {
       "id": "ESP-01",
@@ -245,7 +248,7 @@
       "start_step": 0,
       "last_completed_stage": 1000,
       "target_step": 3000,
-      "status": "queued",
+      "status": "running",
       "started_at": "2026-12-06T12:29:23Z",
       "active_stage": 1100,
       "last_success_job_id": 146682029946,
@@ -293,13 +296,13 @@
       "run_id": 47647600891,
       "job_selector": "campaign (etym-fra,",
       "start_step": 0,
-      "last_completed_stage": 1200,
+      "last_completed_stage": 1300,
       "target_step": 3000,
       "status": "queued",
       "started_at": "2026-12-06T12:09:16Z",
       "active_stage": 1400,
       "last_success_job_id": 146640402949,
-      "last_success_at": "2026-12-07T15:41:55Z",
+      "last_success_at": "2026-12-07T17:18:39Z",
       "checkpoint_artifact": {
         "id": 16077325176,
         "name": "epo-long-state-etym-fra-1200",
@@ -1306,7 +1309,6 @@
       "candidate_ipa_target": 726,
       "seed": 83017,
       "scope": "Self-retrieval; disjoint surface-form holdout; candidate union from both partitions; fresh reproduction gate at step 100.",
-      "active_job_id": 146817610025,
       "failed_job_id": 146817610025,
       "failure_observation": {
         "run_id": 47873109592,
@@ -1320,7 +1322,8 @@
       },
       "repair_commit": "a809560485e3880a3d8e64f2f4bfcadb49494391",
       "repair_validation": "python3 -m py_compile passed; isolated writer assertion passed. End-to-end revalidation not yet run.",
-      "repair_commit_recorded_at": "2026-12-07T17:16:00Z"
+      "repair_commit_recorded_at": "2026-12-07T17:16:00Z",
+      "failure_summary": "RuntimeError: max(): reduction on empty tensor"
     },
     {
       "id": "TOL-02",
@@ -1361,11 +1364,11 @@
       "run_id": 47851779457,
       "job_selector": "block_",
       "start_step": 0,
-      "last_completed_stage": 200,
+      "last_completed_stage": 300,
       "target_step": 4200,
       "status": "running",
       "started_at": "2026-12-07T15:15:22Z",
-      "active_stage": 300,
+      "active_stage": 400,
       "previous_run_ids": [
         47850921152
       ],
@@ -1399,7 +1402,7 @@
           "name": "gothic6-checkpoint-serial-100"
         }
       ],
-      "last_success_at": "2026-12-07T16:52:11Z",
+      "last_success_at": "2026-12-07T17:42:40Z",
       "last_success_job_id": 146775803799,
       "latest_partial_artifact": {
         "id": 16082724529,
@@ -1433,7 +1436,8 @@
         "job_id": 146817610291,
         "result": "failed before training; install reference phonetic runtime",
         "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
-      }
+      },
+      "failure_summary": "Independent reference phonetic runtime installation failed"
     },
     {
       "id": "TOL-04",
@@ -1460,7 +1464,8 @@
         "job_id": 146817609658,
         "result": "failed before training; install reference phonetic runtime",
         "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
-      }
+      },
+      "failure_summary": "Independent reference phonetic runtime installation failed"
     },
     {
       "id": "TOL-05",
@@ -1487,7 +1492,8 @@
         "job_id": 146817610158,
         "result": "failed before training; install reference phonetic runtime",
         "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
-      }
+      },
+      "failure_summary": "Independent reference phonetic runtime installation failed"
     },
     {
       "id": "TOL-06",
@@ -1514,7 +1520,8 @@
         "job_id": 146817610159,
         "result": "failed before training; install reference phonetic runtime",
         "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
-      }
+      },
+      "failure_summary": "Independent reference phonetic runtime installation failed"
     }
   ],
   "do_not_restart": [
