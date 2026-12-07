@@ -392,7 +392,81 @@
       "target_step": 120,
       "status": "completed",
       "started_at": "2026-12-07T12:11:25Z",
-      "finished_at": "2026-12-07T14:10:22Z"
+      "finished_at": "2026-12-07T14:10:22Z",
+      "verified_pilot_result": {
+        "source_job_id": 146623210423,
+        "step": 120,
+        "dev_count": 92,
+        "reachable": 92,
+        "train_count": 74,
+        "ipa_count": 1269,
+        "full_vocab_hits": {
+          "1": 0,
+          "5": 1,
+          "10": 2
+        },
+        "dev_gold_only_diagnostic_hits": {
+          "1": 2,
+          "5": 6,
+          "10": 13
+        },
+        "global_exact_hits": 0,
+        "full_vocab_top10_hits_by_step": [
+          {
+            "step": 0,
+            "hits": 2
+          },
+          {
+            "step": 10,
+            "hits": 4
+          },
+          {
+            "step": 20,
+            "hits": 1
+          },
+          {
+            "step": 30,
+            "hits": 1
+          },
+          {
+            "step": 40,
+            "hits": 3
+          },
+          {
+            "step": 50,
+            "hits": 2
+          },
+          {
+            "step": 60,
+            "hits": 3
+          },
+          {
+            "step": 70,
+            "hits": 1
+          },
+          {
+            "step": 80,
+            "hits": 1
+          },
+          {
+            "step": 90,
+            "hits": 4
+          },
+          {
+            "step": 100,
+            "hits": 2
+          },
+          {
+            "step": 110,
+            "hits": 0
+          },
+          {
+            "step": 120,
+            "hits": 2
+          }
+        ],
+        "stage_complete_log_verified": true
+      }
     },
     {
       "id": "LB-02",
@@ -406,7 +480,81 @@
       "target_step": 120,
       "status": "completed",
       "started_at": "2026-12-07T12:11:25Z",
-      "finished_at": "2026-12-07T13:22:56Z"
+      "finished_at": "2026-12-07T13:22:56Z",
+      "verified_pilot_result": {
+        "source_job_id": 146623210520,
+        "step": 120,
+        "dev_count": 92,
+        "reachable": 92,
+        "train_count": 74,
+        "ipa_count": 1269,
+        "full_vocab_hits": {
+          "1": 0,
+          "5": 1,
+          "10": 1
+        },
+        "dev_gold_only_diagnostic_hits": {
+          "1": 2,
+          "5": 9,
+          "10": 18
+        },
+        "global_exact_hits": 0,
+        "full_vocab_top10_hits_by_step": [
+          {
+            "step": 0,
+            "hits": 2
+          },
+          {
+            "step": 10,
+            "hits": 3
+          },
+          {
+            "step": 20,
+            "hits": 5
+          },
+          {
+            "step": 30,
+            "hits": 3
+          },
+          {
+            "step": 40,
+            "hits": 4
+          },
+          {
+            "step": 50,
+            "hits": 4
+          },
+          {
+            "step": 60,
+            "hits": 3
+          },
+          {
+            "step": 70,
+            "hits": 4
+          },
+          {
+            "step": 80,
+            "hits": 2
+          },
+          {
+            "step": 90,
+            "hits": 2
+          },
+          {
+            "step": 100,
+            "hits": 2
+          },
+          {
+            "step": 110,
+            "hits": 2
+          },
+          {
+            "step": 120,
+            "hits": 1
+          }
+        ],
+        "stage_complete_log_verified": true
+      }
     },
     {
       "id": "LB-03",
@@ -420,7 +568,81 @@
       "target_step": 120,
       "status": "completed",
       "started_at": "2026-12-07T12:11:25Z",
-      "finished_at": "2026-12-07T13:35:32Z"
+      "finished_at": "2026-12-07T13:35:32Z",
+      "verified_pilot_result": {
+        "source_job_id": 146623210569,
+        "step": 120,
+        "dev_count": 92,
+        "reachable": 92,
+        "train_count": 74,
+        "ipa_count": 1269,
+        "full_vocab_hits": {
+          "1": 0,
+          "5": 2,
+          "10": 6
+        },
+        "dev_gold_only_diagnostic_hits": {
+          "1": 4,
+          "5": 10,
+          "10": 16
+        },
+        "global_exact_hits": 0,
+        "full_vocab_top10_hits_by_step": [
+          {
+            "step": 0,
+            "hits": 2
+          },
+          {
+            "step": 10,
+            "hits": 4
+          },
+          {
+            "step": 20,
+            "hits": 2
+          },
+          {
+            "step": 30,
+            "hits": 1
+          },
+          {
+            "step": 40,
+            "hits": 3
+          },
+          {
+            "step": 50,
+            "hits": 4
+          },
+          {
+            "step": 60,
+            "hits": 4
+          },
+          {
+            "step": 70,
+            "hits": 3
+          },
+          {
+            "step": 80,
+            "hits": 5
+          },
+          {
+            "step": 90,
+            "hits": 5
+          },
+          {
+            "step": 100,
+            "hits": 6
+          },
+          {
+            "step": 110,
+            "hits": 6
+          },
+          {
+            "step": 120,
+            "hits": 6
+          }
+        ],
+        "stage_complete_log_verified": true
+      }
     },
     {
       "id": "LB-04",
@@ -434,7 +656,81 @@
       "target_step": 120,
       "status": "completed",
       "started_at": "2026-12-07T13:25:18Z",
-      "finished_at": "2026-12-07T15:19:05Z"
+      "finished_at": "2026-12-07T15:19:05Z",
+      "verified_pilot_result": {
+        "source_job_id": 146665857576,
+        "step": 120,
+        "dev_count": 92,
+        "reachable": 92,
+        "train_count": 74,
+        "ipa_count": 1269,
+        "full_vocab_hits": {
+          "1": 0,
+          "5": 1,
+          "10": 1
+        },
+        "dev_gold_only_diagnostic_hits": {
+          "1": 1,
+          "5": 6,
+          "10": 11
+        },
+        "global_exact_hits": 0,
+        "full_vocab_top10_hits_by_step": [
+          {
+            "step": 0,
+            "hits": 2
+          },
+          {
+            "step": 10,
+            "hits": 3
+          },
+          {
+            "step": 20,
+            "hits": 0
+          },
+          {
+            "step": 30,
+            "hits": 1
+          },
+          {
+            "step": 40,
+            "hits": 3
+          },
+          {
+            "step": 50,
+            "hits": 3
+          },
+          {
+            "step": 60,
+            "hits": 2
+          },
+          {
+            "step": 70,
+            "hits": 1
+          },
+          {
+            "step": 80,
+            "hits": 1
+          },
+          {
+            "step": 90,
+            "hits": 1
+          },
+          {
+            "step": 100,
+            "hits": 2
+          },
+          {
+            "step": 110,
+            "hits": 3
+          },
+          {
+            "step": 120,
+            "hits": 1
+          }
+        ],
+        "stage_complete_log_verified": true
+      }
     },
     {
       "id": "LB-05",
@@ -448,7 +744,81 @@
       "target_step": 120,
       "status": "completed",
       "started_at": "2026-12-07T13:48:30Z",
-      "finished_at": "2026-12-07T16:23:59Z"
+      "finished_at": "2026-12-07T16:23:59Z",
+      "verified_pilot_result": {
+        "source_job_id": 146673829308,
+        "step": 120,
+        "dev_count": 92,
+        "reachable": 92,
+        "train_count": 74,
+        "ipa_count": 1269,
+        "full_vocab_hits": {
+          "1": 0,
+          "5": 1,
+          "10": 3
+        },
+        "dev_gold_only_diagnostic_hits": {
+          "1": 2,
+          "5": 5,
+          "10": 16
+        },
+        "global_exact_hits": 0,
+        "full_vocab_top10_hits_by_step": [
+          {
+            "step": 0,
+            "hits": 2
+          },
+          {
+            "step": 10,
+            "hits": 3
+          },
+          {
+            "step": 20,
+            "hits": 0
+          },
+          {
+            "step": 30,
+            "hits": 1
+          },
+          {
+            "step": 40,
+            "hits": 2
+          },
+          {
+            "step": 50,
+            "hits": 2
+          },
+          {
+            "step": 60,
+            "hits": 0
+          },
+          {
+            "step": 70,
+            "hits": 1
+          },
+          {
+            "step": 80,
+            "hits": 1
+          },
+          {
+            "step": 90,
+            "hits": 2
+          },
+          {
+            "step": 100,
+            "hits": 5
+          },
+          {
+            "step": 110,
+            "hits": 2
+          },
+          {
+            "step": 120,
+            "hits": 3
+          }
+        ],
+        "stage_complete_log_verified": true
+      }
     },
     {
       "id": "LB-06",
@@ -462,7 +832,81 @@
       "target_step": 120,
       "status": "completed",
       "started_at": "2026-12-07T14:54:10Z",
-      "finished_at": "2026-12-07T15:56:25Z"
+      "finished_at": "2026-12-07T15:56:25Z",
+      "verified_pilot_result": {
+        "source_job_id": 146696321948,
+        "step": 120,
+        "dev_count": 92,
+        "reachable": 92,
+        "train_count": 74,
+        "ipa_count": 1269,
+        "full_vocab_hits": {
+          "1": 0,
+          "5": 1,
+          "10": 3
+        },
+        "dev_gold_only_diagnostic_hits": {
+          "1": 2,
+          "5": 4,
+          "10": 10
+        },
+        "global_exact_hits": 0,
+        "full_vocab_top10_hits_by_step": [
+          {
+            "step": 0,
+            "hits": 2
+          },
+          {
+            "step": 10,
+            "hits": 3
+          },
+          {
+            "step": 20,
+            "hits": 0
+          },
+          {
+            "step": 30,
+            "hits": 1
+          },
+          {
+            "step": 40,
+            "hits": 2
+          },
+          {
+            "step": 50,
+            "hits": 2
+          },
+          {
+            "step": 60,
+            "hits": 0
+          },
+          {
+            "step": 70,
+            "hits": 3
+          },
+          {
+            "step": 80,
+            "hits": 2
+          },
+          {
+            "step": 90,
+            "hits": 1
+          },
+          {
+            "step": 100,
+            "hits": 2
+          },
+          {
+            "step": 110,
+            "hits": 0
+          },
+          {
+            "step": 120,
+            "hits": 3
+          }
+        ],
+        "stage_complete_log_verified": true
+      }
     },
     {
       "id": "LB-07",
