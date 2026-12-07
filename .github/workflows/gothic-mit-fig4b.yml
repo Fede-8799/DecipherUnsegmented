@@ -9,7 +9,7 @@ permissions:
 jobs:
   reconstruction:
     runs-on: ubuntu-22.04
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -127,6 +127,188 @@ jobs:
           (out/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf8")
           print("FIG4B_DATA_PREFLIGHT",json.dumps(manifest,ensure_ascii=False),flush=True)
           assert set(manifest["references"])=={"pgm","non","ang","lat","spa","hun","tur","eus"}
+          PY
+      - name: Recover missing lexica and validate phonetic representations
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP"
+          mkdir -p evidence/ipa
+          curl -fLsS --retry 3 'https://kaikki.org/dictionary/Old%20English/kaikki.org-dictionary-OldEnglish.jsonl' -o "$root/ang.jsonl"
+          curl -fLsS --retry 3 'https://kaikki.org/dictionary/Proto-West%20Germanic/kaikki.org-dictionary-ProtoWestGermanic.jsonl' -o "$root/pwg.jsonl"
+          curl -fLsS --retry 3 'https://kaikki.org/dictionary/Gothic/kaikki.org-dictionary-Gothic.jsonl' -o "$root/got.jsonl"
+          curl -fLsS --retry 3 'https://www.sussex.ac.uk/webteam/gateway/file.php?name=lxwp23-08-edb.pdf&site=1' -o "$root/trask.pdf"
+          sha256sum "$root"/{ang.jsonl,pwg.jsonl,got.jsonl,trask.pdf} > evidence/extra-source-hashes.txt
+          python -m pip install PyMuPDF==1.25.5 epitran==1.28.0 uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$root/tacl"
+          python -m pip download --no-deps cltk==1.0.4 -d "$root/cltk-stem"
+          python - <<'PY'
+          import os, json, csv, re, runpy, unicodedata, zipfile, sys, types
+          from collections import Counter, defaultdict
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          import fitz, epitran
+          from nltk.stem import SnowballStemmer
+          import snowballstemmer
+          root=Path(os.environ["RUNNER_TEMP"]); out=Path("evidence")
+          manifest=json.loads((out/"manifest.json").read_text())
+          def norm(w):
+              return unicodedata.normalize("NFC",str(w or "").lower().lstrip("*"))
+          glyphs=dict(zip("𐌰𐌱𐌲𐌳𐌴𐌶𐌷𐌸𐌹𐌺𐌻𐌼𐌽𐌾𐌿𐍀𐌵𐍂𐍃𐍄𐍅𐍆𐍇𐍈𐍉","abgdezhþiklmnjupqrstwfxƕo"))
+          def got(w): return norm("".join(glyphs.get(c,c) for c in str(w or "").lower())).replace("ï","i").replace("-","").replace("·","")
+          with zipfile.ZipFile(root/"wulfila.zip") as z:
+              tokens=ET.fromstring(z.read("tokens.xml"));lemmas={x.get("id"):got(x.findtext("form")) for x in ET.fromstring(z.read("lemmas.xml"))}
+          freq=Counter()
+          for seg in tokens.iter("segment"):
+              if seg.get("type")!="biblical" or seg.get("var") is not None:continue
+              for t in seg.findall("token"):
+                  for l in set(lemmas.get(n.get("ref"),"") for n in t.findall("analysis/lemma"))-{""}:freq[l]+=1
+          def entries(p):
+              with p.open(encoding="utf8") as f:
+                  for line in f:yield json.loads(line)
+          def desc(e,code):
+              return {norm(d.get("word",d.get("roman",""))) for d in e.get("descendants",[]) if d.get("lang_code")==code}-{""}
+          def ety(e,code):
+              return {norm(t.get("args",{}).get("2","")) for t in e.get("etymology_templates",[]) if t.get("name") in {"cog","cognate","m","mention","l","link"} and t.get("args",{}).get("1")==code}-{""}
+          # Use only explicitly recorded cognate links and descendant paths.
+          pwg=defaultdict(set);oe=defaultdict(set)
+          for e in entries(root/"pwg.jsonl"):
+              pwg[norm(e.get("word"))].update(desc(e,"ang"))
+          for e in entries(root/"pgm.jsonl"):
+              gs={got(w) for w in desc(e,"got")}&freq.keys()
+              if not gs:continue
+              ws=desc(e,"ang")
+              for p in desc(e,"gmw-pro"):ws|=pwg.get(p,set())
+              for w in ws:oe[w].update(gs)
+          for e in entries(root/"ang.jsonl"):
+              if e.get("lang_code")!="ang":continue
+              gs={got(w) for w in ety(e,"got")}&freq.keys()
+              if gs:oe[norm(e.get("word"))].update(gs)
+          for e in entries(root/"got.jsonl"):
+              g=got(e.get("word"))
+              if g not in freq:continue
+              for w in ety(e,"ang"):oe[w].add(g)
+          fs=runpy.run_path(str(root/"stemmer_FH.py"))
+          pools={}
+          for code in ("pgm","non","ang"):
+              with (out/(code+"-orthographic-stems.tsv")).open() as f:
+                  pools[code]=Counter({r["stem"]:int(r["frequency_or_tree_count"]) for r in csv.DictReader(f,delimiter="\t")})
+          evidence=defaultdict(set)
+          for w,gs in oe.items():
+              if not re.fullmatch(r"[^\W\d_]+",w):continue
+              try:s=fs["get_ang_stem"](w).split("@",1)[1].split(":",1)[0]
+              except Exception:continue
+              if len(s)>=4:evidence[s].update(gs)
+          for s,gs in evidence.items():pools["ang"][s]=max(pools["ang"][s],sum(freq[g] for g in gs))
+          (out/"ang-cognate-evidence.json").write_text(json.dumps({s:sorted(gs) for s,gs in evidence.items()},ensure_ascii=False))
+          # Load the published CLTK Schinke implementation and its stop list from the wheel.
+          wheel=next((root/"cltk-stem").glob("*.whl"))
+          with zipfile.ZipFile(wheel) as z:
+              stops=types.ModuleType("cltk.stops.lat")
+              exec(compile(z.read("cltk/stops/lat.py"),"cltk/stops/lat.py","exec"),stops.__dict__)
+              sys.modules["cltk.stops.lat"]=stops
+              stemmod=types.ModuleType("schinke")
+              exec(compile(z.read("cltk/stem/lat.py"),"cltk/stem/lat.py","exec"),stemmod.__dict__)
+          assert stemmod.stem("mercaturis")=="mercatur"
+          for code,name,stem in [("lat","Latin",stemmod.stem),("spa","Spanish",SnowballStemmer("spanish").stem),("hun","Hungarian",SnowballStemmer("hungarian").stem),("tur","Turkish",snowballstemmer.stemmer("turkish").stemWord)]:
+              file=next((root/"bible"/"bibles").rglob(name+".xml"))
+              book=next(n for n in ET.parse(file).iter() if n.tag.rsplit("}",1)[-1]=="div" and n.get("id")=="b.GEN")
+              words=re.findall(r"[^\W\d_]+"," ".join(" ".join(s.itertext()) for s in book.iter() if s.tag.rsplit("}",1)[-1]=="seg").lower(),re.UNICODE)
+              pools[code]=Counter()
+              for w,n in Counter(words).items():
+                  s=stem(w)
+                  if len(s)>=4:pools[code][s]+=n
+          # Trask uses the explicit abbreviation OUO ("of unknown origin").
+          # Preserve only primary headwords whose first etymology paragraph starts OUO;
+          # archive page pointers, never silently classify all native forms as OUO.
+          doc=fitz.open(root/"trask.pdf")
+          basque={};head=None
+          for page in doc[69:383]:
+              for block in page.get_text("dict")["blocks"]:
+                  for line in block.get("lines",[]):
+                      spans=line["spans"]
+                      if not spans:continue
+                      txt="".join(s["text"] for s in spans).strip()
+                      if not txt:continue
+                      first=spans[0]; x=first["bbox"][0]
+                      if x<102 and ("Bold" in first["font"] or first["flags"]&16):
+                          w=re.match(r"([^\W\d_]+)",txt)
+                          head=norm(w[1]) if w else None
+                      elif head and re.match(r"^OUO(?:\.|\b)",txt):
+                          if len(head)>=4:basque[head]=page.number+1
+                          head=None
+                      elif head and x>102 and not ("Bold" in first["font"] or first["flags"]&16):
+                          head=None
+          pools["eus"]=Counter({w:1 for w in basque})
+          (out/"basque-ouo-pages.json").write_text(json.dumps(basque,ensure_ascii=False))
+          (out/"all-stem-pools.json").write_text(json.dumps(pools,ensure_ascii=False))
+          raw={}
+          converters={}
+          for code,lang in [("spa","spa-Latn"),("hun","hun-Latn"),("tur","tur-Latn"),("lat","lat-Latn")]:
+              try:converters[code]=epitran.Epitran(lang)
+              except Exception as e:print("G2P_UNAVAILABLE",code,str(e))
+          for code,ep in converters.items():
+              raw[code]={}
+              for w in pools[code]:
+                  try:raw[code][w]=ep.transliterate(w)
+                  except Exception:pass
+          (out/"epitran-raw.json").write_text(json.dumps(raw,ensure_ascii=False))
+          print("RECOVERED_STEM_POOLS",json.dumps({k:len(v) for k,v in pools.items()}),flush=True)
+          PY
+          source "$root/tacl/activate-tacl.sh"
+          export PYTHONPATH="$PWD/reproduction:$PYTHONPATH"
+          python - <<'PY'
+          import json, os, re, unicodedata, importlib, csv, hashlib
+          from pathlib import Path
+          from collections import Counter
+          from rebuild_gothic_independent import check_ipa, PG_IPA, strip_diacritics, stem
+          from dev_misc.trainlib.logger import create_logger
+          from xib.aligned_corpus.ipa_sequence import IpaSequence
+          create_logger(log_level="WARNING")
+          out=Path("evidence");pools=json.loads((out/"all-stem-pools.json").read_text());raw=json.loads((out/"epitran-raw.json").read_text())
+          from cltk.phonology.old_english.orthophonology import OldEnglishOrthophonology
+          from cltk.phonology.old_norse import transcription as ont
+          from cltk.phonology import utils as ut
+          tr=ut.Transcriber(ont.DIPHTHONGS_IPA,ont.DIPHTHONGS_IPA_class,ont.IPA_class,ont.old_norse_rules)
+          oe=OldEnglishOrthophonology()
+          targets=dict(pgm=613,non=529,ang=627,lat=600,spa=600,hun=600,tur=600,eus=600)
+          def basque(w):
+              # Broad standard Basque; preserve affricate/fricative contrasts.
+              mapping={"tx":"tʃ","tz":"ts̻","ts":"ts̺","tt":"c","dd":"ɟ","ñ":"ɲ","ll":"ʎ","rr":"r","r":"ɾ","x":"ʃ","z":"s̻","s":"s̺","j":"j","g":"ɡ"}
+              return re.sub("|".join(sorted(mapping,key=len,reverse=True)),lambda m:mapping[m[0]],w)
+          def latin(w):
+              from cltk.phonology.latin.transcription import Transcriber
+              return Transcriber("Allen","Classical").transcribe(w)
+          report={}
+          for code,pool in pools.items():
+              errors=Counter();ipa={}
+              method={"pgm":"prior reconstructed rule-based Ringe proxy","non":"CLTK","ang":"CLTK","eus":"broad rule-based modern Basque; OUO subset"}.get(code,"Epitran")
+              for w,n in sorted(pool.items(),key=lambda x:(-x[1],x[0])):
+                  try:
+                      if code=="pgm":p=strip_diacritics(w).translate(PG_IPA)
+                      elif code=="non":p=tr.main(w)
+                      elif code=="ang":p=oe.transcribe(w)
+                      elif code=="eus":p=basque(w)
+                      elif code in raw:p=raw[code][w]
+                      elif code=="lat":
+                          p=latin(w);method="CLTK Classical Latin alternative to unavailable Epitran"
+                      else:raise ValueError("missing converter")
+                      p=str(p).strip("[]/ ").replace("g","ɡ").replace("ˈ","").replace("ˌ","").replace(".","").replace("lˠ","l")
+                      if not p or " " in p:raise ValueError("empty or multiword IPA")
+                      canonical,size=check_ipa(code,p)
+                      if not canonical or size<4:raise ValueError("IPA invalid or too short")
+                      ipa.setdefault(canonical,(w,n,size))
+                  except Exception as e:errors[type(e).__name__+": "+str(e)[:120]]+=1
+              # Retain entire validated pool; candidate target is a separate deterministic selection.
+              selected=list(ipa.items())[:targets[code]]
+              with (out/"ipa"/(code+"-all.tsv")).open("w") as f:
+                  wr=csv.writer(f,delimiter="\t");wr.writerow(["ipa","stem","frequency_or_evidence","ipa_length"]);wr.writerows((k,*v) for k,v in ipa.items())
+              file=out/"ipa"/(code+"-selected.stems")
+              file.write_text("".join(stem(code,v[0],v[0],0,k)+"\n" for k,v in selected),encoding="utf8")
+              report[code]=dict(orthographic_pool=len(pool),valid_unique_ipa=len(ipa),selected=len(selected),target=targets[code],method=method,errors=dict(errors.most_common(8)),sha256=hashlib.sha256(file.read_bytes()).hexdigest(),status="target_met" if len(selected)==targets[code] else "shortfall")
+          (out/"ipa-validation.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print("FIG4B_IPA_GATE",json.dumps(report,ensure_ascii=False),flush=True)
+          print("TRAINING_NOT_STARTED; exact original lists unavailable; inspect all shortfalls and method deviations")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
