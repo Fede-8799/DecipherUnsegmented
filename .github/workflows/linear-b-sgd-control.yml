@@ -1,0 +1,186 @@
+name: Linear B SGD control 10 percent 3000 updates
+on:
+  push:
+    branches: ['research/linear-b-sgd-control-20261207']
+    paths: ['.github/workflows/linear-b-sgd-control.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: linear-b-sgd-control
+  cancel-in-progress: false
+jobs:
+  step_120:
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 0
+      stop: 120
+  step_240:
+    needs: step_120
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 120
+      stop: 240
+  step_360:
+    needs: step_240
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 240
+      stop: 360
+  step_480:
+    needs: step_360
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 360
+      stop: 480
+  step_600:
+    needs: step_480
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 480
+      stop: 600
+  step_720:
+    needs: step_600
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 600
+      stop: 720
+  step_840:
+    needs: step_720
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 720
+      stop: 840
+  step_960:
+    needs: step_840
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 840
+      stop: 960
+  step_1080:
+    needs: step_960
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 960
+      stop: 1080
+  step_1200:
+    needs: step_1080
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 1080
+      stop: 1200
+  step_1320:
+    needs: step_1200
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 1200
+      stop: 1320
+  step_1440:
+    needs: step_1320
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 1320
+      stop: 1440
+  step_1560:
+    needs: step_1440
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 1440
+      stop: 1560
+  step_1680:
+    needs: step_1560
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 1560
+      stop: 1680
+  step_1800:
+    needs: step_1680
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 1680
+      stop: 1800
+  step_1920:
+    needs: step_1800
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 1800
+      stop: 1920
+  step_2040:
+    needs: step_1920
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 1920
+      stop: 2040
+  step_2160:
+    needs: step_2040
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 2040
+      stop: 2160
+  step_2280:
+    needs: step_2160
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 2160
+      stop: 2280
+  step_2400:
+    needs: step_2280
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 2280
+      stop: 2400
+  step_2520:
+    needs: step_2400
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 2400
+      stop: 2520
+  step_2640:
+    needs: step_2520
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 2520
+      stop: 2640
+  step_2760:
+    needs: step_2640
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 2640
+      stop: 2760
+  step_2880:
+    needs: step_2760
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 2760
+      stop: 2880
+  step_3000:
+    needs: step_2880
+    uses: ./.github/workflows/linear-b-sgd-control-stage.yml
+    with:
+      arm: noreset
+      start: 2880
+      stop: 3000
