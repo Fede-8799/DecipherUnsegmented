@@ -52,12 +52,12 @@
       "category": "science",
       "label": "Replica 83018",
       "repository": "Fede-8799/DecipherUnsegmented",
-      "run_id": 47818019055,
-      "job_selector": "baseline-83018",
+      "run_id": 47869751239,
+      "job_selector": "seed_83018_",
       "start_step": 800,
       "last_completed_stage": 1000,
       "target_step": 4200,
-      "status": "stalled",
+      "status": "running",
       "started_at": "2026-12-07T12:26:41Z",
       "failure_diagnosis": "Resume chain: 200–800 deliberately skipped, 1000 succeeded; 1200–4200 skipped by default transitive success condition. Explicit immediate predecessor success guard required for resumed chains.",
       "last_success_job_id": 146625057126,
@@ -69,25 +69,33 @@
         "digest": "sha256:cdedec2c14d9818a272180ceb0d1ddcdf5c931e3bbfd8f6eadecebf8f0556250"
       },
       "recovery_action": {
-        "status": "preparing",
+        "status": "launched",
         "branch": "reproduction/gothic-replica-resume-1000-20261207",
         "source_run_id": 47818019055,
         "source_commit": "9025b601f07db2bb60d5234f389e103d451feda3",
         "source_step": 1000,
-        "target_step": 4200
-      }
+        "target_step": 4200,
+        "run_id": 47869751239,
+        "commit": "c406ad2fe432ca22aa02f7cdd17edce3edc823fb",
+        "launched_at": "2026-12-07T16:42:25Z"
+      },
+      "previous_run_ids": [
+        47818019055
+      ],
+      "active_stage": 1200,
+      "active_job_id": 146805702978
     },
     {
       "id": "GOT-05",
       "category": "science",
       "label": "Replica 83019",
       "repository": "Fede-8799/DecipherUnsegmented",
-      "run_id": 47818019055,
-      "job_selector": "baseline-83019",
+      "run_id": 47869751239,
+      "job_selector": "seed_83019_",
       "start_step": 800,
       "last_completed_stage": 1000,
       "target_step": 4200,
-      "status": "stalled",
+      "status": "running",
       "started_at": "2026-12-07T12:25:41Z",
       "failure_diagnosis": "Resume chain: 200–800 deliberately skipped, 1000 succeeded; 1200–4200 skipped by default transitive success condition. Explicit immediate predecessor success guard required for resumed chains.",
       "last_success_job_id": 146625057092,
@@ -99,13 +107,21 @@
         "digest": "sha256:027decd07412b68bb3d6c1d706516cfcc75733c04f54fc7d5e5e69a55a463aef"
       },
       "recovery_action": {
-        "status": "preparing",
+        "status": "launched",
         "branch": "reproduction/gothic-replica-resume-1000-20261207",
         "source_run_id": 47818019055,
         "source_commit": "9025b601f07db2bb60d5234f389e103d451feda3",
         "source_step": 1000,
-        "target_step": 4200
-      }
+        "target_step": 4200,
+        "run_id": 47869751239,
+        "commit": "c406ad2fe432ca22aa02f7cdd17edce3edc823fb",
+        "launched_at": "2026-12-07T16:42:25Z"
+      },
+      "previous_run_ids": [
+        47818019055
+      ],
+      "active_stage": 1200,
+      "active_job_id": 146805702384
     },
     {
       "id": "GOT-06",
