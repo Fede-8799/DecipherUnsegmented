@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; latest observed event 2026-12-07T16:37:25Z; job snapshot, not an atomic view",
+  "time_basis": "UTC; latest observed event 2026-12-07T16:42:28Z; job snapshot, not an atomic view",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -13,11 +13,13 @@
       "run_id": 47825994873,
       "job_selector": "step_",
       "start_step": 1800,
-      "last_completed_stage": 2200,
+      "last_completed_stage": 2400,
       "target_step": 4000,
       "status": "running",
       "started_at": "2026-12-07T13:01:10Z",
-      "active_stage": 2400
+      "active_stage": 2600,
+      "last_success_job_id": 146755723658,
+      "last_success_at": "2026-12-07T16:37:25Z"
     },
     {
       "id": "GOT-02",
@@ -29,7 +31,7 @@
       "start_step": 0,
       "last_completed_stage": 200,
       "target_step": 4000,
-      "status": "queued",
+      "status": "running",
       "started_at": "2026-12-07T12:11:33Z",
       "active_stage": 400
     },
@@ -159,11 +161,13 @@
       "run_id": 47818019055,
       "job_selector": "plus-83022",
       "start_step": 0,
-      "last_completed_stage": 200,
+      "last_completed_stage": 400,
       "target_step": 4200,
       "status": "running",
       "started_at": "2026-12-07T12:24:17Z",
-      "active_stage": 400
+      "active_stage": 600,
+      "last_success_job_id": 146699807422,
+      "last_success_at": "2026-12-07T16:38:12Z"
     },
     {
       "id": "GOT-09",
@@ -189,7 +193,7 @@
       "start_step": 0,
       "last_completed_stage": 1000,
       "target_step": 3000,
-      "status": "queued",
+      "status": "running",
       "started_at": "2026-12-06T12:48:49Z",
       "active_stage": 1100
     },
@@ -303,11 +307,13 @@
       "run_id": 47647600891,
       "job_selector": "campaign (etym-rus,",
       "start_step": 0,
-      "last_completed_stage": 900,
+      "last_completed_stage": 1000,
       "target_step": 3000,
-      "status": "running",
+      "status": "queued",
       "started_at": "2026-12-06T12:09:17Z",
-      "active_stage": 1000
+      "active_stage": 1100,
+      "last_success_job_id": 146639771275,
+      "last_success_at": "2026-12-07T16:41:37Z"
     },
     {
       "id": "ESP-10",
@@ -494,8 +500,9 @@
       "start_step": 0,
       "last_completed_stage": 0,
       "target_step": 120,
-      "status": "queued",
-      "started_at": null
+      "status": "running",
+      "started_at": "2026-12-07T16:40:47Z",
+      "active_stage": 120
     },
     {
       "id": "LB-10",
@@ -640,7 +647,8 @@
           "id": 16077673049,
           "name": "gothic6-checkpoint-serial-100"
         }
-      ]
+      ],
+      "active_phase": "Block 200: distributed update published, serial comparison in progress."
     }
   ],
   "do_not_restart": [
