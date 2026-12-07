@@ -1,0 +1,28 @@
+name: Esperanto two interrupted arms retry (3000 updates)
+on:
+  push:
+    branches: [ops/esperanto-two-arm-retry-20261207]
+    paths: ['.github/workflows/esperanto-two-arm-retry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  word25:
+    uses: ./.github/workflows/esperanto-long-repaired-arm.yml
+    with:
+      arm: word-25
+      reference: epo
+      input_run: '47571450550'
+      input_artifact: epo-covered-input-word-25
+      kind: self
+      resume_start: 0
+  base25:
+    uses: ./.github/workflows/esperanto-long-repaired-arm.yml
+    with:
+      arm: base-25
+      reference: epo
+      input_run: '47575229230'
+      input_artifact: epo-covered-input-base-25
+      kind: self
+      resume_start: 0
