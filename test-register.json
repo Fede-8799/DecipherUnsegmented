@@ -385,14 +385,13 @@
       "category": "science",
       "label": "Adam baseline",
       "repository": "Fede-8799/DecipherUnsegmented",
-      "run_id": 47817379459,
-      "job_selector": "pilots (baseline)",
+      "run_id": 47871115567,
+      "job_selector": "continuation (baseline)",
       "start_step": 0,
       "last_completed_stage": 120,
-      "target_step": 120,
-      "status": "completed",
+      "target_step": 3000,
+      "status": "running",
       "started_at": "2026-12-07T12:11:25Z",
-      "finished_at": "2026-12-07T14:10:22Z",
       "verified_pilot_result": {
         "source_job_id": 146623210423,
         "step": 120,
@@ -475,21 +474,29 @@
         "source_run_id": 47817379459,
         "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
         "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
-      }
+      },
+      "pilot_finished_at": "2026-12-07T14:10:22Z",
+      "previous_run_ids": [
+        47817379459
+      ],
+      "resume_step": 120,
+      "active_stage": 240,
+      "continuation_started_at": "2026-12-07T16:49:07Z",
+      "continuation_commit": "2899ae5584b78e59585215fc6e0fe5cf6c963e16",
+      "active_job_id": 146810538362
     },
     {
       "id": "LB-02",
       "category": "science",
       "label": "Adam reset100",
       "repository": "Fede-8799/DecipherUnsegmented",
-      "run_id": 47817379459,
-      "job_selector": "pilots (reset100)",
+      "run_id": 47871115567,
+      "job_selector": "continuation (reset100)",
       "start_step": 0,
       "last_completed_stage": 120,
-      "target_step": 120,
-      "status": "completed",
+      "target_step": 3000,
+      "status": "running",
       "started_at": "2026-12-07T12:11:25Z",
-      "finished_at": "2026-12-07T13:22:56Z",
       "verified_pilot_result": {
         "source_job_id": 146623210520,
         "step": 120,
@@ -572,7 +579,16 @@
         "source_run_id": 47817379459,
         "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
         "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
-      }
+      },
+      "pilot_finished_at": "2026-12-07T13:22:56Z",
+      "previous_run_ids": [
+        47817379459
+      ],
+      "resume_step": 120,
+      "active_stage": 240,
+      "continuation_started_at": "2026-12-07T16:49:07Z",
+      "continuation_commit": "2899ae5584b78e59585215fc6e0fe5cf6c963e16",
+      "active_job_id": 146810537602
     },
     {
       "id": "LB-03",
@@ -667,7 +683,7 @@
         "expired": false,
         "source_run_id": 47817379459,
         "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
-        "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
+        "validation": "Archive digest, checkpoint internal SHA256, step, and manifest verified by restore job; resumed evaluation gate still pending."
       },
       "pilot_finished_at": "2026-12-07T13:35:32Z",
       "previous_run_ids": [
@@ -684,14 +700,13 @@
       "category": "science",
       "label": "Adam top20",
       "repository": "Fede-8799/DecipherUnsegmented",
-      "run_id": 47817379459,
-      "job_selector": "pilots (top20)",
+      "run_id": 47871115567,
+      "job_selector": "continuation (top20)",
       "start_step": 0,
       "last_completed_stage": 120,
-      "target_step": 120,
-      "status": "completed",
+      "target_step": 3000,
+      "status": "queued",
       "started_at": "2026-12-07T13:25:18Z",
-      "finished_at": "2026-12-07T15:19:05Z",
       "verified_pilot_result": {
         "source_job_id": 146665857576,
         "step": 120,
@@ -774,21 +789,28 @@
         "source_run_id": 47817379459,
         "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
         "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
-      }
+      },
+      "pilot_finished_at": "2026-12-07T15:19:05Z",
+      "previous_run_ids": [
+        47817379459
+      ],
+      "resume_step": 120,
+      "active_stage": 240,
+      "continuation_started_at": "2026-12-07T16:49:07Z",
+      "continuation_commit": "2899ae5584b78e59585215fc6e0fe5cf6c963e16"
     },
     {
       "id": "LB-05",
       "category": "science",
       "label": "Full flow",
       "repository": "Fede-8799/DecipherUnsegmented",
-      "run_id": 47817379459,
-      "job_selector": "pilots (fullflow)",
+      "run_id": 47871115567,
+      "job_selector": "continuation (fullflow)",
       "start_step": 0,
       "last_completed_stage": 120,
-      "target_step": 120,
-      "status": "completed",
+      "target_step": 3000,
+      "status": "queued",
       "started_at": "2026-12-07T13:48:30Z",
-      "finished_at": "2026-12-07T16:23:59Z",
       "verified_pilot_result": {
         "source_job_id": 146673829308,
         "step": 120,
@@ -871,21 +893,28 @@
         "source_run_id": 47817379459,
         "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
         "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
-      }
+      },
+      "pilot_finished_at": "2026-12-07T16:23:59Z",
+      "previous_run_ids": [
+        47817379459
+      ],
+      "resume_step": 120,
+      "active_stage": 240,
+      "continuation_started_at": "2026-12-07T16:49:07Z",
+      "continuation_commit": "2899ae5584b78e59585215fc6e0fe5cf6c963e16"
     },
     {
       "id": "LB-06",
       "category": "science",
       "label": "No expected edit",
       "repository": "Fede-8799/DecipherUnsegmented",
-      "run_id": 47817379459,
-      "job_selector": "pilots (noedit)",
+      "run_id": 47871115567,
+      "job_selector": "continuation (noedit)",
       "start_step": 0,
       "last_completed_stage": 120,
-      "target_step": 120,
-      "status": "completed",
+      "target_step": 3000,
+      "status": "queued",
       "started_at": "2026-12-07T14:54:10Z",
-      "finished_at": "2026-12-07T15:56:25Z",
       "verified_pilot_result": {
         "source_job_id": 146696321948,
         "step": 120,
@@ -968,7 +997,15 @@
         "source_run_id": 47817379459,
         "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
         "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
-      }
+      },
+      "pilot_finished_at": "2026-12-07T15:56:25Z",
+      "previous_run_ids": [
+        47817379459
+      ],
+      "resume_step": 120,
+      "active_stage": 240,
+      "continuation_started_at": "2026-12-07T16:49:07Z",
+      "continuation_commit": "2899ae5584b78e59585215fc6e0fe5cf6c963e16"
     },
     {
       "id": "LB-07",
