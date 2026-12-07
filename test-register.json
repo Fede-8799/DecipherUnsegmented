@@ -58,7 +58,15 @@
       "last_completed_stage": 1000,
       "target_step": 4200,
       "status": "stalled",
-      "started_at": "2026-12-07T12:26:41Z"
+      "started_at": "2026-12-07T12:26:41Z",
+      "failure_diagnosis": "Resume chain: 200–800 deliberately skipped, 1000 succeeded; 1200–4200 skipped by default transitive success condition. Explicit immediate predecessor success guard required for resumed chains.",
+      "last_success_job_id": 146625057126,
+      "checkpoint_artifact": {
+        "id": 16065218193,
+        "name": "gothic-replica-baseline-83018-1000",
+        "expired": false,
+        "validation": "listed; content must be verified before resume"
+      }
     },
     {
       "id": "GOT-05",
@@ -71,7 +79,15 @@
       "last_completed_stage": 1000,
       "target_step": 4200,
       "status": "stalled",
-      "started_at": "2026-12-07T12:25:41Z"
+      "started_at": "2026-12-07T12:25:41Z",
+      "failure_diagnosis": "Resume chain: 200–800 deliberately skipped, 1000 succeeded; 1200–4200 skipped by default transitive success condition. Explicit immediate predecessor success guard required for resumed chains.",
+      "last_success_job_id": 146625057092,
+      "checkpoint_artifact": {
+        "id": 16066595815,
+        "name": "gothic-replica-baseline-83019-1000",
+        "expired": false,
+        "validation": "listed; content must be verified before resume"
+      }
     },
     {
       "id": "GOT-06",
