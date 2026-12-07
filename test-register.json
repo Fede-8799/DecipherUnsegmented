@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; latest observed event 2026-12-07T17:42:47Z; partial job snapshot",
+  "time_basis": "UTC; latest observed event 2026-12-07T17:45:24Z; job snapshot",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -26,6 +26,14 @@
         "name": "original-boundary-state-2400",
         "digest": "sha256:073a26af3a876f0056a3e2139d7a5c62752e1f8148026af63ff431e806f3054c",
         "expired": false
+      },
+      "latest_verified_metrics": {
+        "step": 2400,
+        "source_job_id": 146755723658,
+        "scope": "training corpus; not held-out",
+        "blind_span_top10_hits": 2177,
+        "denominator": 7066,
+        "original_boundary_top10_hits": 2521
       }
     },
     {
@@ -41,7 +49,15 @@
       "status": "running",
       "started_at": "2026-12-07T12:11:33Z",
       "active_stage": 400,
-      "active_job_id": 146769979384
+      "active_job_id": 146769979384,
+      "last_success_job_id": 146644567288,
+      "latest_verified_metrics": {
+        "step": 200,
+        "source_job_id": 146644567288,
+        "scope": "training corpus; not held-out",
+        "blind_span_top10_hits": 1271,
+        "denominator": 7066
+      }
     },
     {
       "id": "GOT-03",
@@ -51,12 +67,19 @@
       "run_id": 47817504760,
       "job_selector": "(25)",
       "start_step": 0,
-      "last_completed_stage": 200,
+      "last_completed_stage": 400,
       "target_step": 4000,
-      "status": "running",
+      "status": "waiting_dependency",
       "started_at": "2026-12-07T12:11:33Z",
-      "active_stage": 400,
-      "active_job_id": 146769979453
+      "active_job_id": 146769979453,
+      "last_success_job_id": 146769979453,
+      "latest_verified_metrics": {
+        "step": 400,
+        "source_job_id": 146769979453,
+        "scope": "training corpus; not held-out",
+        "blind_span_top10_hits": 2133,
+        "denominator": 7066
+      }
     },
     {
       "id": "GOT-04",
@@ -156,7 +179,15 @@
         "digest": "sha256:4add26dc34f6fd157ffc54cca0eaaec962d74a6cee4a37a9dc5e4ffdcb76c682",
         "expired": false
       },
-      "last_success_at": "2026-12-07T17:15:06Z"
+      "last_success_at": "2026-12-07T17:15:06Z",
+      "last_success_job_id": 146743631617,
+      "latest_verified_metrics": {
+        "step": 600,
+        "source_job_id": 146743631617,
+        "scope": "training corpus; not held-out",
+        "blind_span_top10_hits": 2244,
+        "denominator": 7066
+      }
     },
     {
       "id": "GOT-07",
@@ -178,7 +209,15 @@
         "digest": "sha256:7a550d6ab954a9bb58a7c04698001ae995b3c45577c3f350510473696f5a74c0",
         "expired": false
       },
-      "last_success_at": "2026-12-07T17:13:35Z"
+      "last_success_at": "2026-12-07T17:13:35Z",
+      "last_success_job_id": 146702849195,
+      "latest_verified_metrics": {
+        "step": 400,
+        "source_job_id": 146702849195,
+        "scope": "training corpus; not held-out",
+        "blind_span_top10_hits": 728,
+        "denominator": 7066
+      }
     },
     {
       "id": "GOT-08",
@@ -195,7 +234,14 @@
       "active_stage": 600,
       "last_success_job_id": 146699807422,
       "last_success_at": "2026-12-07T16:38:12Z",
-      "active_job_id": 146802646662
+      "active_job_id": 146802646662,
+      "latest_verified_metrics": {
+        "step": 400,
+        "source_job_id": 146699807422,
+        "scope": "training corpus; not held-out",
+        "blind_span_top10_hits": 359,
+        "denominator": 7066
+      }
     },
     {
       "id": "GOT-09",
@@ -211,7 +257,15 @@
       "started_at": "2026-12-07T12:24:25Z",
       "active_stage": 800,
       "active_job_id": 146763776051,
-      "last_success_at": "2026-12-07T17:23:21Z"
+      "last_success_at": "2026-12-07T17:23:21Z",
+      "last_success_job_id": 146763776051,
+      "latest_verified_metrics": {
+        "step": 600,
+        "source_job_id": 146763776051,
+        "scope": "training corpus; not held-out",
+        "blind_span_top10_hits": 310,
+        "denominator": 7066
+      }
     },
     {
       "id": "ESP-01",
@@ -236,7 +290,21 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146766130088
+      "active_job_id": 146766130088,
+      "latest_verified_metrics": {
+        "id": "ESP-01",
+        "job": 146330650755,
+        "step": 500,
+        "n": 5000,
+        "covered": 1,
+        "top1": 109,
+        "top5": 226,
+        "top10": 320,
+        "vocab": 6000,
+        "score": -2.230343920793458,
+        "entropy": 0.461239896569364,
+        "scope": "Independent surface-form holdout; annotated denominator; no gold for unannotated forms"
+      }
     },
     {
       "id": "ESP-02",
@@ -261,7 +329,21 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146772125097
+      "active_job_id": 146772125097,
+      "latest_verified_metrics": {
+        "id": "ESP-02",
+        "job": 146386645428,
+        "step": 500,
+        "n": 5000,
+        "covered": 1,
+        "top1": 1460,
+        "top5": 2252,
+        "top10": 2640,
+        "vocab": 6000,
+        "score": -1.9141081502283945,
+        "entropy": 0.28394227176126635,
+        "scope": "Independent surface-form holdout; annotated denominator; no gold for unannotated forms"
+      }
     },
     {
       "id": "ESP-03",
@@ -286,7 +368,21 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146775452207
+      "active_job_id": 146775452207,
+      "latest_verified_metrics": {
+        "id": "ESP-03",
+        "job": 146585060892,
+        "step": 1000,
+        "n": 129,
+        "covered": 1,
+        "top1": 13,
+        "top5": 25,
+        "top10": 29,
+        "vocab": 5000,
+        "score": -2.04859367297691,
+        "entropy": 0.37712202491297436,
+        "scope": "Independent surface-form holdout; annotated denominator; no gold for unannotated forms"
+      }
     },
     {
       "id": "ESP-04",
@@ -311,7 +407,21 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146831868644
+      "active_job_id": 146831868644,
+      "latest_verified_metrics": {
+        "id": "ESP-04",
+        "job": 146568870442,
+        "step": 1000,
+        "n": 189,
+        "covered": 1,
+        "top1": 0,
+        "top5": 0,
+        "top10": 0,
+        "vocab": 5000,
+        "score": -2.183448686335276,
+        "entropy": 0.4342127265752799,
+        "scope": "Independent surface-form holdout; annotated denominator; no gold for unannotated forms"
+      }
     },
     {
       "id": "ESP-05",
@@ -336,7 +446,21 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146807509145
+      "active_job_id": 146807509145,
+      "latest_verified_metrics": {
+        "id": "ESP-05",
+        "job": 146631608169,
+        "step": 1000,
+        "n": 233,
+        "covered": 1,
+        "top1": 8,
+        "top5": 16,
+        "top10": 25,
+        "vocab": 5000,
+        "score": -2.404199153598074,
+        "entropy": 0.5573584180271268,
+        "scope": "Independent surface-form holdout; annotated denominator; no gold for unannotated forms"
+      }
     },
     {
       "id": "ESP-06",
@@ -361,7 +485,21 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146801365989
+      "active_job_id": 146801365989,
+      "latest_verified_metrics": {
+        "id": "ESP-06",
+        "job": 146642116878,
+        "step": 1000,
+        "n": 0,
+        "covered": null,
+        "top1": 0,
+        "top5": 0,
+        "top10": 0,
+        "vocab": 5000,
+        "score": -2.225815719914361,
+        "entropy": 0.4413828671754547,
+        "scope": "Independent surface-form holdout; annotated denominator; no gold for unannotated forms"
+      }
     },
     {
       "id": "ESP-07",
@@ -386,7 +524,21 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146796575034
+      "active_job_id": 146796575034,
+      "latest_verified_metrics": {
+        "id": "ESP-07",
+        "job": 146658499103,
+        "step": 1000,
+        "n": 233,
+        "covered": 1,
+        "top1": 0,
+        "top5": 0,
+        "top10": 2,
+        "vocab": 5000,
+        "score": -2.210308216556519,
+        "entropy": 0.4467141357331742,
+        "scope": "Independent surface-form holdout; annotated denominator; no gold for unannotated forms"
+      }
     },
     {
       "id": "ESP-08",
@@ -396,13 +548,13 @@
       "run_id": 47647600891,
       "job_selector": "campaign (etym-deu,",
       "start_step": 0,
-      "last_completed_stage": 900,
+      "last_completed_stage": 1000,
       "target_step": 3000,
-      "status": "running",
+      "status": "queued",
       "started_at": "2026-12-06T12:09:17Z",
-      "active_stage": 1000,
-      "last_success_job_id": 146609766832,
-      "last_success_at": "2026-12-07T14:02:31Z",
+      "active_stage": 1100,
+      "last_success_job_id": 146691102020,
+      "last_success_at": "2026-12-07T17:45:24Z",
       "checkpoint_artifact": {
         "id": 16067643039,
         "name": "epo-long-state-etym-deu-900",
@@ -411,7 +563,21 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146691102020
+      "active_job_id": 146691102020,
+      "latest_verified_metrics": {
+        "id": "ESP-08",
+        "job": 146384225374,
+        "step": 500,
+        "n": 110,
+        "covered": 1,
+        "top1": 0,
+        "top5": 2,
+        "top10": 2,
+        "vocab": 5000,
+        "score": -2.168106351347121,
+        "entropy": 0.3936055896067149,
+        "scope": "Independent surface-form holdout; annotated denominator; no gold for unannotated forms"
+      }
     },
     {
       "id": "ESP-09",
@@ -436,7 +602,21 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146805119638
+      "active_job_id": 146805119638,
+      "latest_verified_metrics": {
+        "id": "ESP-09",
+        "job": 146347237995,
+        "step": 500,
+        "n": 23,
+        "covered": 1,
+        "top1": 0,
+        "top5": 0,
+        "top10": 0,
+        "vocab": 5000,
+        "score": -2.264361366132176,
+        "entropy": 0.4554058267621032,
+        "scope": "Independent surface-form holdout; annotated denominator; no gold for unannotated forms"
+      }
     },
     {
       "id": "ESP-10",
@@ -461,7 +641,21 @@
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
       },
-      "active_job_id": 146726789222
+      "active_job_id": 146726789222,
+      "latest_verified_metrics": {
+        "id": "ESP-10",
+        "job": 146628457298,
+        "step": 1000,
+        "n": 0,
+        "covered": null,
+        "top1": 0,
+        "top5": 0,
+        "top10": 0,
+        "vocab": 5000,
+        "score": -2.141610456622441,
+        "entropy": 0.4345957754882492,
+        "scope": "Independent surface-form holdout; annotated denominator; no gold for unannotated forms"
+      }
     },
     {
       "id": "ESP-11",
@@ -1409,6 +1603,14 @@
         "name": "gothic6-47851779457-1-s0256-g3",
         "digest": "sha256:93b61bda26d1695cfef7ec67203a6cd6d1cbcfa83b8933f67e71546dc738f51d",
         "note": "Partial shard; block300 active; not a completed-stage checkpoint."
+      },
+      "latest_verified_metrics": {
+        "step": 300,
+        "source_job_id": 146812723971,
+        "denominator": 645,
+        "distributed_top10_hits": 24,
+        "serial_top10_hits": 29,
+        "scope": "10% training sentences, transductive; not held-out"
       }
     },
     {
