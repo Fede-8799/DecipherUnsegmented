@@ -1,0 +1,19 @@
+name: Linear B Combined Lag2 single runner
+on:
+  push:
+    branches: [research/linear-b-lag2-single-20261207]
+    paths: [.github/workflows/linear-b-lag2-single.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: linear-b-lag2-single
+  cancel-in-progress: false
+jobs:
+  combined_lag2:
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 0
+      stop: 120
