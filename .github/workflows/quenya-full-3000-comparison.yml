@@ -1,0 +1,74 @@
+name: Quenya full training partition - five 3000-step comparisons
+on:
+  push:
+    branches: ['research/quenya-full-3000-comparison-20261207']
+    paths: ['.github/workflows/quenya-full-3000-comparison.yml']
+permissions:
+  contents: read
+jobs:
+  experiment:
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        reference: [qya, fin, lat, grc, quc]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    env:
+      REF: ${{ matrix.reference }}
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0.35'
+      PYTHONUNBUFFERED: '1'
+      PYTHONHASHSEED: '83017'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install independent reference phonetic runtime
+        if: matrix.reference != 'qya'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          case "$REF" in
+            fin) voice=fi ;;
+            lat) voice=la ;;
+            grc) voice=grc ;;
+            quc) voice=quc ;;
+            *) exit 1 ;;
+          espeak-ng --voices | awk '{print $2}' | grep -Fx "$voice"
+      - name: Install pinned runtime and validate experiment code
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+          python -m py_compile reproduction/run_quenya_full_comparison.py
+      - name: Train full eligible training partition with fixed heldout
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          mkdir -p evidence
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_quenya_full_comparison.py" --out "$base/evidence/experiment" --reference "$REF" --steps 3000 2>&1 | tee "$base/evidence/train.log"
+          grep -q 'QUENYA_FULL_TRAIN_GATE' "$base/evidence/train.log"
+          if [ "$REF" = qya ]; then
+            grep -q 'QUENYA_PILOT_REPRODUCTION_PASS' "$base/evidence/train.log"
+            grep -q 'ELVISH_MODEL_COVERAGE_GATE_PASS 3000' "$base/evidence/train.log"
+          fi
+          grep -q 'SEGMENTED_TRAIN_COMPLETE 3000' "$base/evidence/train.log"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: quenya-full-3000-${{ matrix.reference }}
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: warn
