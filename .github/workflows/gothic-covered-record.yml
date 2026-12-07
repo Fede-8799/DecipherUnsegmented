@@ -1,4 +1,5 @@
 name: Gothic record - full gold coverage and distractors
+# Relaunch with frozen Wulfila source; retain exact corpus and coverage gates.
 on:
   push:
     paths:

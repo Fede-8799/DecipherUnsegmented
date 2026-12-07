@@ -38,6 +38,20 @@ jobs:
           PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
           source "$RUNNER_TEMP/tacl/activate-tacl.sh"
           python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation"
+          # Reuse the exact previously verified Wulfila archive; never fetch mutable upstream ZIP.
+          git fetch --no-tags --depth=1 origin ef4801c16a86d9c6917c7586312cc1cd76995352
+          mkdir -p reproduction/sources
+          git show ef4801c16a86d9c6917c7586312cc1cd76995352:reproduction/sources/wulfila-original.zip > reproduction/sources/wulfila-original.zip
+          echo "1f6498c8f4e31d984543d4e48e9a448f77f531c823cf98aa6618708428074f73  reproduction/sources/wulfila-original.zip" | sha256sum -c -
+          python - <<'PIN_WULFILA'
+          from pathlib import Path
+          p = Path("reproduction/prepare_independent_gothic.sh")
+          s = p.read_text()
+          old = "fetch https://wulfila.be/gothic/text/data.zip wulfila.zip"
+          assert s.count(old) == 1
+          p.write_text(s.replace(old, 'cp "$root/sources/wulfila-original.zip" "$out/raw/wulfila.zip"'))
+          PIN_WULFILA
+          echo PINNED_WULFILA_GATE_PASS
           bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic"
           cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
           cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
