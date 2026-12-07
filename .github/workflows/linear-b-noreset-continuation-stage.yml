@@ -1,0 +1,260 @@
+name: Linear B NoReset continuation stage
+on:
+  workflow_call:
+    inputs:
+      arm:
+        type: string
+        required: true
+      start:
+        type: number
+        required: true
+      stop:
+        type: number
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    env:
+      ARM: ${{ inputs.arm }}
+      START: ${{ inputs.start }}
+      STOP: ${{ inputs.stop }}
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 34203021a9d0092d3efa3b1baf3bbc47fd37fd91
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-lists
+          run-id: '46861691124'
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/data/blind
+      - uses: actions/download-artifact@v4
+        if: inputs.start > 120
+        with:
+          name: lb-causal-${{ inputs.arm }}-${{ inputs.start }}
+          path: previous
+      - name: Restore exact NoReset pilot checkpoint
+        if: inputs.start == 120
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$ARM" = noreset
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/16066255914/zip" > "$RUNNER_TEMP/lb-noreset-120.zip"
+          echo "83edb417fc1291e274a22a8411bc0db927be7000f0453b32597ab673ea09f468  $RUNNER_TEMP/lb-noreset-120.zip" | sha256sum -c -
+          mkdir -p previous
+          unzip -q "$RUNNER_TEMP/lb-noreset-120.zip" -d previous
+          (cd previous && sha256sum -c SHA256SUMS)
+          jq -e '.updates == 120' previous/status.json
+          jq -e '.arm == "noreset" and .seed == 74824 and .train_n == 74 and .dev_n == 92 and .reset_every_rounds == 0 and .flow_top_k == 5 and .no_expected_edit == false' previous/manifest.json
+          echo LB03_PILOT_ARTIFACT_GATE_PASS
+      - uses: ./.github/actions/linear-b-frozen-runtime
+      - name: Rebuild exact input and run checkpointed 10-percent-corpus block
+        run: |
+          set -euo pipefail
+          source reproduction/v2/env.sh
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/j-luo93/NeuroDecipher/480bad2487820e3737fecfdd108214efa769e34b/data/linear_b-greek.cog -o "$RUNNER_TEMP/source.cog"
+          if (( START > 0 )); then (cd previous && sha256sum -c SHA256SUMS); fi
+          mkdir -p evidence
+          python - <<'PY' 2>&1 | tee evidence/run.log
+          import os,json,hashlib,math,random
+          from pathlib import Path
+          from types import SimpleNamespace
+          import numpy as np
+          import torch
+          from benchmark_inputs import safe_inputs
+          from linear_b_benchmark import read_json,write_json,sha
+          from frozen_flow.protocol import TRAIN,VOCAB,DEV
+          from mit2019.run import build_model
+          from mit2019.training import FlowTraining,Schedule
+          from mit2019.flow import solve_global_flow
+          from syllabic_gap_sweep import install
+          from linear_b_train_alignment import set_graph,gate
+          arm=os.environ["ARM"]; start=int(os.environ["START"]); stop=int(os.environ["STOP"])
+          assert 0<=start<stop<=3000 and (stop-start)%10==0
+          arms=("baseline","noreset","reset100","top20","fullflow","noedit","seed2","seed3","supervised","combined-lag1","combined-lag2","combined-reverse")
+          assert arm in arms
+          combined=arm.startswith("combined-")
+          lag="lag1" if arm=="combined-lag1" else "lag2"
+          seed={"seed2":74825,"seed3":74826}.get(arm,74824)
+          topk=1269 if arm=="fullflow" else 20 if arm=="top20" or combined else 5
+          noedit=arm=="noedit" or combined
+          reset_every=10 if arm=="reset100" else 0 if arm in ("noreset","supervised") or combined else 1
+          a=SimpleNamespace(out=Path("evidence").resolve(),seed=seed,band=20,threads=4,edit_penalty=3.5,norm_ratio=.2)
+          labels,original=safe_inputs(Path(os.environ["RUNNER_TEMP"])/"source.cog")
+          blind=Path(os.environ["DATA"])/"blind"
+          assert sha(blind/"train.json")==TRAIN and sha(blind/"candidate_vocabulary.json")==VOCAB and sha(blind/"dev.json")==DEV
+          train=sorted(read_json(blind/"train.json"));dev=sorted(labels["dev"])
+          assert set(train)==set(labels["train"]) and len(train)==735 and len(dev)==92 and not set(train)&set(dev)
+          assert set(original)==set(read_json(blind/"candidate_vocabulary.json"))
+          full_train=list(train)
+          chosen=sorted(sorted(full_train,key=lambda w:(hashlib.sha256((str(74824)+":"+w).encode("utf-8")).hexdigest(),w))[:74])
+          assert len(chosen)==74 and len(set(chosen))==74 and not set(chosen)&set(dev)
+          train_gold={v for w in full_train for v in labels["train"][w]}
+          dev_gold={v for w in dev for v in labels["dev"][w]}
+          candidates=sorted(train_gold|dev_gold)
+          assert set(candidates)<=set(original) and len(dev_gold)==132
+          # Unpaired union, no final-test labels; dev source strings only extend charset.
+          install(.5)
+          model,glyphs,lengths,identity,charset=build_model(a,train+dev,candidates)
+          aliases=identity["greek_aliases"];forms=identity["ipa_forms"]
+          assert set(candidates)=={x for group in aliases for x in group}
+          assert len(forms)>=735 and all(set(w)<=set(charset) for w in train+dev)
+          native=model._update_fs
+          if arm=="combined-reverse":
+              gate(model,native,glyphs,lengths)
+              set_graph(model,native,True)
+          index={w:i for i,w in enumerate(full_train)}
+          ids=torch.tensor([index[w] for w in chosen],dtype=torch.long)
+          tg,tl=glyphs.index_select(0,ids),lengths.index_select(0,ids)
+          dg,dl=glyphs[735:],lengths[735:]
+          assert len(tl)==74 and len(dl)==92
+          schedule=Schedule(300,10,74,8,2,0,8,.005,lag)
+          import mit2019.training as training_module
+          original_solve=training_module.solve_global_flow
+          original_costs=training_module.lexical_costs
+          original_reset=FlowTraining._reset
+          original_update_flow=FlowTraining._update_flow
+          def solve(costs,demand,rng,top_k=5):
+              return original_solve(costs,demand,rng,top_k=costs.shape[1] if arm=="fullflow" else topk)
+          def costs(log_probs,distances=None):
+              return original_costs(log_probs,None if noedit else distances)
+          training_module.solve_global_flow=solve
+          training_module.lexical_costs=costs
+          def controlled_reset(self):
+              # First initialization always uses the reference initializer.
+              # Subsequent rounds may keep weights, but reset Adam identically
+              # to baseline to isolate the weight reset variable.
+              if not hasattr(self,"rounds_done") or (reset_every and self.rounds_done%reset_every==0):
+                  return original_reset(self)
+              return torch.optim.Adam(self.model.parameters(),lr=self.schedule.learning_rate)
+          class CausalTrainer(FlowTraining):
+              _reset=controlled_reset
+              def _update_flow(self):
+                  if arm!="supervised":
+                      return original_update_flow(self)
+                  # Supervised control has no pseudo-label reassignment.
+                  self.rounds_done+=1
+                  self.epochs_done=0
+                  if self.rounds_done<self.schedule.rounds:
+                      self.optimizer=self._reset()
+              def _differentiate_objective(self,columns,flow):
+                  if arm!="supervised":
+                      return super()._differentiate_objective(columns,flow)
+                  # ONLY paired labels of the 74 training forms; never dev labels.
+                  assert len(columns)==len(forms)
+                  rng=torch.get_rng_state()
+                  logs,alignment=self._score()
+                  logs.requires_grad_();alignment.requires_grad_()
+                  mask=torch.tensor([[bool(set(group)&set(labels["train"][w])) for group in aliases] for w in chosen],dtype=torch.bool)
+                  assert mask.any(dim=1).all()
+                  gold=logs.masked_fill(~mask,float("-inf"))
+                  assert torch.isfinite(gold).any(dim=1).all(), "Unreachable supervised training gold"
+                  nll=-torch.logsumexp(gold,dim=1).mean()
+                  reg=alignment/len(chosen)
+                  loss=nll+.5*reg
+                  grad,pg=torch.autograd.grad(loss,(logs,alignment))
+                  torch.set_rng_state(rng)
+                  offset=0
+                  for part in self._score_blocks():
+                      end=offset+len(part.log_probs)
+                      torch.autograd.backward((part.log_probs,part.source_penalties.sum()),(grad[offset:end],pg))
+                      offset=end
+                  return loss,nll,reg
+          trainer=CausalTrainer(model,tg,tl,forms,schedule,a.seed)
+          gold_columns={w:{j for j,group in enumerate(aliases) if set(group)&set(labels["dev"][w])} for w in dev}
+          assert all(gold_columns.values())
+          def digest(x):return hashlib.sha256(json.dumps(x,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+          manifest=dict(arm=arm,seed=seed,reset_every_rounds=reset_every,flow_top_k=topk,no_expected_edit=noedit,supervised=arm=="supervised",train_n=74,full_train_n=735,train_fraction=74/735,dev_n=92,train_sha256=digest(chosen),full_train_sha256=digest(full_train),sample_method="sha256 rank seed 74824",
+              dev_sha256=digest(dev),vocab_sha256=digest(candidates),candidate_count=len(candidates),ipa_count=len(forms),
+              dev_gold_spellings=len(dev_gold),train_gold_spellings=len(train_gold),excluded_original=len(set(original)-set(candidates)),
+              lag=lag,gap_weight=.5,graph="reverse" if arm=="combined-reverse" else "native",final_training_flow_demand=74,
+              scope="heldout dev; training only 74 fixed rows; paired labels only for supervised control; vocabulary includes dev gold spellings; final test sealed",
+              target_steps=3000)
+          write_json(a.out/"manifest.json",manifest)
+          print("SAMPLE_COVERAGE_PREFLIGHT",json.dumps(manifest),flush=True)
+          if start:
+              state=torch.load("previous/checkpoint.pt",map_location="cpu")
+              assert state["manifest"]==manifest and state["identity"]==identity and state["charset"]==charset
+              trainer.load_state_dict(state["trainer"])
+              assert trainer.updates==start
+              print("FULL_RESUME_GATE_PASS",start,flush=True)
+          def evaluate(step):
+              saved=torch.get_rng_state(); was=model.training
+              try:
+                  model.eval()
+                  with torch.no_grad():
+                      raw=np.concatenate([model.score_words(x,l,lag).log_probs.detach().cpu().numpy() for x,l in zip(dg.split(8),dl.split(8))])
+                  assert raw.shape==(92,len(forms)) and not np.isnan(raw).any()
+                  valid=np.isfinite(raw)
+                  reach=sum(any(valid[i,j] for j in gold_columns[w]) for i,w in enumerate(dev))
+                  assert reach==92,("unreachable dev",reach)
+                  if step==0:
+                      oracle=np.full(raw.shape,np.inf)
+                      for i,w in enumerate(dev):
+                          for j in gold_columns[w]:
+                              if valid[i,j]:oracle[i,j]=0
+                      f,_=solve_global_flow(oracle,92,random.Random(seed));assert f.sum()==92
+                      print("FULL_ORACLE_GATE_PASS",reach,92,flush=True)
+                  results={}
+                  for name,allowed in (("full_vocab",set(candidates)),("dev_gold_only_diagnostic",dev_gold)):
+                      ranks=[]
+                      for i,w in enumerate(dev):
+                          order=[y for j in np.argsort(-raw[i],kind="stable") if valid[i,j] for y in aliases[int(j)] if y in allowed]
+                          rank=next((k for k,y in enumerate(order,1) if y in labels["dev"][w]),None)
+                          ranks.append(dict(id=w,rank=rank))
+                      hits={str(k):sum(r["rank"] is not None and r["rank"]<=k for r in ranks) for k in (1,5,10)}
+                      results[name]=dict(hits=hits,accuracy={k:v/92 for k,v in hits.items()},ranks=ranks)
+                  costs=np.where(valid,np.maximum(0,-raw.astype(np.float64)),np.inf)
+                  f,diag=solve_global_flow(costs,92,random.Random(74824))
+                  hits=sum(any(f[i,j]>0 for j in gold_columns[w]) for i,w in enumerate(dev))
+                  output=dict(step=step,reachable=reach,metrics=results,global_full=dict(assigned=int(f.sum()),hits=int(hits),diagnostics=diag))
+                  write_json(a.out/("eval-%04d.json"%step),output)
+                  print("FULL_EVAL",step,reach,json.dumps({k:v["hits"] for k,v in results.items()}),"global",hits,flush=True)
+              finally:
+                  torch.set_rng_state(saved);model.train(was)
+          def persist():
+              temp=a.out/"checkpoint.tmp"
+              torch.save(dict(manifest=manifest,identity=identity,charset=charset,trainer=trainer.state_dict()),temp)
+              temp.replace(a.out/"checkpoint.pt")
+              write_json(a.out/"status.json",dict(updates=trainer.updates,rounds=trainer.rounds_done,flow=trainer.history))
+          evaluate(start)
+          if start==120:
+              previous_eval=read_json(Path("previous")/"eval-0120.json")
+              resumed_eval=read_json(a.out/"eval-0120.json")
+              assert previous_eval["step"]==resumed_eval["step"]==120
+              assert previous_eval["reachable"]==resumed_eval["reachable"]==92
+              assert previous_eval["metrics"]==resumed_eval["metrics"], "Pilot evaluation changed on resume"
+              assert resumed_eval["metrics"]["full_vocab"]["hits"]=={"1":0,"5":2,"10":6}
+              print("LB03_PILOT_EVAL_GATE_PASS",120,flush=True)
+          for target in range(start+10,stop+1,10):
+              trainer.run(persist,target);assert trainer.updates==target
+              persist();evaluate(target)
+          print("FULL_STAGE_COMPLETE",stop,flush=True)
+          PY
+          grep -q "FULL_STAGE_COMPLETE $STOP" evidence/run.log
+          (cd evidence && sha256sum checkpoint.pt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lb-causal-${{ inputs.arm }}-${{ inputs.stop }}
+          path: |
+            evidence/checkpoint.pt
+            evidence/SHA256SUMS
+            evidence/manifest.json
+            evidence/status.json
+            evidence/eval-*.json
+            evidence/run.log
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: failure() && !cancelled()
+        with:
+          name: lb-causal-partial-${{ inputs.arm }}-${{ inputs.stop }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
