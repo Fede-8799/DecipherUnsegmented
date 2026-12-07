@@ -1906,7 +1906,7 @@
         "holdout_types": 138,
         "holdout_covered": 138,
         "holdout_top1": 137,
-        "holdout_top5": 138,
+        "holdout_top5": 137,
         "holdout_top10": 138,
         "candidate_ipa_count": 726,
         "scope": "Quenya lexical self-retrieval, disjoint surface-form holdout; known word boundaries; unpaired train/holdout candidate union; root overlap allowed; no independent distractor vocabulary; not cross-language decipherment",
