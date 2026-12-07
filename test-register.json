@@ -466,6 +466,15 @@
           }
         ],
         "stage_complete_log_verified": true
+      },
+      "checkpoint_artifact": {
+        "id": 16068432192,
+        "name": "lb-causal-baseline-120",
+        "digest": "sha256:47a49eb8696c6669d4e9e49846aa3ffa11f9386178edd2e898842b2f976e866f",
+        "expired": false,
+        "source_run_id": 47817379459,
+        "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
+        "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
       }
     },
     {
@@ -554,6 +563,15 @@
           }
         ],
         "stage_complete_log_verified": true
+      },
+      "checkpoint_artifact": {
+        "id": 16064218888,
+        "name": "lb-causal-reset100-120",
+        "digest": "sha256:e31580d5c8b176a8246bf78014385b233e1780260460cef7486c3fa9b7c87bab",
+        "expired": false,
+        "source_run_id": 47817379459,
+        "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
+        "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
       }
     },
     {
@@ -561,14 +579,13 @@
       "category": "science",
       "label": "Adam no reset",
       "repository": "Fede-8799/DecipherUnsegmented",
-      "run_id": 47817379459,
-      "job_selector": "pilots (noreset)",
+      "run_id": 47870930906,
+      "job_selector": "step_",
       "start_step": 0,
       "last_completed_stage": 120,
-      "target_step": 120,
-      "status": "completed",
+      "target_step": 3000,
+      "status": "running",
       "started_at": "2026-12-07T12:11:25Z",
-      "finished_at": "2026-12-07T13:35:32Z",
       "verified_pilot_result": {
         "source_job_id": 146623210569,
         "step": 120,
@@ -651,7 +668,16 @@
         "source_run_id": 47817379459,
         "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
         "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
-      }
+      },
+      "pilot_finished_at": "2026-12-07T13:35:32Z",
+      "previous_run_ids": [
+        47817379459
+      ],
+      "active_stage": 240,
+      "continuation_started_at": "2026-12-07T16:48:12Z",
+      "resume_step": 120,
+      "continuation_commit": "4870214314fba8b313299bd2e27a80def1b5d58a",
+      "active_job_id": 146809868229
     },
     {
       "id": "LB-04",
@@ -739,6 +765,15 @@
           }
         ],
         "stage_complete_log_verified": true
+      },
+      "checkpoint_artifact": {
+        "id": 16075036702,
+        "name": "lb-causal-top20-120",
+        "digest": "sha256:6bb5cfa07802c6dd195cce2013a1695374a51c2a976394e81939383681ab2804",
+        "expired": false,
+        "source_run_id": 47817379459,
+        "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
+        "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
       }
     },
     {
@@ -827,6 +862,15 @@
           }
         ],
         "stage_complete_log_verified": true
+      },
+      "checkpoint_artifact": {
+        "id": 16079802694,
+        "name": "lb-causal-fullflow-120",
+        "digest": "sha256:1662f99201eb5266798a0e983687d5ecf38c6e22b230b1ba0835bdfcab1a0594",
+        "expired": false,
+        "source_run_id": 47817379459,
+        "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
+        "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
       }
     },
     {
@@ -915,6 +959,15 @@
           }
         ],
         "stage_complete_log_verified": true
+      },
+      "checkpoint_artifact": {
+        "id": 16077407396,
+        "name": "lb-causal-noedit-120",
+        "digest": "sha256:55e991f2bd34b49e7c43b979093d7b8bde480d72e28588b422fa3e7549bc9138",
+        "expired": false,
+        "source_run_id": 47817379459,
+        "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
+        "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
       }
     },
     {
