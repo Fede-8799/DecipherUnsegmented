@@ -1,0 +1,104 @@
+name: Independent Esperanto zero-update gate slice
+on:
+  workflow_call:
+    inputs:
+      shard:
+        required: true
+        type: number
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gate:
+    name: Early gate (etym-epo), slice ${{ inputs.shard }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    env:
+      EPO_GATE_SHARD: ${{ inputs.shard }}
+      REF: epo
+      ARM_KIND: etym
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0.35'
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+      MALLOC_ARENA_MAX: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 45cea86c169a1642d2fa4155564969a348959039
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: correction
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47573714704'
+          name: epo-eto-input-epo
+          path: prepared
+      - name: Verify archived lexicon and install pinned model
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import csv, hashlib, json, os
+          from pathlib import Path
+          p=Path("prepared")
+          m=json.loads((p/"manifest.json").read_text())
+          assert m["reference"]==os.environ["REF"]
+          for name,h in m["files"].items():
+              assert hashlib.sha256((p/name).read_bytes()).hexdigest()==h,name
+          v=json.loads((p/"vocab-provenance.json").read_text())
+          assert len(v)==m["vocab_size"]
+          def forms(n):
+              with (p/n).open(encoding="utf-8") as f:
+                  return {r["lost_token"].split(";")[1] for r in csv.DictReader(f,delimiter="\t")}
+          evaluation=forms("calibration.tsv") | forms("holdout.tsv")
+          assert len(evaluation)==6000 and not forms("corpus.tsv") & evaluation
+          if os.environ["ARM_KIND"]=="etym":
+              gold=json.loads((p/"etym-gold.json").read_text())
+              assert m["etymology_coverage"]["annotated"]==len(gold)
+              assert m["etymology_coverage"]["covered"]==len(gold)
+              maxlen=30
+          else:
+              gold={w:[ipa] for w,ipa in json.loads((p/"gold-ipa.json").read_text()).items()}
+              assert set(gold)==evaluation
+              maxlen=m["covered_protocol"]["max_word_length"]
+          assert set(gold)<=evaluation
+          assert all(a and set(a)<=v.keys() for a in gold.values())
+          print("EPO_ARCHIVED_LEXICON_PASS",len(gold),len(v),flush=True)
+          with open(os.environ["GITHUB_ENV"],"a") as out:
+              print(f"EPO_VOCAB_SIZE={len(v)}",f"EPO_MAXLEN={maxlen}",sep="\n",file=out)
+          PY
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          if [ "$ARM_KIND" = etym ]; then
+            python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+          fi
+          python correction/reproduction/esperanto_repaired_edit_patch.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+          cp correction/reproduction/run_esperanto_early_gate.py reproduction/
+          python -m py_compile reproduction/run_esperanto_early_gate.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+      - name: Compare native and repaired reachability before any training
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          export EPO_PHASE=eval
+          cd "$RUNNER_TEMP/tacl/xib"
+          /usr/bin/time -v python "$base/reproduction/run_esperanto_early_gate.py" --mode train --prepared "$base/prepared" --out "$base/early" --reference "$REF" --start 0 --stop 1 2>&1 | tee "$base/early.log"
+          grep -q EARLY_GATE_SLICE_PASS "$base/early.log"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: epo-early-gate-etym-epo-slice-${{ inputs.shard }}
+          path: |
+            early.log
+            early/early-gate.json
+            early/early-gate-rows.json
+          if-no-files-found: error
+          retention-days: 14

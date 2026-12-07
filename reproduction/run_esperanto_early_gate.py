@@ -256,6 +256,11 @@ def train(a,model_lang):
         saved=rng_state();was_training=manager.model.training
         manager.model.eval()
         rows=[];summary={};missing=[]
+        shard=os.environ.get("EPO_GATE_SHARD")
+        if shard is not None:
+            shard=int(shard)
+            assert shard in (0,1)
+        selection={}
         try:
             with torch.no_grad():
                 for split,ds,size in datasets:
@@ -269,6 +274,9 @@ def train(a,model_lang):
                     idx+=ordered([i for i,w in enumerate(expected) if w not in gold])[:32]
                     idx=sorted(set(idx))
                     assert idx
+                    if shard is not None:
+                        selection[split]=dict(total=len(idx),sha256=hashlib.sha256(json.dumps(idx).encode()).hexdigest())
+                        idx=idx[shard::2]
                     counts=collections.Counter()
                     max_delta=0.0
                     for pos in idx:
@@ -324,12 +332,15 @@ def train(a,model_lang):
                         if counts["rows"]%32==0: print("EARLY_GATE_PROGRESS",split,counts["rows"],len(idx),flush=True)
                     summary[split]=dict(counts,available_annotated=len(annotated),sampled_annotated=sum(expected[i] in gold for i in idx),common_score_max_abs_delta=max_delta)
                 result=dict(step=step,reference=a.reference,scope="deterministic zero-update diagnostic; all annotated etymology cases; sampled self-control; up to 32 unannotated cases per split",summary=summary,missing=missing)
+                if shard is not None:
+                    result.update(shard=shard,selection=selection,manifest_sha256=digest(a.prepared/"manifest.json"),
+                                  next_batches=fingerprint(),vocabulary_sha256=digest(a.out/"rank-vocab.json"))
                 (a.out/"early-gate.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
                 (a.out/"early-gate-rows.json").write_text(json.dumps(rows,ensure_ascii=False))
                 print("EARLY_GATE_RESULT",json.dumps(result,ensure_ascii=False),flush=True)
                 assert not missing,("unreachable annotated alternatives",len(missing),missing[:12])
                 assert sum(v.get("lost_previously_valid",0) for v in summary.values())==0,"Repair loses previously valid candidates"
-                print("EARLY_GATE_PASS",flush=True)
+                print("EARLY_GATE_PASS" if shard is None else "EARLY_GATE_SLICE_PASS",flush=True)
         finally:
             restore_rng(saved);manager.model.train(was_training)
     def do_train(dl_reg):

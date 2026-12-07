@@ -1,0 +1,208 @@
+name: Repaired Esperanto long stage
+on:
+  workflow_call:
+    inputs:
+      arm:
+        type: string
+        required: true
+      reference:
+        type: string
+        required: true
+      input_run:
+        type: string
+        required: true
+      input_artifact:
+        type: string
+        required: true
+      kind:
+        type: string
+        required: true
+      mode:
+        type: string
+        required: true
+      start:
+        type: number
+        required: true
+      stop:
+        type: number
+        required: true
+      resume_run:
+        type: string
+        default: ''
+      previous_eval:
+        type: number
+        default: 0
+      first:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    env:
+      REF: ${{ inputs.reference }}
+      ARM: ${{ inputs.arm }}
+      ARM_KIND: ${{ inputs.kind }}
+      START: ${{ inputs.start }}
+      STOP: ${{ inputs.stop }}
+      MODE: ${{ inputs.mode }}
+      PREV_EVAL: ${{ inputs.previous_eval }}
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0.35'
+      PYTHONHASHSEED: '83017'
+      PYTHONUNBUFFERED: '1'
+      MALLOC_ARENA_MAX: '2'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 45cea86c169a1642d2fa4155564969a348959039
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: correction
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.input_run }}
+          name: ${{ inputs.input_artifact }}
+          path: prepared
+      - uses: actions/download-artifact@v4
+        if: inputs.start > 0 && inputs.resume_run != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.resume_run }}
+          name: epo-80x5-${{ inputs.arm }}-step${{ inputs.start }}
+          path: previous
+      - uses: actions/download-artifact@v4
+        if: inputs.start > 0 && inputs.resume_run == ''
+        with:
+          name: epo-long-state-${{ inputs.arm }}-${{ inputs.start }}
+          path: previous
+      - uses: actions/download-artifact@v4
+        if: inputs.first && inputs.mode == 'train'
+        with:
+          pattern: epo-early-gate-etym-epo-slice-*
+          path: independent-gate
+      - name: Require both independent gate slices for the training input
+        if: inputs.first && inputs.mode == 'train'
+        run: |
+          set -euo pipefail
+          test "$ARM" = etym-epo
+          python correction/reproduction/validate_esperanto_gate_slices.py independent-gate prepared/manifest.json
+      - name: Verify inputs and install pinned corrected runtime
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import csv,hashlib,json,os
+          from pathlib import Path
+          p=Path("prepared");m=json.loads((p/"manifest.json").read_text())
+          assert m["reference"]==os.environ["REF"]
+          for n,h in m["files"].items():
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          def forms(n):
+              with (p/n).open(encoding="utf-8") as f:
+                  return [r["lost_token"].split(";")[1] for r in csv.DictReader(f,delimiter="\t")]
+          train,cal,test=map(forms,("corpus.tsv","calibration.tsv","holdout.tsv"))
+          assert len(cal)==1000 and len(test)==5000
+          assert len(set(cal+test))==6000 and not set(train)&set(cal+test)
+          v=json.loads((p/"vocab-provenance.json").read_text())
+          assert len(v)==m["vocab_size"]
+          gold=json.loads((p/("etym-gold.json" if os.environ["ARM_KIND"]=="etym" else "gold-ipa.json")).read_text())
+          gold={k:([x] if isinstance(x,str) else x) for k,x in gold.items()}
+          assert set(gold)<=set(cal+test) and all(x and set(x)<=v.keys() for x in gold.values())
+          maxlen=30 if os.environ["ARM_KIND"]=="etym" else m["covered_protocol"]["max_word_length"]
+          print("LONG_INPUT_GATE",json.dumps(dict(training_rows=len(train),calibration=len(cal),holdout=len(test),annotated=len(gold),vocab=len(v),split=m.get("split"),source_manifest=m.get("source_manifest"))),flush=True)
+          with open(os.environ["GITHUB_ENV"],"a") as f:print(f"EPO_VOCAB_SIZE={len(v)}",f"EPO_MAXLEN={maxlen}",sep="\n",file=f)
+          PY
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          if [ "$ARM_KIND" = etym ]; then
+            python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+          fi
+          python correction/reproduction/esperanto_repaired_edit_patch.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+          cp correction/reproduction/run_esperanto_long_repaired.py reproduction/
+          cp correction/reproduction/analyze_esperanto_long_repaired.py reproduction/
+          python -m py_compile reproduction/run_esperanto_long_repaired.py reproduction/analyze_esperanto_long_repaired.py
+          if (( START > 0 )); then
+            mapfile -t checkpoints < <(find previous -type f -name checkpoint.pt)
+            test "${#checkpoints[@]}" -eq 1
+            folder=$(dirname "${checkpoints[0]}")
+            if [ -f "$folder/SHA256SUMS" ]; then (cd "$folder" && sha256sum -c SHA256SUMS); fi
+            cp "${checkpoints[0]}" checkpoint-resume.pt
+          fi
+      - name: Execute checkpointed training or frozen independent scoring
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          args=()
+          if (( START > 0 )); then args+=(--resume "$base/checkpoint-resume.pt"); fi
+          if [ "$MODE" = eval ]; then export EPO_PHASE=eval; fi
+          cd "$RUNNER_TEMP/tacl/xib"
+          /usr/bin/time -v python "$base/reproduction/run_esperanto_long_repaired.py" --mode train --prepared "$base/prepared" --out "$base/evidence" --reference "$REF" --start "$START" --stop "$STOP" "${args[@]}" 2>&1 | tee "$base/stage.log"
+          if (( START > 0 )); then grep -q "DISJOINT_V2_RESUME_GATE_PASS $START" "$base/stage.log"; fi
+          if [ "$MODE" = train ]; then
+            grep -q "DISJOINT_V2_STAGE_COMPLETE $STOP" "$base/stage.log"
+            (cd "$base/evidence" && sha256sum checkpoint.pt > SHA256SUMS)
+          else
+            grep -q "EPO_FULL_COVERAGE_GATE_PASS $START" "$base/stage.log"
+            grep -q "EPO_REPAIRED_EVAL_COMPLETE $START" "$base/stage.log"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'train'
+        with:
+          name: epo-long-state-${{ inputs.arm }}-${{ inputs.stop }}
+          path: |
+            evidence/checkpoint.pt
+            evidence/SHA256SUMS
+            evidence/training-diagnostics.json
+            stage.log
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/download-artifact@v4
+        if: inputs.mode == 'eval' && inputs.start > 0
+        with:
+          name: epo-long-eval-${{ inputs.arm }}-0
+          path: initial
+      - uses: actions/download-artifact@v4
+        if: inputs.mode == 'eval' && inputs.previous_eval > 0
+        with:
+          name: epo-long-eval-${{ inputs.arm }}-${{ inputs.previous_eval }}
+          path: prior_eval
+      - name: Calculate Friday metrics on independent forms only
+        if: inputs.mode == 'eval'
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          initial=evidence; prev=evidence
+          if (( START > 0 )); then initial=$(dirname "$(find initial -name scores-0.npz -print -quit)"); prev="$initial"; fi
+          if (( PREV_EVAL > 0 )); then prev=$(dirname "$(find prior_eval -name "scores-$PREV_EVAL.npz" -print -quit)"); fi
+          python reproduction/analyze_esperanto_long_repaired.py --current evidence --initial "$initial" --previous "$prev" --step "$START" --previous-step "$PREV_EVAL"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && inputs.mode == 'eval'
+        with:
+          name: epo-long-eval-${{ inputs.arm }}-${{ inputs.start }}
+          path: |
+            stage.log
+            evidence/coverage-check.json
+            evidence/scores-*.npz
+            evidence/words-*.json
+            evidence/rank-vocab.json
+            evidence/alignment-*.json
+            evidence/self-metrics-*.json
+            evidence/analysis-*.json
+            evidence/word-metrics-*.csv
+          if-no-files-found: warn
+          retention-days: 30

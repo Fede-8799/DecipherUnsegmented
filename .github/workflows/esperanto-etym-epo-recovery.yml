@@ -1,0 +1,32 @@
+name: Recover Esperanto self-etymology after independent gate
+on:
+  push:
+    branches: [reproduction/esperanto-etym-epo-launch-20261207]
+    paths: ['.github/workflows/esperanto-etym-epo-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: esperanto-etym-epo-recovery
+  cancel-in-progress: false
+jobs:
+  gate_first:
+    uses: ./.github/workflows/esperanto-etym-epo-gate-slice.yml
+    with:
+      shard: 0
+  gate_second:
+    needs: gate_first
+    uses: ./.github/workflows/esperanto-etym-epo-gate-slice.yml
+    with:
+      shard: 1
+  train:
+    needs: gate_second
+    uses: ./.github/workflows/esperanto-etym-epo-recovery-arm.yml
+    with:
+      arm: etym-epo
+      reference: epo
+      input_run: '47573714704'
+      input_artifact: epo-eto-input-epo
+      kind: etym
+      resume_start: 40
+      resume_run: '47639526784'
