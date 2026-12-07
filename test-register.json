@@ -642,6 +642,15 @@
           }
         ],
         "stage_complete_log_verified": true
+      },
+      "checkpoint_artifact": {
+        "id": 16066255914,
+        "name": "lb-causal-noreset-120",
+        "digest": "sha256:83edb417fc1291e274a22a8411bc0db927be7000f0453b32597ab673ea09f468",
+        "expired": false,
+        "source_run_id": 47817379459,
+        "source_commit": "d7f09c2b8d624fb16640c3e4188b44258dc4dd72",
+        "validation": "Listed and digest pinned; verify contents and step-120 metrics before continuing."
       }
     },
     {
