@@ -1,0 +1,263 @@
+name: Gothic six-runner long numerical reliability (10 percent, 4200 steps)
+on:
+  push:
+    branches: ['research/gothic-six-host-long-numeric']
+    paths: ['reproduction/GOTHIC_SIX_HOST_START']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gothic-six-host-long-numeric
+  cancel-in-progress: false
+jobs:
+  block_100:
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 0
+      stop: 100
+  block_200:
+    needs: block_100
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 100
+      stop: 200
+  block_300:
+    needs: block_200
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 200
+      stop: 300
+  block_400:
+    needs: block_300
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 300
+      stop: 400
+  block_500:
+    needs: block_400
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 400
+      stop: 500
+  block_600:
+    needs: block_500
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 500
+      stop: 600
+  block_700:
+    needs: block_600
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 600
+      stop: 700
+  block_800:
+    needs: block_700
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 700
+      stop: 800
+  block_900:
+    needs: block_800
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 800
+      stop: 900
+  block_1000:
+    needs: block_900
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 900
+      stop: 1000
+  block_1100:
+    needs: block_1000
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 1000
+      stop: 1100
+  block_1200:
+    needs: block_1100
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 1100
+      stop: 1200
+  block_1300:
+    needs: block_1200
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 1200
+      stop: 1300
+  block_1400:
+    needs: block_1300
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 1300
+      stop: 1400
+  block_1500:
+    needs: block_1400
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 1400
+      stop: 1500
+  block_1600:
+    needs: block_1500
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 1500
+      stop: 1600
+  block_1700:
+    needs: block_1600
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 1600
+      stop: 1700
+  block_1800:
+    needs: block_1700
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 1700
+      stop: 1800
+  block_1900:
+    needs: block_1800
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 1800
+      stop: 1900
+  block_2000:
+    needs: block_1900
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 1900
+      stop: 2000
+  block_2100:
+    needs: block_2000
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 2000
+      stop: 2100
+  block_2200:
+    needs: block_2100
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 2100
+      stop: 2200
+  block_2300:
+    needs: block_2200
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 2200
+      stop: 2300
+  block_2400:
+    needs: block_2300
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 2300
+      stop: 2400
+  block_2500:
+    needs: block_2400
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 2400
+      stop: 2500
+  block_2600:
+    needs: block_2500
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 2500
+      stop: 2600
+  block_2700:
+    needs: block_2600
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 2600
+      stop: 2700
+  block_2800:
+    needs: block_2700
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 2700
+      stop: 2800
+  block_2900:
+    needs: block_2800
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 2800
+      stop: 2900
+  block_3000:
+    needs: block_2900
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 2900
+      stop: 3000
+  block_3100:
+    needs: block_3000
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 3000
+      stop: 3100
+  block_3200:
+    needs: block_3100
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 3100
+      stop: 3200
+  block_3300:
+    needs: block_3200
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 3200
+      stop: 3300
+  block_3400:
+    needs: block_3300
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 3300
+      stop: 3400
+  block_3500:
+    needs: block_3400
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 3400
+      stop: 3500
+  block_3600:
+    needs: block_3500
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 3500
+      stop: 3600
+  block_3700:
+    needs: block_3600
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 3600
+      stop: 3700
+  block_3800:
+    needs: block_3700
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 3700
+      stop: 3800
+  block_3900:
+    needs: block_3800
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 3800
+      stop: 3900
+  block_4000:
+    needs: block_3900
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 3900
+      stop: 4000
+  block_4100:
+    needs: block_4000
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 4000
+      stop: 4100
+  block_4200:
+    needs: block_4100
+    uses: ./.github/workflows/gothic-six-host-stage.yml
+    with:
+      start: 4100
+      stop: 4200

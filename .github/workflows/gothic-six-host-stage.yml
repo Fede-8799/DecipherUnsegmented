@@ -1,0 +1,143 @@
+name: Gothic six-host numerical block
+on:
+  workflow_call:
+    inputs:
+      start:
+        type: number
+        required: true
+      stop:
+        type: number
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rank:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        rank: [0, 1, 2, 3, 4, 5]
+    env:
+      RANK: ${{ matrix.rank }}
+      START: ${{ inputs.start }}
+      STOP: ${{ inputs.stop }}
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0'
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install pinned native record runtime
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          npm install --prefix "$RUNNER_TEMP/gothic-transport" @actions/artifact@2
+          node -p "require('$RUNNER_TEMP/gothic-transport/node_modules/@actions/artifact/package.json').version"
+      - name: Verify exact deterministic 10-percent corpus and unchanged vocabulary
+        run: |
+          set -euo pipefail
+          bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic"
+          cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
+          cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
+          test "$(nproc)" -ge 4
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile reproduction/gothic_six_host_numeric.py
+      - uses: actions/download-artifact@v4
+        if: inputs.start > 0
+        with:
+          name: gothic6-checkpoint-distributed-${{ inputs.start }}
+          path: resume/distributed
+      - uses: actions/download-artifact@v4
+        if: inputs.start > 0 && matrix.rank == 0
+        with:
+          name: gothic6-checkpoint-serial-${{ inputs.start }}
+          path: resume/serial
+      - name: Six actual hosts, partitioned backward, shared SGD updates (numerical warning only)
+        uses: actions/github-script@v7
+        env:
+          MODE: distributed
+        with:
+          script: |
+            const cp = require('child_process');
+            cp.execFileSync('bash',['-lc',[
+              'set -euo pipefail',
+              'base="$GITHUB_WORKSPACE"',
+              'source "$RUNNER_TEMP/tacl/activate-tacl.sh"',
+              'export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 PYTHONHASHSEED=83017',
+              'export GOTHIC_NODE="$RUNNER_TEMP/gothic-transport" GOTHIC_ROOT="$RUNNER_TEMP/gothic"',
+              'export GOTHIC_OUT="$base/evidence/distributed" GOTHIC_RESUME="$base/resume/distributed/checkpoint.pt"',
+              'export PYTHONPATH="$base/reproduction:$PYTHONPATH"',
+              'cd "$RUNNER_TEMP/tacl/xib"',
+              'python "$base/reproduction/gothic_six_host_numeric.py"'
+            ].join('\n')],{stdio:'inherit',env:process.env});
+      - uses: actions/upload-artifact@v4
+        if: matrix.rank == 0
+        with:
+          name: gothic6-checkpoint-distributed-${{ inputs.stop }}
+          path: |
+            evidence/distributed/checkpoint.pt
+            evidence/distributed/metrics.json
+            evidence/distributed/numeric.jsonl
+          retention-days: 14
+          if-no-files-found: error
+      - name: Independent serial trajectory, identical sample, seed and native optimizer
+        if: matrix.rank == 0
+        env:
+          MODE: serial
+        run: |
+          set -euo pipefail
+          base="$GITHUB_WORKSPACE"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 PYTHONHASHSEED=83017
+          export GOTHIC_ROOT="$RUNNER_TEMP/gothic"
+          export GOTHIC_OUT="$base/evidence/serial" GOTHIC_RESUME="$base/resume/serial/checkpoint.pt"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/gothic_six_host_numeric.py"
+      - uses: actions/upload-artifact@v4
+        if: matrix.rank == 0
+        with:
+          name: gothic6-checkpoint-serial-${{ inputs.stop }}
+          path: |
+            evidence/serial/checkpoint.pt
+            evidence/serial/metrics.json
+          retention-days: 14
+          if-no-files-found: error
+      - name: Compare trajectories without numerical acceptance veto
+        if: matrix.rank == 0
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          a=json.loads(Path('evidence/distributed/metrics.json').read_text())
+          b=json.loads(Path('evidence/serial/metrics.json').read_text())
+          key='0_'+os.environ['STOP']
+          assert a['step']==b['step']==int(os.environ['STOP'])
+          assert a['sample']==b['sample'] and a['seed']==b['seed']
+          out={'step':a['step'],'distributed':a['history'][key],'serial':b['history'][key]}
+          out['audit_c_top10_delta']=out['distributed']['audit_c']['10']-out['serial']['audit_c']['10']
+          print('GOTHIC_TRAJECTORY_COMPARISON',json.dumps(out),flush=True)
+          Path('evidence/comparison.json').write_text(json.dumps(out,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.rank == 0
+        with:
+          name: gothic6-diagnostics-${{ inputs.stop }}
+          path: |
+            evidence/comparison.json
+            evidence/distributed/numeric.jsonl
+            evidence/distributed/metrics.json
+            evidence/serial/metrics.json
+          retention-days: 30
+          if-no-files-found: warn
