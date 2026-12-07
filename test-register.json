@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; live Actions reconciliation through 2026-12-07T17:14:53Z; latest artifact event 2026-12-07T17:12:39Z; job snapshot, not atomic",
+  "time_basis": "UTC; live reconciliation 2026-12-07T17:14:53Z; Quenya source repair validated at 2026-12-07T17:16:00Z.",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -1299,7 +1299,10 @@
         "source_observation": "Vocabulary writer at reproduction/run_quenya_full_comparison.py line 286 contains a doubled newline escape unlike the working writer at line 197; candidate cause, not yet proven by a passing fix.",
         "checkpoint_artifact_id": 16084367150,
         "checkpoint_note": "Only diagnostic artifact; no 3000-step checkpoint."
-      }
+      },
+      "repair_commit": "a809560485e3880a3d8e64f2f4bfcadb49494391",
+      "repair_validation": "python3 -m py_compile passed; isolated writer assertion passed. End-to-end revalidation not yet run.",
+      "repair_commit_recorded_at": "2026-12-07T17:16:00Z"
     },
     {
       "id": "TOL-02",
