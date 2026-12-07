@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; latest observed event 2026-12-07T16:42:28Z; job snapshot, not an atomic view",
+  "time_basis": "UTC; latest observed event 2026-12-07T16:44:58Z; job snapshot, not an atomic view",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -195,7 +195,9 @@
       "target_step": 3000,
       "status": "running",
       "started_at": "2026-12-06T12:48:49Z",
-      "active_stage": 1100
+      "active_stage": 1100,
+      "last_success_job_id": 146626580211,
+      "last_success_at": "2026-12-07T15:48:27Z"
     },
     {
       "id": "ESP-02",
@@ -209,7 +211,9 @@
       "target_step": 3000,
       "status": "queued",
       "started_at": "2026-12-06T12:29:23Z",
-      "active_stage": 1100
+      "active_stage": 1100,
+      "last_success_job_id": 146682029946,
+      "last_success_at": "2026-12-07T15:56:45Z"
     },
     {
       "id": "ESP-03",
@@ -223,7 +227,9 @@
       "target_step": 3000,
       "status": "queued",
       "started_at": "2026-12-06T13:05:37Z",
-      "active_stage": 1300
+      "active_stage": 1300,
+      "last_success_job_id": 146695263403,
+      "last_success_at": "2026-12-07T16:01:22Z"
     },
     {
       "id": "ESP-04",
@@ -237,7 +243,9 @@
       "target_step": 3000,
       "status": "running",
       "started_at": "2026-12-06T12:09:16Z",
-      "active_stage": 1300
+      "active_stage": 1300,
+      "last_success_job_id": 146640402949,
+      "last_success_at": "2026-12-07T15:41:55Z"
     },
     {
       "id": "ESP-05",
@@ -247,11 +255,13 @@
       "run_id": 47647600891,
       "job_selector": "campaign (etym-rom,",
       "start_step": 0,
-      "last_completed_stage": 1000,
+      "last_completed_stage": 1100,
       "target_step": 3000,
-      "status": "running",
+      "status": "queued",
       "started_at": "2026-12-06T12:09:16Z",
-      "active_stage": 1100
+      "active_stage": 1200,
+      "last_success_job_id": 146631608203,
+      "last_success_at": "2026-12-07T16:44:58Z"
     },
     {
       "id": "ESP-06",
@@ -297,7 +307,9 @@
       "target_step": 3000,
       "status": "running",
       "started_at": "2026-12-06T12:09:17Z",
-      "active_stage": 1000
+      "active_stage": 1000,
+      "last_success_job_id": 146609766832,
+      "last_success_at": "2026-12-07T14:02:31Z"
     },
     {
       "id": "ESP-09",
@@ -327,7 +339,9 @@
       "target_step": 3000,
       "status": "running",
       "started_at": "2026-12-06T12:09:17Z",
-      "active_stage": 1200
+      "active_stage": 1200,
+      "last_success_job_id": 146628457341,
+      "last_success_at": "2026-12-07T14:54:08Z"
     },
     {
       "id": "ESP-11",
