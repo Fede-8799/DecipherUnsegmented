@@ -30,7 +30,9 @@ jobs:
           curl -fLsS --retry 3 https://kaikki.org/dictionary/Proto-Germanic/kaikki.org-dictionary-ProtoGermanic.jsonl -o "$RUNNER_TEMP/pgm.jsonl"
           sha256sum "$RUNNER_TEMP/pgm.jsonl" > evidence/pgm-sha256.txt
           curl -fLsS --retry 3 https://raw.githubusercontent.com/j-luo93/xib/50dd1d4133ad154d89f37c476ad7a4adff06e970/scripts/stemmer_FH.py -o "$RUNNER_TEMP/stemmer_FH.py"
-          python -m pip install nltk==3.9.1 snowballstemmer==2.2.0
+          python -m pip install nltk==3.9.1 snowballstemmer==2.2.0 pandas==2.2.3
+          python -m pip check
+          python -c 'import pandas, nltk, snowballstemmer; print("DEPENDENCY_GATE_PASS", pandas.__version__)'
           python - <<'PY'
           import os, csv, hashlib, json, re, runpy, unicodedata, zipfile
           import xml.etree.ElementTree as ET
