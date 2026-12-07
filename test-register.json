@@ -65,7 +65,16 @@
         "id": 16065218193,
         "name": "gothic-replica-baseline-83018-1000",
         "expired": false,
-        "validation": "listed; content must be verified before resume"
+        "validation": "listed; content must be verified before resume",
+        "digest": "sha256:cdedec2c14d9818a272180ceb0d1ddcdf5c931e3bbfd8f6eadecebf8f0556250"
+      },
+      "recovery_action": {
+        "status": "preparing",
+        "branch": "reproduction/gothic-replica-resume-1000-20261207",
+        "source_run_id": 47818019055,
+        "source_commit": "9025b601f07db2bb60d5234f389e103d451feda3",
+        "source_step": 1000,
+        "target_step": 4200
       }
     },
     {
@@ -86,7 +95,16 @@
         "id": 16066595815,
         "name": "gothic-replica-baseline-83019-1000",
         "expired": false,
-        "validation": "listed; content must be verified before resume"
+        "validation": "listed; content must be verified before resume",
+        "digest": "sha256:027decd07412b68bb3d6c1d706516cfcc75733c04f54fc7d5e5e69a55a463aef"
+      },
+      "recovery_action": {
+        "status": "preparing",
+        "branch": "reproduction/gothic-replica-resume-1000-20261207",
+        "source_run_id": 47818019055,
+        "source_commit": "9025b601f07db2bb60d5234f389e103d451feda3",
+        "source_step": 1000,
+        "target_step": 4200
       }
     },
     {
