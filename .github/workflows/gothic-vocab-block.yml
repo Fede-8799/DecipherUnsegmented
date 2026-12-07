@@ -1,0 +1,81 @@
+name: One synchronized Gothic vocabulary block
+on:
+  workflow_call:
+    inputs:
+      start:
+        required: true
+        type: number
+      end:
+        required: true
+        type: number
+      origin:
+        required: true
+        type: string
+      source_run:
+        type: string
+        default: ''
+      smoke:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rank:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: true
+      max-parallel: 6
+      matrix:
+        rank: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the pinned rank and experiment dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix .github/actions/gothic-vocab-rank
+          bash reproduction/gothic_dist/install-runtime.sh
+      - uses: actions/download-artifact@v4
+        if: matrix.rank == 0
+        with:
+          name: gothic-vocab-pinned-input
+          path: ${{ runner.temp }}/gothic-input
+      - uses: actions/download-artifact@v4
+        if: matrix.rank == 0 && inputs.start > 0
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run || github.run_id }}
+          name: gothic-vocab-state-${{ inputs.start }}
+          path: ${{ runner.temp }}/gothic-output/state
+      - uses: ./.github/actions/gothic-vocab-rank
+        env:
+          GOTHIC_START: ${{ inputs.start }}
+          GOTHIC_END: ${{ inputs.end }}
+          GOTHIC_ORIGIN: ${{ inputs.origin }}
+          GOTHIC_SMOKE: ${{ inputs.smoke }}
+          GOTHIC_RANK: ${{ matrix.rank }}
+      - uses: actions/upload-artifact@v4
+        if: matrix.rank == 0 && !inputs.smoke
+        with:
+          name: gothic-vocab-state-${{ inputs.end }}
+          path: ${{ runner.temp }}/gothic-output/state/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: matrix.rank == 0
+        with:
+          name: gothic-vocab-report-${{ inputs.end }}
+          path: |
+            ${{ runner.temp }}/gothic-output/timing.json
+            ${{ runner.temp }}/gothic-output/comparison.json
+            ${{ runner.temp }}/gothic-output/training/pilot-status.json
+          if-no-files-found: error
+          retention-days: 30

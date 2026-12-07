@@ -1,0 +1,287 @@
+name: Gothic Nativo vocabulary-sharded replication
+on:
+  push:
+    branches: [reproduction/gothic-vocab-83017-launch]
+    paths: ['reproduction/gothic_dist/START.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gothic-vocab-83017
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    outputs:
+      start: ${{ steps.launch.outputs.start }}
+      origin: ${{ steps.launch.outputs.origin }}
+      source_run: ${{ steps.launch.outputs.source_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read and validate the admission marker
+        id: launch
+        run: |
+          python - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          p=json.loads(Path("reproduction/gothic_dist/START.json").read_text())
+          assert set(p)=={"start","source_run","origin"}
+          assert type(p["start"]) is int and p["start"] in range(0,4200,200)
+          assert type(p["source_run"]) is int and (p["source_run"]>0 if p["start"] else p["source_run"]==0)
+          assert re.fullmatch(r"gothic-83017-[a-z0-9-]{1,50}",p["origin"])
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              for k,v in p.items():
+                  print(f"{k}={v}",file=out)
+          PY
+      - name: Verify identity of the prior workflow on continuation
+        if: steps.launch.outputs.start != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ steps.launch.outputs.source_run }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" | jq -e '
+            .head_branch == "reproduction/gothic-vocab-83017-launch"
+            and .path == ".github/workflows/gothic-vocab-83017.yml"
+            and .status == "completed"'
+      - run: bash reproduction/gothic_dist/install-runtime.sh
+      - run: bash reproduction/gothic_dist/prepare-input.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gothic-vocab-pinned-input
+          path: ${{ runner.temp }}/gothic/input/
+          retention-days: 14
+          if-no-files-found: error
+  smoke:
+    needs: prepare
+    if: needs.prepare.outputs.start == '0'
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 0
+      end: 1
+      smoke: true
+      origin: ${{ needs.prepare.outputs.origin }}
+  block_200:
+    needs: [prepare, smoke]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.smoke.result == 'success') }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 0
+      end: 200
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '0' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_400:
+    needs: [prepare, block_200]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_200.result == 'success' || (needs.prepare.outputs.start == '200' && needs.block_200.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 200
+      end: 400
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '200' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_600:
+    needs: [prepare, block_400]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_400.result == 'success' || (needs.prepare.outputs.start == '400' && needs.block_400.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 400
+      end: 600
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '400' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_800:
+    needs: [prepare, block_600]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_600.result == 'success' || (needs.prepare.outputs.start == '600' && needs.block_600.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 600
+      end: 800
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '600' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_1000:
+    needs: [prepare, block_800]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_800.result == 'success' || (needs.prepare.outputs.start == '800' && needs.block_800.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 800
+      end: 1000
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '800' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_1200:
+    needs: [prepare, block_1000]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_1000.result == 'success' || (needs.prepare.outputs.start == '1000' && needs.block_1000.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 1000
+      end: 1200
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '1000' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_1400:
+    needs: [prepare, block_1200]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_1200.result == 'success' || (needs.prepare.outputs.start == '1200' && needs.block_1200.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 1200
+      end: 1400
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '1200' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_1600:
+    needs: [prepare, block_1400]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_1400.result == 'success' || (needs.prepare.outputs.start == '1400' && needs.block_1400.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 1400
+      end: 1600
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '1400' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_1800:
+    needs: [prepare, block_1600]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_1600.result == 'success' || (needs.prepare.outputs.start == '1600' && needs.block_1600.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 1600
+      end: 1800
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '1600' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_2000:
+    needs: [prepare, block_1800]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_1800.result == 'success' || (needs.prepare.outputs.start == '1800' && needs.block_1800.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 1800
+      end: 2000
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '1800' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_2200:
+    needs: [prepare, block_2000]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_2000.result == 'success' || (needs.prepare.outputs.start == '2000' && needs.block_2000.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 2000
+      end: 2200
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '2000' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_2400:
+    needs: [prepare, block_2200]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_2200.result == 'success' || (needs.prepare.outputs.start == '2200' && needs.block_2200.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 2200
+      end: 2400
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '2200' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_2600:
+    needs: [prepare, block_2400]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_2400.result == 'success' || (needs.prepare.outputs.start == '2400' && needs.block_2400.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 2400
+      end: 2600
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '2400' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_2800:
+    needs: [prepare, block_2600]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_2600.result == 'success' || (needs.prepare.outputs.start == '2600' && needs.block_2600.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 2600
+      end: 2800
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '2600' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_3000:
+    needs: [prepare, block_2800]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_2800.result == 'success' || (needs.prepare.outputs.start == '2800' && needs.block_2800.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 2800
+      end: 3000
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '2800' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_3200:
+    needs: [prepare, block_3000]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_3000.result == 'success' || (needs.prepare.outputs.start == '3000' && needs.block_3000.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 3000
+      end: 3200
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '3000' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_3400:
+    needs: [prepare, block_3200]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_3200.result == 'success' || (needs.prepare.outputs.start == '3200' && needs.block_3200.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 3200
+      end: 3400
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '3200' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_3600:
+    needs: [prepare, block_3400]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_3400.result == 'success' || (needs.prepare.outputs.start == '3400' && needs.block_3400.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 3400
+      end: 3600
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '3400' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_3800:
+    needs: [prepare, block_3600]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_3600.result == 'success' || (needs.prepare.outputs.start == '3600' && needs.block_3600.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 3600
+      end: 3800
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '3600' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_4000:
+    needs: [prepare, block_3800]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_3800.result == 'success' || (needs.prepare.outputs.start == '3800' && needs.block_3800.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 3800
+      end: 4000
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '3800' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  block_4200:
+    needs: [prepare, block_4000]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.block_4000.result == 'success' || (needs.prepare.outputs.start == '4000' && needs.block_4000.result == 'skipped')) }}
+    uses: ./.github/workflows/gothic-vocab-block.yml
+    with:
+      start: 4000
+      end: 4200
+      origin: ${{ needs.prepare.outputs.origin }}
+      source_run: ${{ needs.prepare.outputs.start == '4000' && needs.prepare.outputs.source_run != '0' && needs.prepare.outputs.source_run || '' }}
+  final:
+    needs: block_4200
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash reproduction/gothic_dist/install-runtime.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: gothic-vocab-state-4200
+          path: ${{ runner.temp }}/distributed
+      - uses: actions/download-artifact@v4
+        with:
+          name: gothic-vocab-pinned-input
+          path: ${{ runner.temp }}/gothic-input
+      - name: Compare with the pinned serial endpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash reproduction/gothic_dist/final.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gothic-vocab-final-4200
+          path: ${{ runner.temp }}/gothic-final/
+          if-no-files-found: error
+          retention-days: 30

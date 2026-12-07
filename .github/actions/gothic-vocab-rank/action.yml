@@ -1,0 +1,5 @@
+name: Run one Gothic vocabulary rank
+description: Start the pinned rank using only the GitHub run artifact service
+runs:
+  using: node24
+  main: relay.cjs

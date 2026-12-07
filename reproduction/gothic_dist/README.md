@@ -1,0 +1,24 @@
+# Gothic Nativo 83017 on six standard runners
+
+Historical reference: (47305978841 → 47347823032 → 47362205731). The frozen serial endpoint is artifact 15891684292 at step 4200. The initializer contains only the verified fingerprints from artifact 15733187439. The new trajectory starts from seed 83017 and the original FinalPgm configuration. It never uses the serial endpoint as input to training.
+
+The first historical global batch contains four sequences. The five workers and rank zero partition the original edit-distance program by vocabulary index instead. Rank zero retains the native sampler, full-batch dropout, candidate prior, reduction and objective. Each worker returns the vector–Jacobian product for its vocabulary stripe. Rank zero reconstructs the gradients in vocabulary order, clips once and applies the same SGD update once. The native schedule keeps weight 100 for steps 1–2000 and weight 10 thereafter. All Audit C evaluations use the unmodified evaluator on rank zero.
+
+## Admission and recovery
+
+Publishing this code on its review branch does not start a job. Admission requires six verified slots and room for Actions artifact storage under the repository owner's existing zero-spend policy. Count paginated jobs in both research repositories first and immediately before admission. Check for an existing run or admission marker with the same origin. Keep the workflow unmodified on main.
+
+1. Create the isolated launch ref `reproduction/gothic-vocab-83017-launch` at the reviewed implementation commit, with no START file.
+2. After the final capacity and duplicate checks, add only `reproduction/gothic_dist/START.json` on that ref. The JSON for the fresh run is `{"start":0,"source_run":0,"origin":"gothic-83017-20261207"}`. Check the ref and the Actions API after the write. If the result is uncertain, look for the marker and resulting run before attempting another write.
+3. The workflow begins with a six-host, single-update smoke, compares against serial on the same coordinator, and then proceeds to training. The old tolerances are recorded in the report; only a structural fault blocks the smoke. NaNs, changed batches or vocabulary, missing or mismatched ranks, and corrupted packets/checkpoints block the corresponding attempt.
+4. The experiment advances in 21 durable 200-update blocks. Each uses one six-rank cohort and a lightweight Actions artifact exchange inside the same jobs. It does not dispatch six new jobs per update. A successful block publishes `gothic-vocab-state-<step>`, containing the checkpoint, status and a digest-bound lineage certificate. Live forward/cotangent/VJP messages are deleted as soon as safe. The narrow scope of the artifact client is the current Actions run, and no user or third-party credentials are used.
+5. If a run fails, select the highest completed compatible block and validate its checkpoint. Use the same origin and update the marker with the actual checkpoint run ID and saved step, for example `{"start":1200,"source_run":<run>,"origin":"gothic-83017-20261207"}`. Check that the source workflow is terminal and no run is active for the same origin. Do not use the GitHub rerun button: it can reassign only part of the group. A job that fails inside a block can lose the updates since the previous durable block.
+
+## Outputs
+
+- `gothic-vocab-report-1`: exact smoke comparison, numerical gate diagnostic and measured synchronization/transfer time. The reported projection from one update omits setup, audits, and repeated job queueing, so treat the real block time as the first usable estimate.
+- Per 200-update block: committed state, actual wall time, transport wait/download and payload bytes. The approximate aggregate is the sum of these blocks plus GitHub setup, audit, and queue time. One local six-process smoke is not a measurement of GitHub.
+- `gothic-vocab-final-4200`: per-layer max/relative error and quantiles, the SGD state comparison, first next-batch gradient diagnostic from both frozen states (no update), Audit C training series and graph, agreement on native spans and candidate predictions, and GitHub run timing.
+- To score the separate Skeireins test, use `frozen_audit.py --heldout <frozen-holdout-score.tsv>` on the two verified endpoints, then `frozen_audit.py --agreement <separate-results-folder>`. The evaluator enforces the pinned SHA-256 and 68 eligible occurrences in 44 sequences. Its labeled file is kept separate from the public training workflow and is never read by training.
+
+The Actions artifact relay requires two broadcasts and two replies per other worker per update. The advantage relative to the 2018 Lineare B benchmark is limited to the design of the synchronization, not to equivalence or transferability between models. The actual multi-host timing and account artifact headroom require a live smoke and an available storage budget.
