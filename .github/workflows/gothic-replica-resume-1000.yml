@@ -1,0 +1,330 @@
+name: Gothic two baseline replicas - verified resume from 1000
+on:
+  push:
+    branches: ['reproduction/gothic-replica-resume-1000-20261207']
+    paths: ['.github/workflows/gothic-replica-resume-1000.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gothic-replica-resume-1000
+  cancel-in-progress: false
+jobs:
+  seed_83018_1200:
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 1000
+      target: 1200
+      restore_1000: true
+  seed_83019_1200:
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 1000
+      target: 1200
+      restore_1000: true
+  seed_83018_1400:
+    needs: seed_83018_1200
+    if: ${{ always() && !cancelled() && needs.seed_83018_1200.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 1200
+      target: 1400
+  seed_83019_1400:
+    needs: seed_83019_1200
+    if: ${{ always() && !cancelled() && needs.seed_83019_1200.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 1200
+      target: 1400
+  seed_83018_1600:
+    needs: seed_83018_1400
+    if: ${{ always() && !cancelled() && needs.seed_83018_1400.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 1400
+      target: 1600
+  seed_83019_1600:
+    needs: seed_83019_1400
+    if: ${{ always() && !cancelled() && needs.seed_83019_1400.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 1400
+      target: 1600
+  seed_83018_1800:
+    needs: seed_83018_1600
+    if: ${{ always() && !cancelled() && needs.seed_83018_1600.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 1600
+      target: 1800
+  seed_83019_1800:
+    needs: seed_83019_1600
+    if: ${{ always() && !cancelled() && needs.seed_83019_1600.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 1600
+      target: 1800
+  seed_83018_2000:
+    needs: seed_83018_1800
+    if: ${{ always() && !cancelled() && needs.seed_83018_1800.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 1800
+      target: 2000
+  seed_83019_2000:
+    needs: seed_83019_1800
+    if: ${{ always() && !cancelled() && needs.seed_83019_1800.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 1800
+      target: 2000
+  seed_83018_2200:
+    needs: seed_83018_2000
+    if: ${{ always() && !cancelled() && needs.seed_83018_2000.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 2000
+      target: 2200
+  seed_83019_2200:
+    needs: seed_83019_2000
+    if: ${{ always() && !cancelled() && needs.seed_83019_2000.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 2000
+      target: 2200
+  seed_83018_2400:
+    needs: seed_83018_2200
+    if: ${{ always() && !cancelled() && needs.seed_83018_2200.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 2200
+      target: 2400
+  seed_83019_2400:
+    needs: seed_83019_2200
+    if: ${{ always() && !cancelled() && needs.seed_83019_2200.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 2200
+      target: 2400
+  seed_83018_2600:
+    needs: seed_83018_2400
+    if: ${{ always() && !cancelled() && needs.seed_83018_2400.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 2400
+      target: 2600
+  seed_83019_2600:
+    needs: seed_83019_2400
+    if: ${{ always() && !cancelled() && needs.seed_83019_2400.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 2400
+      target: 2600
+  seed_83018_2800:
+    needs: seed_83018_2600
+    if: ${{ always() && !cancelled() && needs.seed_83018_2600.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 2600
+      target: 2800
+  seed_83019_2800:
+    needs: seed_83019_2600
+    if: ${{ always() && !cancelled() && needs.seed_83019_2600.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 2600
+      target: 2800
+  seed_83018_3000:
+    needs: seed_83018_2800
+    if: ${{ always() && !cancelled() && needs.seed_83018_2800.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 2800
+      target: 3000
+  seed_83019_3000:
+    needs: seed_83019_2800
+    if: ${{ always() && !cancelled() && needs.seed_83019_2800.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 2800
+      target: 3000
+  seed_83018_3200:
+    needs: seed_83018_3000
+    if: ${{ always() && !cancelled() && needs.seed_83018_3000.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 3000
+      target: 3200
+  seed_83019_3200:
+    needs: seed_83019_3000
+    if: ${{ always() && !cancelled() && needs.seed_83019_3000.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 3000
+      target: 3200
+  seed_83018_3400:
+    needs: seed_83018_3200
+    if: ${{ always() && !cancelled() && needs.seed_83018_3200.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 3200
+      target: 3400
+  seed_83019_3400:
+    needs: seed_83019_3200
+    if: ${{ always() && !cancelled() && needs.seed_83019_3200.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 3200
+      target: 3400
+  seed_83018_3600:
+    needs: seed_83018_3400
+    if: ${{ always() && !cancelled() && needs.seed_83018_3400.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 3400
+      target: 3600
+  seed_83019_3600:
+    needs: seed_83019_3400
+    if: ${{ always() && !cancelled() && needs.seed_83019_3400.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 3400
+      target: 3600
+  seed_83018_3800:
+    needs: seed_83018_3600
+    if: ${{ always() && !cancelled() && needs.seed_83018_3600.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 3600
+      target: 3800
+  seed_83019_3800:
+    needs: seed_83019_3600
+    if: ${{ always() && !cancelled() && needs.seed_83019_3600.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 3600
+      target: 3800
+  seed_83018_4000:
+    needs: seed_83018_3800
+    if: ${{ always() && !cancelled() && needs.seed_83018_3800.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 3800
+      target: 4000
+  seed_83019_4000:
+    needs: seed_83019_3800
+    if: ${{ always() && !cancelled() && needs.seed_83019_3800.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 3800
+      target: 4000
+  seed_83018_4200:
+    needs: seed_83018_4000
+    if: ${{ always() && !cancelled() && needs.seed_83018_4000.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83018
+      profile: baseline
+      seed: 83018
+      previous: 4000
+      target: 4200
+  seed_83019_4200:
+    needs: seed_83019_4000
+    if: ${{ always() && !cancelled() && needs.seed_83019_4000.result == 'success' }}
+    uses: ./.github/workflows/gothic-record-replica-stage.yml
+    with:
+      arm: baseline-83019
+      profile: baseline
+      seed: 83019
+      previous: 4000
+      target: 4200

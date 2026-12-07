@@ -70,6 +70,7 @@ jobs:
       restore_historical: ${{ inputs.resume_800 }}
   step_1200:
     needs: step_1000
+    if: ${{ always() && !cancelled() && needs.step_1000.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -79,6 +80,7 @@ jobs:
       target: 1200
   step_1400:
     needs: step_1200
+    if: ${{ always() && !cancelled() && needs.step_1200.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -88,6 +90,7 @@ jobs:
       target: 1400
   step_1600:
     needs: step_1400
+    if: ${{ always() && !cancelled() && needs.step_1400.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -97,6 +100,7 @@ jobs:
       target: 1600
   step_1800:
     needs: step_1600
+    if: ${{ always() && !cancelled() && needs.step_1600.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -106,6 +110,7 @@ jobs:
       target: 1800
   step_2000:
     needs: step_1800
+    if: ${{ always() && !cancelled() && needs.step_1800.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -115,6 +120,7 @@ jobs:
       target: 2000
   step_2200:
     needs: step_2000
+    if: ${{ always() && !cancelled() && needs.step_2000.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -124,6 +130,7 @@ jobs:
       target: 2200
   step_2400:
     needs: step_2200
+    if: ${{ always() && !cancelled() && needs.step_2200.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -133,6 +140,7 @@ jobs:
       target: 2400
   step_2600:
     needs: step_2400
+    if: ${{ always() && !cancelled() && needs.step_2400.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -142,6 +150,7 @@ jobs:
       target: 2600
   step_2800:
     needs: step_2600
+    if: ${{ always() && !cancelled() && needs.step_2600.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -151,6 +160,7 @@ jobs:
       target: 2800
   step_3000:
     needs: step_2800
+    if: ${{ always() && !cancelled() && needs.step_2800.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -160,6 +170,7 @@ jobs:
       target: 3000
   step_3200:
     needs: step_3000
+    if: ${{ always() && !cancelled() && needs.step_3000.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -169,6 +180,7 @@ jobs:
       target: 3200
   step_3400:
     needs: step_3200
+    if: ${{ always() && !cancelled() && needs.step_3200.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -178,6 +190,7 @@ jobs:
       target: 3400
   step_3600:
     needs: step_3400
+    if: ${{ always() && !cancelled() && needs.step_3400.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -187,6 +200,7 @@ jobs:
       target: 3600
   step_3800:
     needs: step_3600
+    if: ${{ always() && !cancelled() && needs.step_3600.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -196,6 +210,7 @@ jobs:
       target: 3800
   step_4000:
     needs: step_3800
+    if: ${{ always() && !cancelled() && needs.step_3800.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -205,6 +220,7 @@ jobs:
       target: 4000
   step_4200:
     needs: step_4000
+    if: ${{ always() && !cancelled() && needs.step_4000.result == 'success' }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}

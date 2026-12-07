@@ -21,6 +21,10 @@ on:
         required: false
         type: boolean
         default: false
+      restore_1000:
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -79,7 +83,7 @@ jobs:
           PY
           test "$(nproc)" -ge 4
       - uses: actions/download-artifact@v4
-        if: inputs.previous > 0 && !inputs.restore_historical
+        if: inputs.previous > 0 && !inputs.restore_historical && !inputs.restore_1000
         with:
           name: gothic-replica-${{ inputs.arm }}-${{ inputs.previous }}
           path: ${{ runner.temp }}/fresh-store
@@ -103,6 +107,27 @@ jobs:
           (cd "$RUNNER_TEMP/fresh-store" && sha256sum -c SHA256SUMS)
           jq -e --argjson seed "$SEED" '.completed_steps == 800 and .fresh_replication.seed == $seed and .fresh_replication.profile == "baseline"' "$RUNNER_TEMP/fresh-store/pilot-status.json"
           echo HISTORICAL_STEP_800_GATE_PASS
+      - name: Restore verified independent step 1000
+        if: inputs.restore_1000
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$PREVIOUS" = 1000
+          test "$REPLICA_PROFILE" = baseline
+          case "$SEED" in
+            83018) id=16065218193; digest=cdedec2c14d9818a272180ceb0d1ddcdf5c931e3bbfd8f6eadecebf8f0556250 ;;
+            83019) id=16066595815; digest=027decd07412b68bb3d6c1d706516cfcc75733c04f54fc7d5e5e69a55a463aef ;;
+            *) exit 1 ;;
+          esac
+          endpoint="https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" "$endpoint/zip" > "$RUNNER_TEMP/resume1000.zip"
+          echo "$digest  $RUNNER_TEMP/resume1000.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/fresh-store"
+          unzip -q "$RUNNER_TEMP/resume1000.zip" -d "$RUNNER_TEMP/fresh-store"
+          (cd "$RUNNER_TEMP/fresh-store" && sha256sum -c SHA256SUMS)
+          jq -e --argjson seed "$SEED" '.completed_steps == 1000 and .fresh_replication.seed == $seed and .fresh_replication.profile == "baseline"' "$RUNNER_TEMP/fresh-store/pilot-status.json"
+          echo HISTORICAL_STEP_1000_GATE_PASS
       - name: Run gated 200-step stage
         run: |
           set -euo pipefail
