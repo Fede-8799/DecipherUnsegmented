@@ -228,29 +228,61 @@ jobs:
               for w,n in Counter(words).items():
                   s=stem(w)
                   if len(s)>=4:pools[code][s]+=n
-          # Trask uses the explicit abbreviation OUO ("of unknown origin").
-          # Preserve only primary headwords whose first etymology paragraph starts OUO;
-          # archive page pointers, never silently classify all native forms as OUO.
+          # Original Gothic contrast config uses eu.all.stems (rather than Iberian
+          # eu.unk.stems). Reconstruct all primary modern headwords and retain OUO
+          # provenance as a separate inventory; never pretend these are all OUO.
           doc=fitz.open(root/"trask.pdf")
-          basque={};head=None
+          assert len(doc)==418
+          primary={};ouo={};entry=None;body=[]
+          def finish():
+              if not entry:return
+              w,page=entry
+              if len(w)<4:return
+              primary.setdefault(w,page)
+              # Only explicit first etymological paragraph, not arbitrary later mentions.
+              if body and re.search(r"^(?:OUO\b|From\s+.{0,100}\bOUO\b)",body[0],re.I):
+                  ouo.setdefault(w,page)
           for page in doc[69:383]:
+              lines=[]
               for block in page.get_text("dict")["blocks"]:
                   for line in block.get("lines",[]):
                       spans=line["spans"]
                       if not spans:continue
+                      first=spans[0];x,y=first["bbox"][:2]
                       txt="".join(s["text"] for s in spans).strip()
-                      if not txt:continue
-                      first=spans[0]; x=first["bbox"][0]
-                      if x<102 and ("Bold" in first["font"] or first["flags"]&16):
-                          w=re.match(r"([^\W\d_]+)",txt)
-                          head=norm(w[1]) if w else None
-                      elif head and re.match(r"^OUO(?:\.|\b)",txt):
-                          if len(head)>=4:basque[head]=page.number+1
-                          head=None
-                      elif head and x>102 and not ("Bold" in first["font"] or first["flags"]&16):
-                          head=None
-          pools["eus"]=Counter({w:1 for w in basque})
-          (out/"basque-ouo-pages.json").write_text(json.dumps(basque,ensure_ascii=False))
+                      if not txt or not 65<y<page.rect.height-45:continue
+                      bold=("Bold" in first["font"] or bool(first["flags"]&16))
+                      lines.append((x,bold,txt,first["text"].strip()))
+              starts=[x for x,b,t,h in lines if b and re.match(r"^[a-zà-ž]",h)]
+              if not starts:continue
+              margin=min(starts)
+              for x,bold,txt,first in lines:
+                  if bold and x<=margin+4:
+                      finish();entry=None;body=[]
+                      # Reject prefixes, reconstructed forms and multiword headings.
+                      m=re.match(r"^([^\W\d_]+)(?=\s|$|[,(\[])",first)
+                      if m and re.fullmatch(r"[a-zà-ž]+",m[1]) and not first.startswith("*"):
+                          entry=(norm(m[1]),page.number+1)
+                  elif entry and not bold and x>margin+4:
+                      if re.match(r"^(OUO\b|From\b)",txt):body.append(txt)
+          finish()
+          # Supplementary modern native lexicon is separately documented, not all OUO.
+          supplementary={}
+          for page in doc[397:399]:
+              for block in page.get_text("dict")["blocks"]:
+                  for line in block.get("lines",[]):
+                      spans=line["spans"]
+                      if not spans:continue
+                      s=spans[0];t=s["text"].strip()
+                      if not ("Bold" in s["font"] or s["flags"]&16):continue
+                      m=re.match(r"^([a-zà-ž]+)(?=\s|$)",t)
+                      if m and len(m[1])>=4:supplementary.setdefault(norm(m[1]),page.number+1)
+          pools["eus"]=Counter({w:1 for w in primary})
+          (out/"basque-all-headword-pages.json").write_text(json.dumps(primary,ensure_ascii=False))
+          (out/"basque-ouo-pages.json").write_text(json.dumps(ouo,ensure_ascii=False))
+          (out/"basque-supplementary-native-pages.json").write_text(json.dumps(supplementary,ensure_ascii=False))
+          print("BASQUE_SOURCE_AUDIT",json.dumps(dict(all_primary=len(primary),explicit_ouo=len(ouo),supplementary_native=len(supplementary),selection="all primary headwords; original FinalContrastBasque uses eu.all.stems; OUO separate")),flush=True)
+          assert "ahardi" in primary and "ahantzi" in primary, "Dictionary parser missed known primary headwords"
           (out/"all-stem-pools.json").write_text(json.dumps(pools,ensure_ascii=False))
           raw={}
           converters={}
@@ -280,7 +312,10 @@ jobs:
           from cltk.phonology.old_norse import transcription as ont
           from cltk.phonology import utils as ut
           tr=ut.Transcriber(ont.DIPHTHONGS_IPA,ont.DIPHTHONGS_IPA_class,ont.IPA_class,ont.old_norse_rules)
-          oe=OldEnglishOrthophonology()
+          oe=OldEnglishOrthophonology
+          assert isinstance(oe('fæder'),str) and oe('fæder')
+          assert isinstance(tr.main('konungr'),str) and tr.main('konungr')
+          print('CLTK_CONVERTER_GATE_PASS',oe('fæder'),tr.main('konungr'),flush=True)
           targets=dict(pgm=613,non=529,ang=627,lat=600,spa=600,hun=600,tur=600,eus=600)
           def basque(w):
               # Broad standard Basque; preserve affricate/fricative contrasts.
@@ -292,18 +327,18 @@ jobs:
           report={}
           for code,pool in pools.items():
               errors=Counter();ipa={}
-              method={"pgm":"prior reconstructed rule-based Ringe proxy","non":"CLTK","ang":"CLTK","eus":"broad rule-based modern Basque; OUO subset"}.get(code,"Epitran")
+              method={"pgm":"prior reconstructed rule-based Ringe proxy","non":"CLTK","ang":"CLTK","eus":"broad rule-based modern Basque; all primary Trask headwords"}.get(code,"Epitran")
               for w,n in sorted(pool.items(),key=lambda x:(-x[1],x[0])):
                   try:
                       if code=="pgm":p=strip_diacritics(w).translate(PG_IPA)
                       elif code=="non":p=tr.main(w)
-                      elif code=="ang":p=oe.transcribe(w)
+                      elif code=="ang":p=oe(w)
                       elif code=="eus":p=basque(w)
                       elif code in raw:p=raw[code][w]
                       elif code=="lat":
                           p=latin(w);method="CLTK Classical Latin alternative to unavailable Epitran"
                       else:raise ValueError("missing converter")
-                      p=str(p).strip("[]/ ").replace("g","ɡ").replace("ˈ","").replace("ˌ","").replace(".","").replace("lˠ","l")
+                      p=str(p).strip("[]/ ").replace("g","ɡ").replace(":","ː").replace("ˈ","").replace("ˌ","").replace(".","").replace("lˠ","l")
                       if not p or " " in p:raise ValueError("empty or multiword IPA")
                       canonical,size=check_ipa(code,p)
                       if not canonical or size<4:raise ValueError("IPA invalid or too short")
@@ -311,6 +346,8 @@ jobs:
                   except Exception as e:errors[type(e).__name__+": "+str(e)[:120]]+=1
               # Retain entire validated pool; candidate target is a separate deterministic selection.
               selected=list(ipa.items())[:targets[code]]
+              if code=="eus":
+                  selected=sorted(ipa.items(),key=lambda kv:hashlib.sha256(("83017:"+kv[0]).encode()).hexdigest())[:targets[code]]
               with (out/"ipa"/(code+"-all.tsv")).open("w") as f:
                   wr=csv.writer(f,delimiter="\t");wr.writerow(["ipa","stem","frequency_or_evidence","ipa_length"]);wr.writerows((k,*v) for k,v in ipa.items())
               file=out/"ipa"/(code+"-selected.stems")
