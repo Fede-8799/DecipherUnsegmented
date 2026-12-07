@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; run/job/artifact reconciliation through 2026-12-07T21:37:15Z; latest positive evidence 2026-12-07T21:35:53Z; current as-of 2026-12-07T21:37:15Z; snapshot is not atomic",
+  "time_basis": "UTC; run/job/artifact reconciliation through 2026-12-07T21:37:15Z; latest positive evidence 2026-12-07T21:35:53Z; snapshot is not atomic",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -255,7 +255,7 @@
         "peak_rss_mib": 5140.4,
         "all_reported_numeric_metrics_finite": true
       },
-      "progress_note": "Step1600 complete; step1800 job146953632028 in_progress since20:32:25Z."
+      "progress_note": "Checkpoint 1600 remains latest; step1800 job146953632028 is still in_progress since2026-12-07T20:32:25Z. Live log download returns BlobNotFound; no newer heartbeat/checkpoint verifiable, possible stall unresolved."
     },
     {
       "id": "GOT-05",
@@ -330,7 +330,7 @@
         "peak_rss_mib": 4910,
         "all_reported_numeric_metrics_finite": true
       },
-      "progress_note": "Step1600 complete; step1800 job146955041564 in_progress since20:34:28Z."
+      "progress_note": "Checkpoint 1600 remains latest; step1800 job146955041564 is still in_progress since2026-12-07T20:34:28Z. Live log download returns BlobNotFound; no newer heartbeat/checkpoint verifiable, possible stall unresolved."
     },
     {
       "id": "GOT-06",
@@ -1023,7 +1023,7 @@
       ],
       "active_job_id": 146907946947,
       "active_since": "2026-12-07T19:07:29Z",
-      "progress_note": "Step300 latest checkpoint; step400 job remains in_progress. Log archive returned BlobNotFound; no verified step or heartbeat.",
+      "progress_note": "Step300 is latest verified checkpoint; step400 job146907946947 remains in_progress since19:07:29Z. Live log download returns BlobNotFound; no newer heartbeat or checkpoint is verifiable, so possible stall cannot be distinguished from unavailable logs. Do not retry while job remains active.",
       "last_success_job_id": 146761107824,
       "last_success_at": "2026-12-07T19:07:27Z",
       "checkpoint_artifact": {
@@ -1223,7 +1223,7 @@
         "all_reported_numeric_metrics_finite": true
       },
       "last_success_at": "2026-12-07T19:56:44Z",
-      "progress_note": "FULL_STAGE_COMPLETE 360 with artifact. Step480 active."
+      "progress_note": "Latest verified checkpoint is step360; active job146928916041 at step480 since2026-12-07T19:56:46Z. Live log download returns BlobNotFound; no newer heartbeat/checkpoint is verifiable. Keep status as active, not confirmed stalled; do not duplicate or retry."
     },
     {
       "id": "LB-02",
@@ -1343,7 +1343,7 @@
         "all_reported_numeric_metrics_finite": true
       },
       "last_success_at": "2026-12-07T19:46:14Z",
-      "progress_note": "FULL_STAGE_COMPLETE 360 with artifact. Step480 active."
+      "progress_note": "Latest verified checkpoint is step360; active job146921147548 at step480 since2026-12-07T19:46:16Z. Live log download returns BlobNotFound; no newer heartbeat/checkpoint is verifiable. Keep status as active, not confirmed stalled; do not duplicate or retry."
     },
     {
       "id": "LB-03",
@@ -1447,7 +1447,7 @@
       "continuation_commit": "4870214314fba8b313299bd2e27a80def1b5d58a",
       "active_job_id": 146912912691,
       "active_since": "2026-12-07T19:25:03Z",
-      "progress_note": "Step240 is latest verified checkpoint; step360 active since19:25:03Z. Live log archive unavailable; duration is consistent with this arm's roughly75s/update.",
+      "progress_note": "Latest verified checkpoint is step240; active job146912912691 at step360 since2026-12-07T19:25:03Z. Live log download returns BlobNotFound; no newer heartbeat/checkpoint is verifiable. Keep status as active, not confirmed stalled; do not duplicate or retry.",
       "last_success_job_id": 146809868229,
       "last_success_at": "2026-12-07T19:24:55Z",
       "latest_verified_metrics": {
@@ -1909,7 +1909,7 @@
       "active_stage": 120,
       "active_job_id": 146851142274,
       "queued_job_id": 146851142274,
-      "progress_note": "Combined-lag1 3000-update job active since19:46:15Z; no post-start checkpoint verified; live logs unavailable.",
+      "progress_note": "Latest verified checkpoint is step0; active job146851142274 at step120 since2026-12-07T19:46:15Z. Live log download returns BlobNotFound; no newer heartbeat/checkpoint is verifiable. Keep status as active, not confirmed stalled; do not duplicate or retry.",
       "active_since": "2026-12-07T19:46:15Z"
     },
     {
@@ -1927,7 +1927,7 @@
       "active_stage": 120,
       "active_job_id": 146881235510,
       "queued_job_id": 146881235510,
-      "progress_note": "Combined-lag2 3000-update job active since20:31:04Z; no post-start checkpoint verified; live logs unavailable.",
+      "progress_note": "Latest verified checkpoint is step0; active job146881235510 at step120 since2026-12-07T20:31:04Z. Live log download returns BlobNotFound; no newer heartbeat/checkpoint is verifiable. Keep status as active, not confirmed stalled; do not duplicate or retry.",
       "active_since": "2026-12-07T20:31:04Z"
     },
     {
@@ -1982,7 +1982,7 @@
         "grad_norm": 1.4626645,
         "all_reported_numeric_metrics_finite": true
       },
-      "progress_note": "Step240 checkpoint verified; step360 active.",
+      "progress_note": "Latest verified checkpoint is step240; active job146925488024 at step360 since2026-12-07T19:52:11Z. Live log download returns BlobNotFound; no newer heartbeat/checkpoint is verifiable. Keep status as active, not confirmed stalled; do not duplicate or retry.",
       "last_success_at": "2026-12-07T19:52:08Z",
       "active_since": "2026-12-07T19:52:11Z"
     },
@@ -2685,6 +2685,11 @@
       "observed_at": "2026-12-07T21:37:15Z",
       "issue": "TOL-03 and TOL-06 completed step3000 with checkpoints; both Quenya cross-language arms report CROSS_REFERENCE_GOLD_UNAVAILABLE and empty lexical hit maps.",
       "action": "Marked training stages complete and results ranking-only; no paired accuracy claim."
+    },
+    {
+      "observed_at": "2026-12-07T21:37:15Z",
+      "issue": "Several long-running jobs have no newer verified checkpoint and live log downloads return BlobNotFound: ESP-11 step400 active since19:07:29; GOT-04/05 step1800 since20:32/20:34; LB continuations since19:25–20:31. Their job APIs still report in_progress, so a stall/timeout is not confirmed.",
+      "action": "Recorded uncertainty in the affected IDs. Do not duplicate or retry while jobs remain active; recheck for heartbeat/checkpoint evidence on the next cycle."
     }
   ]
 }
