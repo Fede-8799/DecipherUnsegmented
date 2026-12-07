@@ -1,0 +1,1568 @@
+name: Linear B causal restart and three combined 3000-update campaigns
+on:
+  push:
+    branches: ['research/linear-b-causal-restart-20261207']
+    paths: ['.github/workflows/linear-b-causal-restart.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: linear-b-causal-restart
+  cancel-in-progress: false
+jobs:
+  stop_superseded:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Cancel only superseded 10-percent Linear B campaign; retain artifacts
+        run: |
+          set -euo pipefail
+          target=47642851897
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$target"
+          test "$(gh api "$endpoint" --jq .path)" = ".github/workflows/linear-b-10pct-covered-3000.yml"
+          status=$(gh api "$endpoint" --jq .status)
+          if [ "$status" != completed ]; then
+            gh api --method POST "$endpoint/cancel" || test "$(gh api "$endpoint" --jq .status)" = completed
+          fi
+          for i in $(seq 1 60); do
+            if [ "$(gh api "$endpoint" --jq .status)" = completed ]; then
+              gh api "$endpoint" --jq '{id,status,conclusion}'
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Superseded run not stopped; abort restart."
+          exit 1
+  pilots:
+    needs: stop_superseded
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        arm: [baseline, noreset, reset100, top20, fullflow, noedit, seed2, seed3, supervised, combined-lag1, combined-lag2, combined-reverse]
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: ${{ matrix.arm }}
+      start: 0
+      stop: 120
+  combined_lag1_160:
+    needs: pilots
+    if: ${{ !cancelled() && needs.pilots.result != 'skipped' }}
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 120
+      stop: 160
+  combined_lag1_200:
+    needs: combined_lag1_160
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 160
+      stop: 200
+  combined_lag1_240:
+    needs: combined_lag1_200
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 200
+      stop: 240
+  combined_lag1_280:
+    needs: combined_lag1_240
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 240
+      stop: 280
+  combined_lag1_320:
+    needs: combined_lag1_280
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 280
+      stop: 320
+  combined_lag1_360:
+    needs: combined_lag1_320
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 320
+      stop: 360
+  combined_lag1_400:
+    needs: combined_lag1_360
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 360
+      stop: 400
+  combined_lag1_440:
+    needs: combined_lag1_400
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 400
+      stop: 440
+  combined_lag1_480:
+    needs: combined_lag1_440
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 440
+      stop: 480
+  combined_lag1_520:
+    needs: combined_lag1_480
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 480
+      stop: 520
+  combined_lag1_560:
+    needs: combined_lag1_520
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 520
+      stop: 560
+  combined_lag1_600:
+    needs: combined_lag1_560
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 560
+      stop: 600
+  combined_lag1_640:
+    needs: combined_lag1_600
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 600
+      stop: 640
+  combined_lag1_680:
+    needs: combined_lag1_640
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 640
+      stop: 680
+  combined_lag1_720:
+    needs: combined_lag1_680
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 680
+      stop: 720
+  combined_lag1_760:
+    needs: combined_lag1_720
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 720
+      stop: 760
+  combined_lag1_800:
+    needs: combined_lag1_760
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 760
+      stop: 800
+  combined_lag1_840:
+    needs: combined_lag1_800
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 800
+      stop: 840
+  combined_lag1_880:
+    needs: combined_lag1_840
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 840
+      stop: 880
+  combined_lag1_920:
+    needs: combined_lag1_880
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 880
+      stop: 920
+  combined_lag1_960:
+    needs: combined_lag1_920
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 920
+      stop: 960
+  combined_lag1_1000:
+    needs: combined_lag1_960
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 960
+      stop: 1000
+  combined_lag1_1040:
+    needs: combined_lag1_1000
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1000
+      stop: 1040
+  combined_lag1_1080:
+    needs: combined_lag1_1040
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1040
+      stop: 1080
+  combined_lag1_1120:
+    needs: combined_lag1_1080
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1080
+      stop: 1120
+  combined_lag1_1160:
+    needs: combined_lag1_1120
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1120
+      stop: 1160
+  combined_lag1_1200:
+    needs: combined_lag1_1160
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1160
+      stop: 1200
+  combined_lag1_1240:
+    needs: combined_lag1_1200
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1200
+      stop: 1240
+  combined_lag1_1280:
+    needs: combined_lag1_1240
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1240
+      stop: 1280
+  combined_lag1_1320:
+    needs: combined_lag1_1280
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1280
+      stop: 1320
+  combined_lag1_1360:
+    needs: combined_lag1_1320
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1320
+      stop: 1360
+  combined_lag1_1400:
+    needs: combined_lag1_1360
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1360
+      stop: 1400
+  combined_lag1_1440:
+    needs: combined_lag1_1400
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1400
+      stop: 1440
+  combined_lag1_1480:
+    needs: combined_lag1_1440
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1440
+      stop: 1480
+  combined_lag1_1520:
+    needs: combined_lag1_1480
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1480
+      stop: 1520
+  combined_lag1_1560:
+    needs: combined_lag1_1520
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1520
+      stop: 1560
+  combined_lag1_1600:
+    needs: combined_lag1_1560
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1560
+      stop: 1600
+  combined_lag1_1640:
+    needs: combined_lag1_1600
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1600
+      stop: 1640
+  combined_lag1_1680:
+    needs: combined_lag1_1640
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1640
+      stop: 1680
+  combined_lag1_1720:
+    needs: combined_lag1_1680
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1680
+      stop: 1720
+  combined_lag1_1760:
+    needs: combined_lag1_1720
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1720
+      stop: 1760
+  combined_lag1_1800:
+    needs: combined_lag1_1760
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1760
+      stop: 1800
+  combined_lag1_1840:
+    needs: combined_lag1_1800
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1800
+      stop: 1840
+  combined_lag1_1880:
+    needs: combined_lag1_1840
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1840
+      stop: 1880
+  combined_lag1_1920:
+    needs: combined_lag1_1880
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1880
+      stop: 1920
+  combined_lag1_1960:
+    needs: combined_lag1_1920
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1920
+      stop: 1960
+  combined_lag1_2000:
+    needs: combined_lag1_1960
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 1960
+      stop: 2000
+  combined_lag1_2040:
+    needs: combined_lag1_2000
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2000
+      stop: 2040
+  combined_lag1_2080:
+    needs: combined_lag1_2040
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2040
+      stop: 2080
+  combined_lag1_2120:
+    needs: combined_lag1_2080
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2080
+      stop: 2120
+  combined_lag1_2160:
+    needs: combined_lag1_2120
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2120
+      stop: 2160
+  combined_lag1_2200:
+    needs: combined_lag1_2160
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2160
+      stop: 2200
+  combined_lag1_2240:
+    needs: combined_lag1_2200
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2200
+      stop: 2240
+  combined_lag1_2280:
+    needs: combined_lag1_2240
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2240
+      stop: 2280
+  combined_lag1_2320:
+    needs: combined_lag1_2280
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2280
+      stop: 2320
+  combined_lag1_2360:
+    needs: combined_lag1_2320
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2320
+      stop: 2360
+  combined_lag1_2400:
+    needs: combined_lag1_2360
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2360
+      stop: 2400
+  combined_lag1_2440:
+    needs: combined_lag1_2400
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2400
+      stop: 2440
+  combined_lag1_2480:
+    needs: combined_lag1_2440
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2440
+      stop: 2480
+  combined_lag1_2520:
+    needs: combined_lag1_2480
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2480
+      stop: 2520
+  combined_lag1_2560:
+    needs: combined_lag1_2520
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2520
+      stop: 2560
+  combined_lag1_2600:
+    needs: combined_lag1_2560
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2560
+      stop: 2600
+  combined_lag1_2640:
+    needs: combined_lag1_2600
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2600
+      stop: 2640
+  combined_lag1_2680:
+    needs: combined_lag1_2640
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2640
+      stop: 2680
+  combined_lag1_2720:
+    needs: combined_lag1_2680
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2680
+      stop: 2720
+  combined_lag1_2760:
+    needs: combined_lag1_2720
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2720
+      stop: 2760
+  combined_lag1_2800:
+    needs: combined_lag1_2760
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2760
+      stop: 2800
+  combined_lag1_2840:
+    needs: combined_lag1_2800
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2800
+      stop: 2840
+  combined_lag1_2880:
+    needs: combined_lag1_2840
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2840
+      stop: 2880
+  combined_lag1_2920:
+    needs: combined_lag1_2880
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2880
+      stop: 2920
+  combined_lag1_2960:
+    needs: combined_lag1_2920
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2920
+      stop: 2960
+  combined_lag1_3000:
+    needs: combined_lag1_2960
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag1
+      start: 2960
+      stop: 3000
+  combined_lag2_160:
+    needs: pilots
+    if: ${{ !cancelled() && needs.pilots.result != 'skipped' }}
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 120
+      stop: 160
+  combined_lag2_200:
+    needs: combined_lag2_160
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 160
+      stop: 200
+  combined_lag2_240:
+    needs: combined_lag2_200
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 200
+      stop: 240
+  combined_lag2_280:
+    needs: combined_lag2_240
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 240
+      stop: 280
+  combined_lag2_320:
+    needs: combined_lag2_280
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 280
+      stop: 320
+  combined_lag2_360:
+    needs: combined_lag2_320
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 320
+      stop: 360
+  combined_lag2_400:
+    needs: combined_lag2_360
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 360
+      stop: 400
+  combined_lag2_440:
+    needs: combined_lag2_400
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 400
+      stop: 440
+  combined_lag2_480:
+    needs: combined_lag2_440
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 440
+      stop: 480
+  combined_lag2_520:
+    needs: combined_lag2_480
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 480
+      stop: 520
+  combined_lag2_560:
+    needs: combined_lag2_520
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 520
+      stop: 560
+  combined_lag2_600:
+    needs: combined_lag2_560
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 560
+      stop: 600
+  combined_lag2_640:
+    needs: combined_lag2_600
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 600
+      stop: 640
+  combined_lag2_680:
+    needs: combined_lag2_640
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 640
+      stop: 680
+  combined_lag2_720:
+    needs: combined_lag2_680
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 680
+      stop: 720
+  combined_lag2_760:
+    needs: combined_lag2_720
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 720
+      stop: 760
+  combined_lag2_800:
+    needs: combined_lag2_760
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 760
+      stop: 800
+  combined_lag2_840:
+    needs: combined_lag2_800
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 800
+      stop: 840
+  combined_lag2_880:
+    needs: combined_lag2_840
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 840
+      stop: 880
+  combined_lag2_920:
+    needs: combined_lag2_880
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 880
+      stop: 920
+  combined_lag2_960:
+    needs: combined_lag2_920
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 920
+      stop: 960
+  combined_lag2_1000:
+    needs: combined_lag2_960
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 960
+      stop: 1000
+  combined_lag2_1040:
+    needs: combined_lag2_1000
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1000
+      stop: 1040
+  combined_lag2_1080:
+    needs: combined_lag2_1040
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1040
+      stop: 1080
+  combined_lag2_1120:
+    needs: combined_lag2_1080
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1080
+      stop: 1120
+  combined_lag2_1160:
+    needs: combined_lag2_1120
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1120
+      stop: 1160
+  combined_lag2_1200:
+    needs: combined_lag2_1160
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1160
+      stop: 1200
+  combined_lag2_1240:
+    needs: combined_lag2_1200
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1200
+      stop: 1240
+  combined_lag2_1280:
+    needs: combined_lag2_1240
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1240
+      stop: 1280
+  combined_lag2_1320:
+    needs: combined_lag2_1280
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1280
+      stop: 1320
+  combined_lag2_1360:
+    needs: combined_lag2_1320
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1320
+      stop: 1360
+  combined_lag2_1400:
+    needs: combined_lag2_1360
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1360
+      stop: 1400
+  combined_lag2_1440:
+    needs: combined_lag2_1400
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1400
+      stop: 1440
+  combined_lag2_1480:
+    needs: combined_lag2_1440
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1440
+      stop: 1480
+  combined_lag2_1520:
+    needs: combined_lag2_1480
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1480
+      stop: 1520
+  combined_lag2_1560:
+    needs: combined_lag2_1520
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1520
+      stop: 1560
+  combined_lag2_1600:
+    needs: combined_lag2_1560
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1560
+      stop: 1600
+  combined_lag2_1640:
+    needs: combined_lag2_1600
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1600
+      stop: 1640
+  combined_lag2_1680:
+    needs: combined_lag2_1640
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1640
+      stop: 1680
+  combined_lag2_1720:
+    needs: combined_lag2_1680
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1680
+      stop: 1720
+  combined_lag2_1760:
+    needs: combined_lag2_1720
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1720
+      stop: 1760
+  combined_lag2_1800:
+    needs: combined_lag2_1760
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1760
+      stop: 1800
+  combined_lag2_1840:
+    needs: combined_lag2_1800
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1800
+      stop: 1840
+  combined_lag2_1880:
+    needs: combined_lag2_1840
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1840
+      stop: 1880
+  combined_lag2_1920:
+    needs: combined_lag2_1880
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1880
+      stop: 1920
+  combined_lag2_1960:
+    needs: combined_lag2_1920
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1920
+      stop: 1960
+  combined_lag2_2000:
+    needs: combined_lag2_1960
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 1960
+      stop: 2000
+  combined_lag2_2040:
+    needs: combined_lag2_2000
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2000
+      stop: 2040
+  combined_lag2_2080:
+    needs: combined_lag2_2040
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2040
+      stop: 2080
+  combined_lag2_2120:
+    needs: combined_lag2_2080
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2080
+      stop: 2120
+  combined_lag2_2160:
+    needs: combined_lag2_2120
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2120
+      stop: 2160
+  combined_lag2_2200:
+    needs: combined_lag2_2160
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2160
+      stop: 2200
+  combined_lag2_2240:
+    needs: combined_lag2_2200
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2200
+      stop: 2240
+  combined_lag2_2280:
+    needs: combined_lag2_2240
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2240
+      stop: 2280
+  combined_lag2_2320:
+    needs: combined_lag2_2280
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2280
+      stop: 2320
+  combined_lag2_2360:
+    needs: combined_lag2_2320
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2320
+      stop: 2360
+  combined_lag2_2400:
+    needs: combined_lag2_2360
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2360
+      stop: 2400
+  combined_lag2_2440:
+    needs: combined_lag2_2400
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2400
+      stop: 2440
+  combined_lag2_2480:
+    needs: combined_lag2_2440
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2440
+      stop: 2480
+  combined_lag2_2520:
+    needs: combined_lag2_2480
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2480
+      stop: 2520
+  combined_lag2_2560:
+    needs: combined_lag2_2520
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2520
+      stop: 2560
+  combined_lag2_2600:
+    needs: combined_lag2_2560
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2560
+      stop: 2600
+  combined_lag2_2640:
+    needs: combined_lag2_2600
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2600
+      stop: 2640
+  combined_lag2_2680:
+    needs: combined_lag2_2640
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2640
+      stop: 2680
+  combined_lag2_2720:
+    needs: combined_lag2_2680
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2680
+      stop: 2720
+  combined_lag2_2760:
+    needs: combined_lag2_2720
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2720
+      stop: 2760
+  combined_lag2_2800:
+    needs: combined_lag2_2760
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2760
+      stop: 2800
+  combined_lag2_2840:
+    needs: combined_lag2_2800
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2800
+      stop: 2840
+  combined_lag2_2880:
+    needs: combined_lag2_2840
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2840
+      stop: 2880
+  combined_lag2_2920:
+    needs: combined_lag2_2880
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2880
+      stop: 2920
+  combined_lag2_2960:
+    needs: combined_lag2_2920
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2920
+      stop: 2960
+  combined_lag2_3000:
+    needs: combined_lag2_2960
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-lag2
+      start: 2960
+      stop: 3000
+  combined_reverse_160:
+    needs: pilots
+    if: ${{ !cancelled() && needs.pilots.result != 'skipped' }}
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 120
+      stop: 160
+  combined_reverse_200:
+    needs: combined_reverse_160
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 160
+      stop: 200
+  combined_reverse_240:
+    needs: combined_reverse_200
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 200
+      stop: 240
+  combined_reverse_280:
+    needs: combined_reverse_240
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 240
+      stop: 280
+  combined_reverse_320:
+    needs: combined_reverse_280
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 280
+      stop: 320
+  combined_reverse_360:
+    needs: combined_reverse_320
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 320
+      stop: 360
+  combined_reverse_400:
+    needs: combined_reverse_360
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 360
+      stop: 400
+  combined_reverse_440:
+    needs: combined_reverse_400
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 400
+      stop: 440
+  combined_reverse_480:
+    needs: combined_reverse_440
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 440
+      stop: 480
+  combined_reverse_520:
+    needs: combined_reverse_480
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 480
+      stop: 520
+  combined_reverse_560:
+    needs: combined_reverse_520
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 520
+      stop: 560
+  combined_reverse_600:
+    needs: combined_reverse_560
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 560
+      stop: 600
+  combined_reverse_640:
+    needs: combined_reverse_600
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 600
+      stop: 640
+  combined_reverse_680:
+    needs: combined_reverse_640
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 640
+      stop: 680
+  combined_reverse_720:
+    needs: combined_reverse_680
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 680
+      stop: 720
+  combined_reverse_760:
+    needs: combined_reverse_720
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 720
+      stop: 760
+  combined_reverse_800:
+    needs: combined_reverse_760
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 760
+      stop: 800
+  combined_reverse_840:
+    needs: combined_reverse_800
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 800
+      stop: 840
+  combined_reverse_880:
+    needs: combined_reverse_840
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 840
+      stop: 880
+  combined_reverse_920:
+    needs: combined_reverse_880
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 880
+      stop: 920
+  combined_reverse_960:
+    needs: combined_reverse_920
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 920
+      stop: 960
+  combined_reverse_1000:
+    needs: combined_reverse_960
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 960
+      stop: 1000
+  combined_reverse_1040:
+    needs: combined_reverse_1000
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1000
+      stop: 1040
+  combined_reverse_1080:
+    needs: combined_reverse_1040
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1040
+      stop: 1080
+  combined_reverse_1120:
+    needs: combined_reverse_1080
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1080
+      stop: 1120
+  combined_reverse_1160:
+    needs: combined_reverse_1120
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1120
+      stop: 1160
+  combined_reverse_1200:
+    needs: combined_reverse_1160
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1160
+      stop: 1200
+  combined_reverse_1240:
+    needs: combined_reverse_1200
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1200
+      stop: 1240
+  combined_reverse_1280:
+    needs: combined_reverse_1240
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1240
+      stop: 1280
+  combined_reverse_1320:
+    needs: combined_reverse_1280
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1280
+      stop: 1320
+  combined_reverse_1360:
+    needs: combined_reverse_1320
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1320
+      stop: 1360
+  combined_reverse_1400:
+    needs: combined_reverse_1360
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1360
+      stop: 1400
+  combined_reverse_1440:
+    needs: combined_reverse_1400
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1400
+      stop: 1440
+  combined_reverse_1480:
+    needs: combined_reverse_1440
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1440
+      stop: 1480
+  combined_reverse_1520:
+    needs: combined_reverse_1480
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1480
+      stop: 1520
+  combined_reverse_1560:
+    needs: combined_reverse_1520
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1520
+      stop: 1560
+  combined_reverse_1600:
+    needs: combined_reverse_1560
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1560
+      stop: 1600
+  combined_reverse_1640:
+    needs: combined_reverse_1600
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1600
+      stop: 1640
+  combined_reverse_1680:
+    needs: combined_reverse_1640
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1640
+      stop: 1680
+  combined_reverse_1720:
+    needs: combined_reverse_1680
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1680
+      stop: 1720
+  combined_reverse_1760:
+    needs: combined_reverse_1720
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1720
+      stop: 1760
+  combined_reverse_1800:
+    needs: combined_reverse_1760
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1760
+      stop: 1800
+  combined_reverse_1840:
+    needs: combined_reverse_1800
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1800
+      stop: 1840
+  combined_reverse_1880:
+    needs: combined_reverse_1840
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1840
+      stop: 1880
+  combined_reverse_1920:
+    needs: combined_reverse_1880
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1880
+      stop: 1920
+  combined_reverse_1960:
+    needs: combined_reverse_1920
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1920
+      stop: 1960
+  combined_reverse_2000:
+    needs: combined_reverse_1960
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 1960
+      stop: 2000
+  combined_reverse_2040:
+    needs: combined_reverse_2000
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2000
+      stop: 2040
+  combined_reverse_2080:
+    needs: combined_reverse_2040
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2040
+      stop: 2080
+  combined_reverse_2120:
+    needs: combined_reverse_2080
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2080
+      stop: 2120
+  combined_reverse_2160:
+    needs: combined_reverse_2120
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2120
+      stop: 2160
+  combined_reverse_2200:
+    needs: combined_reverse_2160
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2160
+      stop: 2200
+  combined_reverse_2240:
+    needs: combined_reverse_2200
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2200
+      stop: 2240
+  combined_reverse_2280:
+    needs: combined_reverse_2240
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2240
+      stop: 2280
+  combined_reverse_2320:
+    needs: combined_reverse_2280
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2280
+      stop: 2320
+  combined_reverse_2360:
+    needs: combined_reverse_2320
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2320
+      stop: 2360
+  combined_reverse_2400:
+    needs: combined_reverse_2360
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2360
+      stop: 2400
+  combined_reverse_2440:
+    needs: combined_reverse_2400
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2400
+      stop: 2440
+  combined_reverse_2480:
+    needs: combined_reverse_2440
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2440
+      stop: 2480
+  combined_reverse_2520:
+    needs: combined_reverse_2480
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2480
+      stop: 2520
+  combined_reverse_2560:
+    needs: combined_reverse_2520
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2520
+      stop: 2560
+  combined_reverse_2600:
+    needs: combined_reverse_2560
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2560
+      stop: 2600
+  combined_reverse_2640:
+    needs: combined_reverse_2600
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2600
+      stop: 2640
+  combined_reverse_2680:
+    needs: combined_reverse_2640
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2640
+      stop: 2680
+  combined_reverse_2720:
+    needs: combined_reverse_2680
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2680
+      stop: 2720
+  combined_reverse_2760:
+    needs: combined_reverse_2720
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2720
+      stop: 2760
+  combined_reverse_2800:
+    needs: combined_reverse_2760
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2760
+      stop: 2800
+  combined_reverse_2840:
+    needs: combined_reverse_2800
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2800
+      stop: 2840
+  combined_reverse_2880:
+    needs: combined_reverse_2840
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2840
+      stop: 2880
+  combined_reverse_2920:
+    needs: combined_reverse_2880
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2880
+      stop: 2920
+  combined_reverse_2960:
+    needs: combined_reverse_2920
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2920
+      stop: 2960
+  combined_reverse_3000:
+    needs: combined_reverse_2960
+    uses: ./.github/workflows/linear-b-causal-restart-stage.yml
+    with:
+      arm: combined-reverse
+      start: 2960
+      stop: 3000
