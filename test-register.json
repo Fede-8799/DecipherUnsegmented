@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; live run/job/artifact reconciliation through 2026-12-07T17:43:48Z; most recent evidence event 2026-12-07T17:42:40Z; snapshot is not atomic",
+  "time_basis": "UTC; live run/job/artifact reconciliation through 2026-12-07T17:52:53Z; most recent evidence event 2026-12-07T17:52:31Z; snapshot is not atomic",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -801,7 +801,7 @@
       "last_completed_stage": 0,
       "target_step": 3000,
       "status": "running",
-      "started_at": "2026-12-07T17:49:09Z",
+      "started_at": "2026-12-07T17:48:50Z",
       "previous_run_ids": [
         47647600891,
         47820625649
@@ -815,7 +815,8 @@
       "repair_validation": "New run; end-to-end scientific gates pending",
       "repair_note": "Independent retry after runner shutdown, original step-zero evidence reused and verified; scientific configuration unchanged.",
       "active_job_id": 146853520119,
-      "active_stage": 100
+      "active_stage": 100,
+      "restore_status": "Independent step-zero restore/evaluation succeeded; first 100-update stage active; no new checkpoint verified yet."
     },
     {
       "id": "ESP-13",
@@ -828,7 +829,7 @@
       "last_completed_stage": 0,
       "target_step": 3000,
       "status": "running",
-      "started_at": "2026-12-07T17:49:15Z",
+      "started_at": "2026-12-07T17:48:50Z",
       "previous_run_ids": [
         47647600891,
         47820625649
@@ -842,7 +843,8 @@
       "repair_validation": "New run; end-to-end scientific gates pending",
       "repair_note": "Independent retry after runner shutdown, original step-zero evidence reused and verified; scientific configuration unchanged.",
       "active_job_id": 146853592442,
-      "active_stage": 100
+      "active_stage": 100,
+      "restore_status": "Independent step-zero restore/evaluation succeeded; first 100-update stage active; no new checkpoint verified yet."
     },
     {
       "id": "LB-01",
@@ -1584,7 +1586,7 @@
       "last_completed_stage": 0,
       "target_step": 3000,
       "status": "running",
-      "started_at": "2026-12-07T17:48:33Z",
+      "started_at": "2026-12-07T17:48:30Z",
       "verified_pilot_result": {
         "source_job_id": 146607453023,
         "step": 100,
@@ -1667,10 +1669,10 @@
       "run_id": 47883392585,
       "job_selector": "pilot (sjn)",
       "start_step": 0,
-      "last_completed_stage": 0,
+      "last_completed_stage": 100,
       "target_step": 100,
-      "status": "running",
-      "started_at": "2026-12-07T17:49:39Z",
+      "status": "completed",
+      "started_at": "2026-12-07T17:49:36Z",
       "retry_authorized": true,
       "retry_basis": "Explicit retry; preserve full reachability gate.",
       "previous_run_ids": [
@@ -1681,8 +1683,33 @@
       "repair_commit": "06f04c48a4c146483e0dccf78ef489bb45545e1e",
       "repair_validation": "New run; end-to-end scientific gates pending",
       "repair_note": "Expanded edit dynamic-program support to remove native +/-2 length band; original gold reachability gate retained; pilot not directly comparable without recording change.",
-      "active_job_id": 146853861818,
-      "active_stage": 100
+      "active_job_id": null,
+      "active_stage": null,
+      "completed_at": "2026-12-07T17:52:36Z",
+      "last_success_job_id": 146853861818,
+      "checkpoint_artifact": {
+        "id": 16089435214,
+        "name": "elvish-covered-sjn",
+        "digest": "sha256:4114cd3da85fcececc2b811c7c6251be37d6dac0d640705b3dbda1ce0ae20c9d",
+        "expired": false
+      },
+      "verified_pilot_result": {
+        "source_job_id": 146853861818,
+        "step": 100,
+        "holdout_annotated": 42,
+        "holdout_covered": 42,
+        "holdout_top1": 2,
+        "holdout_top5": 5,
+        "holdout_top10": 9,
+        "train_annotated": 46,
+        "train_covered": 46,
+        "train_top1": 0,
+        "train_top5": 2,
+        "train_top10": 4,
+        "scope": "Sindarin pilot; expanded edit DP support; 100-step pilot, not a 3000-step result; unpaired union candidate set; 42 annotated holdout forms, 96 unannotated forms",
+        "all_metrics_finite": true,
+        "elapsed_seconds": 177
+      }
     },
     {
       "id": "ARC-01",
@@ -1819,7 +1846,7 @@
       "last_completed_stage": 0,
       "target_step": 3000,
       "status": "running",
-      "started_at": "2026-12-07T17:48:33Z",
+      "started_at": "2026-12-07T17:48:30Z",
       "training_fraction_of_eligible_training_partition": 1,
       "training_types": 593,
       "holdout_types": 138,
@@ -1856,7 +1883,7 @@
       "last_completed_stage": 0,
       "target_step": 3000,
       "status": "running",
-      "started_at": "2026-12-07T17:48:32Z",
+      "started_at": "2026-12-07T17:48:30Z",
       "training_fraction_of_eligible_training_partition": 1,
       "training_types": 593,
       "holdout_types": 138,
@@ -1893,7 +1920,7 @@
       "last_completed_stage": 0,
       "target_step": 3000,
       "status": "running",
-      "started_at": "2026-12-07T17:48:32Z",
+      "started_at": "2026-12-07T17:48:30Z",
       "training_fraction_of_eligible_training_partition": 1,
       "training_types": 593,
       "holdout_types": 138,
@@ -1930,7 +1957,7 @@
       "last_completed_stage": 0,
       "target_step": 3000,
       "status": "running",
-      "started_at": "2026-12-07T17:48:33Z",
+      "started_at": "2026-12-07T17:48:30Z",
       "training_fraction_of_eligible_training_partition": 1,
       "training_types": 593,
       "holdout_types": 138,
@@ -2009,6 +2036,11 @@
       "observed_at": "2026-12-07T17:43:48Z",
       "issue": "26 GitHub Actions jobs in_progress across current DecipherUnsegmented campaigns; authorized global cap is 20; NeuroDecipher-1 has no active jobs.",
       "action": "No new run or retry started. Active-job log downloads are empty; per-runner CPU/RAM telemetry is unavailable through Actions API."
+    },
+    {
+      "observed_at": "2026-12-07T17:52:53Z",
+      "issue": "22 GitHub Actions jobs are in_progress across DecipherUnsegmented; the authorized global runner cap is 20. NeuroDecipher-1 has no active jobs.",
+      "action": "No new workflow launched in this cycle. Existing work continues; per-runner CPU/RAM telemetry is not exposed by the queried Actions API."
     }
   ]
 }
