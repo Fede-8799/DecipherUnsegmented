@@ -1,7 +1,7 @@
 """Six-host native Gothic numerical experiment, with a separate serial trajectory.
 All ranks execute the SAME stochastic forward; sentence-loss VJPs are partitioned.
 This deliberately tests gradient reduction, not forward-compute speedup.
-The original SGD is preserved. Adam shadows are diagnostic, not training weights.
+The only optimizer is the native SGD; no Adam state or shadow updates.
 """
 import copy
 import hashlib
@@ -131,7 +131,7 @@ def run():
         "--log_dir",str(OUT/"model-log"),"--char_per_batch","400","--accum_gradients","1",
         "--eval_interval","100","--check_interval","100","--no_save_alignment",
         "--bij_reg_hyper",str(100 if START < 2000 else 10),"--random_seed","83017",
-        "--num_steps",str(STEPS)]
+        "--num_steps",str(STEPS),"--optim_cls","sgd"]
     initiate(reg,logger=True,log_dir=True,log_level=True,gpus=True,random_seed=True,commit_id=True)
     patch_named_tensors()
     register_tensor_cls(LogTensor)
@@ -159,7 +159,6 @@ def run():
     counts, blind, history = {}, {}, {}
     original_step = trainer.train_one_step
     reference = {}
-    shadows = {}
     schedule = {}
 
     def annotations(model_ret, batch):
@@ -255,16 +254,12 @@ def run():
             "params":[cloned[ids[id(p)]] for p in group["params"]]}
             for group in opt.param_groups]
 
-    def new_shadow(opt, adam=False):
+    def new_shadow(opt):
         cloned=[torch.nn.Parameter(plain(p)) for p in params]
         groups=clone_group(opt,params,cloned)
-        if adam:
-            # Preserve each parameter group's LR, not SGD-specific options.
-            groups=[{"params":v["params"],"lr":v["lr"]} for v in groups]
-            other=torch.optim.Adam(groups,lr=g.learning_rate)
-        else:
-            other=type(opt)(groups,**opt.defaults)
-            other.load_state_dict(copy.deepcopy(opt.state_dict()))
+        assert isinstance(opt,torch.optim.SGD)
+        other=torch.optim.SGD(groups,**opt.defaults)
+        other.load_state_dict(copy.deepcopy(opt.state_dict()))
         return cloned,other
 
     def shadow_update(pair, gradient):
@@ -290,9 +285,9 @@ def run():
     def train(dl_reg):
         opt=trainer.optimizer
         original_optimizer_step=opt.step
-        if RANK==0 and MODE=="distributed":
-            shadows["serial"]=new_shadow(opt,adam=True)
-            shadows["distributed"]=new_shadow(opt,adam=True)
+        assert isinstance(opt,torch.optim.SGD)
+        assert all(group.get("momentum",0)==0 for group in opt.param_groups)
+        print("GOTHIC_OPTIMIZER_SGD",MODE,RANK,[(group["lr"],group.get("momentum",0)) for group in opt.param_groups],flush=True)
         if START:
             ck=Path(os.environ["GOTHIC_RESUME"])
             state=torch.load(ck,map_location="cpu")
@@ -307,9 +302,6 @@ def run():
             history.update(state["history"])
             accum=Metrics(*(Metric(n,v,w,report_mean=r) for n,v,w,r in state["accum"]))
             restore_rng(state["rng"])
-            if RANK==0 and MODE=="distributed":
-                for n,pair in shadows.items():
-                    pair[1].load_state_dict(state["adam_shadow"][n])
         else:
             accum=Metrics()
             # Match the first native DataLoader iterator RNG draw.
@@ -327,15 +319,13 @@ def run():
                 return
             assert reference["step"]==step
             serial_sgd=shadow_update(new_shadow(opt),reference["grads"])
-            serial_adam=shadow_update(shadows["serial"],reference["grads"])
-            dist_adam=shadow_update(shadows["distributed"],reference["aggregate"])
             ret=original_optimizer_step(*args,**kwargs)
             actual=snapshot(params)
             finite(actual)
             record={k:v for k,v in reference.items() if k not in ("grads","aggregate")}
             record.update(gradient=compare(reference["aggregate"],reference["grads"]),
                 native_sgd_updated_weights=compare(actual,serial_sgd),
-                adam_shadow_updated_weights=compare(dist_adam,serial_adam),
+                optimizer="SGD",
                 policy="warn_only_numeric_differences; protocol/nonfinite fatal")
             log(record)
             # Numerical tolerances are intentionally NOT asserted.
@@ -363,7 +353,7 @@ def run():
                         pending=sampler.pending,batch_digest=sampler.batch_digest.hex(),
                         eval_batches=manager.evaluator.dl.batch_sampler.idx_batches,history=history,
                         accum=[(m.name,m.value,m.weight if m.report_mean else None,m.report_mean) for m in accum],
-                        adam_shadow={n:p[1].state_dict() for n,p in shadows.items()})
+                        optimizer_kind="SGD")
                     tmp=OUT/"checkpoint.tmp"
                     torch.save(state,tmp)
                     tmp.replace(OUT/"checkpoint.pt")

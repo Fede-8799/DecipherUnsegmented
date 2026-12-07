@@ -42,11 +42,15 @@ jobs:
           python -m pip install uv==0.13.9
           uv python install 3.8.20
           PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
-          npm install --prefix "$RUNNER_TEMP/gothic-transport" @actions/artifact@2
+          npm install --prefix "$RUNNER_TEMP/gothic-transport" @actions/artifact@2.3.2
           node -p "require('$RUNNER_TEMP/gothic-transport/node_modules/@actions/artifact/package.json').version"
       - name: Verify exact deterministic 10-percent corpus and unchanged vocabulary
         run: |
           set -euo pipefail
+          git fetch --no-tags --depth=1 origin ef4801c16a86d9c6917c7586312cc1cd76995352
+          mkdir -p reproduction/sources
+          git show ef4801c16a86d9c6917c7586312cc1cd76995352:reproduction/sources/wulfila-original.zip > reproduction/sources/wulfila-original.zip
+          echo "1f6498c8f4e31d984543d4e48e9a448f77f531c823cf98aa6618708428074f73  reproduction/sources/wulfila-original.zip" | sha256sum -c -
           bash reproduction/prepare_independent_gothic.sh "$RUNNER_TEMP/tacl" "$RUNNER_TEMP/gothic"
           cmp reproduction/logs/gothic-reconstruction.json "$RUNNER_TEMP/gothic/independent/provenance.json"
           cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
