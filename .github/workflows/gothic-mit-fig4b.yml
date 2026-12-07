@@ -1,0 +1,135 @@
+name: Gothic MIT Figure 4b data reconstruction
+on:
+  push:
+    branches: [research/gothic-mit-fig4b-20261207]
+    paths: [.github/workflows/gothic-mit-fig4b.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reconstruction:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover and inventory primary sources
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/raw
+          git clone --depth 1 https://github.com/christos-c/bible-corpus.git "$RUNNER_TEMP/bible"
+          git -C "$RUNNER_TEMP/bible" rev-parse HEAD > evidence/bible-revision.txt
+          git fetch --no-tags --depth=1 origin ef4801c16a86d9c6917c7586312cc1cd76995352
+          git show ef4801c16a86d9c6917c7586312cc1cd76995352:reproduction/sources/wulfila-original.zip > "$RUNNER_TEMP/wulfila.zip"
+          echo "1f6498c8f4e31d984543d4e48e9a448f77f531c823cf98aa6618708428074f73  $RUNNER_TEMP/wulfila.zip" | sha256sum -c -
+          sha256sum "$RUNNER_TEMP/wulfila.zip" > evidence/wulfila-sha256.txt
+          curl -fLsS --retry 3 https://kaikki.org/dictionary/Proto-Germanic/kaikki.org-dictionary-ProtoGermanic.jsonl -o "$RUNNER_TEMP/pgm.jsonl"
+          sha256sum "$RUNNER_TEMP/pgm.jsonl" > evidence/pgm-sha256.txt
+          curl -fLsS --retry 3 https://raw.githubusercontent.com/j-luo93/xib/50dd1d4133ad154d89f37c476ad7a4adff06e970/scripts/stemmer_FH.py -o "$RUNNER_TEMP/stemmer_FH.py"
+          python -m pip install nltk==3.9.1 snowballstemmer==2.2.0
+          python - <<'PY'
+          import os, csv, hashlib, json, re, runpy, unicodedata, zipfile
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          from collections import Counter, defaultdict
+          from nltk.stem import SnowballStemmer
+          import snowballstemmer
+          root=Path(os.environ["RUNNER_TEMP"]); out=Path("evidence")
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          def normal(w):
+              w=unicodedata.normalize("NFC",w.lower().lstrip("*"))
+              return w.replace("ï","i").replace("-","").replace("·","")
+          def local(tag): return tag.rsplit("}",1)[-1]
+          glyphs=dict(zip("𐌰𐌱𐌲𐌳𐌴𐌶𐌷𐌸𐌹𐌺𐌻𐌼𐌽𐌾𐌿𐍀𐌵𐍂𐍃𐍄𐍅𐍆𐍇𐍈𐍉","abgdezhþiklmnjupqrstwfxƕo"))
+          def got(w): return normal("".join(glyphs.get(c,c) for c in w.lower()))
+          with zipfile.ZipFile(root/"wulfila.zip") as z:
+              tokens=ET.fromstring(z.read("tokens.xml"))
+              lemmas={x.get("id"):got(x.findtext("form") or "") for x in ET.fromstring(z.read("lemmas.xml"))}
+          gothlem=set(); chunks=[]; forms=0
+          for seg in tokens.iter("segment"):
+              if seg.get("type")!="biblical" or seg.get("var") is not None: continue
+              buf=""
+              for token in seg.findall("token"):
+                  w=got(token.findtext("form") or "")
+                  if not re.fullmatch(r"[abdefghijklmnopqrstuwxyzþƕ]+",w):
+                      if len(buf)>=4: chunks.append(buf)
+                      buf=""; continue
+                  if len(buf)+len(w)>100:
+                      if len(buf)>=4: chunks.append(buf)
+                      buf=""
+                  buf+=w; forms+=1
+                  gothlem.update(lemmas.get(n.get("ref"),"") for n in token.findall("analysis/lemma"))
+              if len(buf)>=4: chunks.append(buf)
+          gothlem.discard("")
+          p=out/"gothic-unsegmented.txt";p.write_text("\n".join(chunks)+"\n",encoding="utf8")
+          manifest={"kind":"independent_reconstruction_preflight","source":{"orthographic_chunks":len(chunks),"characters":sum(map(len,chunks)),"token_forms_seen":forms,"attested_lemmas":len(gothlem),"sha256":sha(p)},"references":{},"training":"not_started; require IPA validation and frozen protocol"}
+          fs=runpy.run_path(str(root/"stemmer_FH.py"))
+          family={"pgm":("gem-pro","get_germ_stem",613),"non":("non","get_on_stem",529),"ang":("ang","get_ang_stem",627)}
+          candidates=defaultdict(Counter)
+          for line in (root/"pgm.jsonl").open(encoding="utf8"):
+              e=json.loads(line)
+              if e.get("lang_code")!="gem-pro": continue
+              ds=e.get("descendants",[])
+              if not any(d.get("lang_code")=="got" and got(d.get("word",d.get("roman","")) or "") in gothlem for d in ds): continue
+              candidates["pgm"][normal(e.get("word",""))]+=1
+              for code in ("non","ang"):
+                  for d in ds:
+                      if d.get("lang_code")==code:
+                          w=normal(d.get("word",d.get("roman","")) or "")
+                          if w: candidates[code][w]+=1
+          def dump(code,counts,meta):
+              p=out/(code+"-orthographic-stems.tsv")
+              with p.open("w",encoding="utf8",newline="") as f:
+                  wr=csv.writer(f,delimiter="\t");wr.writerow(["stem","frequency_or_tree_count"])
+                  wr.writerows(sorted(counts.items(),key=lambda x:(-x[1],x[0])))
+              meta.update(stem_count=len(counts),sha256=sha(p),status="provisional_orthographic_not_IPA")
+              manifest["references"][code]=meta
+          for code,(_,fn,target) in family.items():
+              counts=Counter()
+              for w,n in candidates[code].items():
+                  try:
+                      s=fs[fn](w)
+                      if s:
+                          stem=s.split("@",1)[1].split(":",1)[0]
+                          if len(stem)>=4: counts[stem]+=n
+                  except (ValueError,IndexError,KeyError,TypeError,AssertionError): continue
+              dump(code,counts,{"source":"PG descendant trees restricted to attested Gothic lemmas; proxy reconstruction","published_vocab_target":target,"source_forms":len(candidates[code])})
+          for code,name,algorithm in [("lat","Latin","latin"),("spa","Spanish","spanish"),("hun","Hungarian","hungarian"),("tur","Turkish","turkish"),("eus","Basque","basque")]:
+              files=sorted((root/"bible"/"bibles").rglob(name+"*.xml"))
+              if not files:
+                  manifest["references"][code]={"status":"missing_cited_corpus"};continue
+              candidates_gen=[]
+              for file in files:
+                  tree=ET.parse(file)
+                  book=[n for n in tree.iter() if local(n.tag)=="div" and n.get("id")=="b.GEN"]
+                  if not book: continue
+                  text=" ".join(" ".join(s.itertext()) for b in book for s in b.iter() if local(s.tag)=="seg")
+                  words=re.findall(r"[^\W\d_]+",text.lower(),re.UNICODE)
+                  if words:candidates_gen.append((file,words))
+              if not candidates_gen:
+                  manifest["references"][code]={"status":"genesis_missing_no_silent_substitution","files":[x.name for x in files]};continue
+              file,words=candidates_gen[0]
+              if algorithm in SnowballStemmer.languages: stemmer=SnowballStemmer(algorithm).stem;method="NLTK Snowball"
+              elif algorithm in snowballstemmer.algorithms(): stemmer=snowballstemmer.stemmer(algorithm).stemWord;method="Snowball 2.2 alternative"
+              else:
+                  manifest["references"][code]={"status":"no_verified_stemmer","source":file.name,"source_sha256":sha(file),"genesis_tokens":len(words)};continue
+              counts=Counter()
+              for w,n in Counter(words).items():
+                  s=stemmer(w)
+                  if len(s)>=4: counts[s]+=n
+              dump(code,Counter(dict(sorted(counts.items(),key=lambda x:(-x[1],x[0]))[:600])),{"source":file.name,"source_sha256":sha(file),"genesis_tokens":len(words),"stemmer":method,"published_vocab_target":600})
+          (out/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf8")
+          print("FIG4B_DATA_PREFLIGHT",json.dumps(manifest,ensure_ascii=False),flush=True)
+          assert set(manifest["references"])=={"pgm","non","ang","lat","spa","hun","tur","eus"}
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-mit-fig4b-data-reconstruction
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
