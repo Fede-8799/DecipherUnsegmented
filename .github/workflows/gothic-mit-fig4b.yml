@@ -138,10 +138,10 @@ jobs:
           curl -fLsS --retry 3 'https://kaikki.org/dictionary/Gothic/kaikki.org-dictionary-Gothic.jsonl' -o "$root/got.jsonl"
           curl -fLsS --retry 3 'https://www.sussex.ac.uk/webteam/gateway/file.php?name=lxwp23-08-edb.pdf&site=1' -o "$root/trask.pdf"
           sha256sum "$root"/{ang.jsonl,pwg.jsonl,got.jsonl,trask.pdf} > evidence/extra-source-hashes.txt
-          python -m pip install PyMuPDF==1.25.5 epitran==1.26.0 uv==0.13.9
+          python -m pip install PyMuPDF==1.25.5 epitran==1.26.0 panphon==0.22.2 setuptools==80.9.0 uv==0.13.9
           python -m pip check
           python - <<'SMOKE'
-          import epitran
+          import pkg_resources, epitran
           from importlib.metadata import version
           for code, word in [('spa-Latn','casa'),('hun-Latn','alma'),('tur-Latn','kitap')]:
               result = epitran.Epitran(code).transliterate(word)
