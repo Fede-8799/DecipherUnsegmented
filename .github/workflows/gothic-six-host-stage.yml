@@ -56,7 +56,18 @@ jobs:
           cmp reproduction/logs/gothic-sample.json "$RUNNER_TEMP/gothic/sample/manifest.json"
           test "$(nproc)" -ge 4
           source "$RUNNER_TEMP/tacl/activate-tacl.sh"
-          python -m py_compile reproduction/gothic_six_host_numeric.py
+          python -m py_compile reproduction/gothic_six_host_numeric.py reproduction/gothic_six_host_cleanup.py
+          node --check reproduction/gothic_six_host_exchange.cjs
+          PYTHONPATH="$PWD/reproduction" python - <<'PY'
+          from gothic_six_host_cleanup import safe_through,packet_keys
+          assert safe_through(10)==0 and safe_through(11)==0
+          assert safe_through(12)==1 and safe_through(100)==89
+          assert safe_through(110)==99 and safe_through(120)==109
+          assert packet_keys(1,1)==["s0001-g1","s0001-g2","s0001-g3","s0001-g4","s0001-g5","s0001-updated"]
+          assert packet_keys(90,109,100)[-1]=="s0100-block-initial"
+          assert all("checkpoint" not in k and "diagnostics" not in k for k in packet_keys(1,89,0))
+          print("GOTHIC_CLEANUP_POLICY_PASS")
+          PY
       - uses: actions/download-artifact@v4
         if: inputs.start > 0
         with:

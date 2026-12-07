@@ -12,6 +12,33 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
     if(!result.id) throw new Error("Missing artifact id: "+name);
     return;
   }
+  if(cmd==="prune"){
+    if(process.env.RANK!=="0" || process.env.MODE!=="distributed") throw new Error("Only distributed rank zero may prune");
+    const keys=JSON.parse(key);
+    if(!Array.isArray(keys)||keys.length>60||keys.some(k=>typeof k!=="string"||!/^s\d{4}-(g[1-5]|updated|block-initial)$/.test(k))) throw new Error("Refusing nontransport artifact name");
+    const prefix="gothic6-"+process.env.GITHUB_RUN_ID+"-"+process.env.GITHUB_RUN_ATTEMPT+"-";
+    let next=0,deleted=0,missing=0,failed=0;
+    async function worker(){
+      while(next<keys.length){
+        const target=prefix+keys[next++];
+        try{
+          await client.deleteArtifact(target);
+          deleted++;
+        }catch(e){
+          if(e.name==="ArtifactNotFoundError" || /no artifact found|unable to find an artifact|artifact .* not found/i.test(String(e))){
+            missing++;
+          }else{
+            failed++;
+            console.warn("GOTHIC_PRUNE_WARNING",target,String(e).slice(0,200));
+          }
+        }
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(4,keys.length)},worker));
+    console.log("GOTHIC_PRUNE_RESULT",JSON.stringify({deleted,missing,failed}));
+    if(failed) process.exitCode=1;
+    return;
+  }
   if(cmd!=="receive") throw new Error("Unknown exchange command");
   const deadline=Date.now()+35*60*1000;
   while(Date.now()<deadline){

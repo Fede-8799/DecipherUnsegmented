@@ -28,6 +28,7 @@ from xib.training.trainer import ExtractTrainer
 from run_gothic_full_native import (ResumableSampler, detached, rng_state,
     restore_rng, count_prefix_hits, atomic_json)
 from gothic_span_pilot_eval import observe_blind_c
+from gothic_six_host_cleanup import TransportCleanup
 
 RANK = int(os.environ["RANK"])
 WORLD = 6
@@ -312,7 +313,11 @@ def run():
             if RANK==0: send(key,shared_state(START))
             else: accept_state(receive(key),START)
 
+        cleanup = TransportCleanup(TRANSPORT, START, RANK) if MODE=="distributed" and RANK==0 else None
+        last_validated_step = START
+
         def step_wrapper(*args,**kwargs):
+            nonlocal last_validated_step
             step=trainer.global_step+1
             if RANK!=0:
                 accept_state(receive(packet_key(step,"updated")),step)
@@ -330,6 +335,10 @@ def run():
             log(record)
             # Numerical tolerances are intentionally NOT asserted.
             send(packet_key(step,"updated"),shared_state(step))
+            # All five gradient packets were received and validated in backward().
+            # This proves every follower consumed the preceding shared state.
+            last_validated_step = step
+            cleanup.advance(step)
             return ret
 
         step_impl=install_backward() if MODE=="distributed" else original_step
@@ -361,6 +370,7 @@ def run():
                         sample=manifest,seed=83017,world=WORLD if MODE=="distributed" else 1))
         finally:
             if MODE=="distributed": opt.step=original_optimizer_step
+            if cleanup is not None: cleanup.close(last_validated_step)
     with patch.object(trainer,"train",train),patch.object(loader,"get_next_batch",sampler.next_batch), \
          patch.object(manager.evaluator,"evaluate",evaluate), \
          patch.object(manager.evaluator,"_get_annotations_for_batch",annotations):
