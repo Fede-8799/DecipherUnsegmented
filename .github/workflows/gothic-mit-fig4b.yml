@@ -138,7 +138,17 @@ jobs:
           curl -fLsS --retry 3 'https://kaikki.org/dictionary/Gothic/kaikki.org-dictionary-Gothic.jsonl' -o "$root/got.jsonl"
           curl -fLsS --retry 3 'https://www.sussex.ac.uk/webteam/gateway/file.php?name=lxwp23-08-edb.pdf&site=1' -o "$root/trask.pdf"
           sha256sum "$root"/{ang.jsonl,pwg.jsonl,got.jsonl,trask.pdf} > evidence/extra-source-hashes.txt
-          python -m pip install PyMuPDF==1.25.5 epitran==1.28.0 uv==0.13.9
+          python -m pip install PyMuPDF==1.25.5 epitran==1.26.0 uv==0.13.9
+          python -m pip check
+          python - <<'SMOKE'
+          import epitran
+          from importlib.metadata import version
+          for code, word in [('spa-Latn','casa'),('hun-Latn','alma'),('tur-Latn','kitap')]:
+              result = epitran.Epitran(code).transliterate(word)
+              assert result, code
+              print('G2P_SMOKE_PASS',code,result)
+          print('EPITRAN_GATE_PASS',version('epitran'))
+          SMOKE
           uv python install 3.8.20
           PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$root/tacl"
           python -m pip download --no-deps cltk==1.0.4 -d "$root/cltk-stem"
