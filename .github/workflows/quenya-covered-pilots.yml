@@ -43,9 +43,12 @@ jobs:
           p=Path("reproduction/run_quenya_separated.py")
           s=p.read_text()
           # Keep original source corpus selection, enlarge only decoder bounds.
-          old='"--no_save_alignment","--bij_reg_hyper","100","--random_seed","83017","--segmented","--span_candidates","oracle_word"]'
-          assert s.count(old)==1
-          s=s.replace(old,old[:-1]+',"--min_word_length","1","--max_word_length","30"]')
+          import re
+          pattern=r'"--no_save_alignment",\s*"--bij_reg_hyper",\s*"100",\s*"--random_seed",\s*"83017",\s*"--segmented",\s*"--span_candidates",\s*"oracle_word"\]'
+          matches=list(re.finditer(pattern,s))
+          assert len(matches)==1, f"expected exactly one pinned argument block, found {len(matches)}"
+          match=matches[0]
+          s=s[:match.start()]+match.group(0)[:-1]+',"--min_word_length","1","--max_word_length","30"]'+s[match.end():]
           old='if not g.min_word_length<=len(w)<=g.max_word_length or (allowed is not None'
           assert s.count(old)==1
           s=s.replace(old,'if not 4<=len(w)<=10 or (allowed is not None')
