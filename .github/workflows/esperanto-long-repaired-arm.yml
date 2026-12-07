@@ -28,6 +28,7 @@ permissions:
   actions: read
 jobs:
   train_100:
+    needs: eval_0
     uses: ./.github/workflows/esperanto-long-repaired-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -38,7 +39,7 @@ jobs:
       mode: train
       start: ${{ inputs.resume_start }}
       stop: 100
-      first: true
+      first: false
       resume_run: ${{ inputs.resume_run }}
   train_200:
     needs: train_100
@@ -389,17 +390,44 @@ jobs:
       start: 2900
       stop: 3000
   eval_0:
-    uses: ./.github/workflows/esperanto-long-repaired-stage.yml
-    with:
-      arm: ${{ inputs.arm }}
-      reference: ${{ inputs.reference }}
-      input_run: ${{ inputs.input_run }}
-      input_artifact: ${{ inputs.input_artifact }}
-      kind: ${{ inputs.kind }}
-      mode: eval
-      start: 0
-      stop: 0
-      previous_eval: 0
+    name: Restore successful independent step-zero evaluation
+    runs-on: ubuntu-22.04
+    env:
+      ARM: ${{ inputs.arm }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify previous independent scoring succeeded
+        run: |
+          set -euo pipefail
+          case "$ARM" in
+            base-25) job=146140117520 ;;
+            word-25) job=146140117527 ;;
+            etym-epo) job=146140117379 ;;
+            *) exit 1 ;;
+          esac
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job" --jq 'select(.run_id == 47667941196 and .status == "completed" and .conclusion == "success") | .id' | grep -Fx "$job"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47667941196'
+          name: epo-long-eval-${{ inputs.arm }}-0
+          path: baseline
+      - name: Verify baseline evidence
+        run: |
+          set -euo pipefail
+          log=$(find baseline -name stage.log -print -quit)
+          test -n "$log"
+          grep -q 'EPO_FULL_COVERAGE_GATE_PASS 0' "$log"
+          grep -q 'EPO_REPAIRED_EVAL_COMPLETE 0' "$log"
+          test -n "$(find baseline -name scores-0.npz -print -quit)"
+          test -n "$(find baseline -name coverage-check.json -print -quit)"
+          echo VERIFIED_EXISTING_INDEPENDENT_BASELINE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epo-long-eval-${{ inputs.arm }}-0
+          path: baseline/
+          if-no-files-found: error
+          retention-days: 30
   eval_500:
     needs: [train_500, eval_0]
     uses: ./.github/workflows/esperanto-long-repaired-stage.yml

@@ -1,4 +1,4 @@
-name: Esperanto failed arms independent campaign (3000 updates)
+name: Esperanto failed arms recovered (3000 updates)
 on:
   push:
     branches: [reproduction/esperanto-failed-arms-retry-20261206]
