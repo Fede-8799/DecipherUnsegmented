@@ -40,6 +40,7 @@ jobs:
             grc) voice=grc ;;
             quc) voice=quc ;;
             *) exit 1 ;;
+          esac
           espeak-ng --voices | awk '{print $2}' | grep -Fx "$voice"
       - name: Install pinned runtime and validate experiment code
         run: |
