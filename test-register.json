@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; latest observed event 2026-12-07T16:52:14Z; job snapshot, not an atomic view",
+  "time_basis": "UTC; live Actions reconciliation through 2026-12-07T17:14:53Z; latest artifact event 2026-12-07T17:12:39Z; job snapshot, not atomic",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -19,7 +19,8 @@
       "started_at": "2026-12-07T13:01:10Z",
       "active_stage": 2600,
       "last_success_job_id": 146755723658,
-      "last_success_at": "2026-12-07T16:37:25Z"
+      "last_success_at": "2026-12-07T16:37:25Z",
+      "active_job_id": 146802070236
     },
     {
       "id": "GOT-02",
@@ -33,7 +34,8 @@
       "target_step": 4000,
       "status": "running",
       "started_at": "2026-12-07T12:11:33Z",
-      "active_stage": 400
+      "active_stage": 400,
+      "active_job_id": 146769979384
     },
     {
       "id": "GOT-03",
@@ -47,7 +49,8 @@
       "target_step": 4000,
       "status": "running",
       "started_at": "2026-12-07T12:11:33Z",
-      "active_stage": 400
+      "active_stage": 400,
+      "active_job_id": 146769979453
     },
     {
       "id": "GOT-04",
@@ -85,7 +88,8 @@
         47818019055
       ],
       "active_stage": 1200,
-      "active_job_id": 146805702978
+      "active_job_id": 146805702978,
+      "resume_checkpoint_validation": "Restore verified step-1000 checkpoint completed successfully in recovery job; step-1200 active."
     },
     {
       "id": "GOT-05",
@@ -123,7 +127,8 @@
         47818019055
       ],
       "active_stage": 1200,
-      "active_job_id": 146805702384
+      "active_job_id": 146805702384,
+      "resume_checkpoint_validation": "Restore verified step-1000 checkpoint completed successfully in recovery job; step-1200 active."
     },
     {
       "id": "GOT-06",
@@ -137,7 +142,8 @@
       "target_step": 4200,
       "status": "running",
       "started_at": "2026-12-07T12:17:09Z",
-      "active_stage": 600
+      "active_stage": 600,
+      "active_job_id": 146743631617
     },
     {
       "id": "GOT-07",
@@ -149,9 +155,10 @@
       "start_step": 0,
       "last_completed_stage": 200,
       "target_step": 4200,
-      "status": "running",
+      "status": "queued",
       "started_at": "2026-12-07T12:20:21Z",
-      "active_stage": 400
+      "active_stage": 400,
+      "active_job_id": 146702849195
     },
     {
       "id": "GOT-08",
@@ -167,7 +174,8 @@
       "started_at": "2026-12-07T12:24:17Z",
       "active_stage": 600,
       "last_success_job_id": 146699807422,
-      "last_success_at": "2026-12-07T16:38:12Z"
+      "last_success_at": "2026-12-07T16:38:12Z",
+      "active_job_id": 146802646662
     },
     {
       "id": "GOT-09",
@@ -181,7 +189,8 @@
       "target_step": 4200,
       "status": "running",
       "started_at": "2026-12-07T12:24:25Z",
-      "active_stage": 600
+      "active_stage": 600,
+      "active_job_id": 146763776051
     },
     {
       "id": "ESP-01",
@@ -205,7 +214,8 @@
         "expired": false,
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
-      }
+      },
+      "active_job_id": 146766130088
     },
     {
       "id": "ESP-02",
@@ -229,7 +239,8 @@
         "expired": false,
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
-      }
+      },
+      "active_job_id": 146772125097
     },
     {
       "id": "ESP-03",
@@ -253,7 +264,8 @@
         "expired": false,
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
-      }
+      },
+      "active_job_id": 146775452207
     },
     {
       "id": "ESP-04",
@@ -277,7 +289,8 @@
         "expired": false,
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
-      }
+      },
+      "active_job_id": 146761401016
     },
     {
       "id": "ESP-05",
@@ -301,7 +314,8 @@
         "expired": false,
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
-      }
+      },
+      "active_job_id": 146807509145
     },
     {
       "id": "ESP-06",
@@ -325,7 +339,8 @@
         "expired": false,
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
-      }
+      },
+      "active_job_id": 146801365989
     },
     {
       "id": "ESP-07",
@@ -349,7 +364,8 @@
         "expired": false,
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
-      }
+      },
+      "active_job_id": 146796575034
     },
     {
       "id": "ESP-08",
@@ -373,7 +389,8 @@
         "expired": false,
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
-      }
+      },
+      "active_job_id": 146691102020
     },
     {
       "id": "ESP-09",
@@ -397,7 +414,8 @@
         "expired": false,
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
-      }
+      },
+      "active_job_id": 146805119638
     },
     {
       "id": "ESP-10",
@@ -421,7 +439,8 @@
         "expired": false,
         "source_run_id": 47647600891,
         "validation": "Artifact metadata verified; contents must be validated before resume."
-      }
+      },
+      "active_job_id": 146726789222
     },
     {
       "id": "ESP-11",
@@ -438,7 +457,8 @@
       "active_stage": 300,
       "previous_run_ids": [
         47647600891
-      ]
+      ],
+      "active_job_id": 146761107824
     },
     {
       "id": "ESP-12",
@@ -455,7 +475,8 @@
       "failed_job_id": 146634051849,
       "previous_run_ids": [
         47647600891
-      ]
+      ],
+      "failure_diagnosis": "Job ended with exit 143 / runner shutdown signal; whether cancellation was manual or runner-side remains unverified. No post-step checkpoint. Do not restart until provenance is clarified."
     },
     {
       "id": "ESP-13",
@@ -472,7 +493,8 @@
       "failed_job_id": 146634072678,
       "previous_run_ids": [
         47647600891
-      ]
+      ],
+      "failure_diagnosis": "Job ended with exit 143 / runner shutdown signal; whether cancellation was manual or runner-side remains unverified. No post-step checkpoint. Do not restart until provenance is clarified."
     },
     {
       "id": "LB-01",
@@ -1112,7 +1134,9 @@
       "last_completed_stage": 0,
       "target_step": 120,
       "status": "running",
-      "started_at": "2026-12-07T15:52:58Z"
+      "started_at": "2026-12-07T15:52:58Z",
+      "active_stage": 120,
+      "active_job_id": 146744804981
     },
     {
       "id": "LB-08",
@@ -1125,7 +1149,9 @@
       "last_completed_stage": 0,
       "target_step": 120,
       "status": "running",
-      "started_at": "2026-12-07T15:56:47Z"
+      "started_at": "2026-12-07T15:56:47Z",
+      "active_stage": 120,
+      "active_job_id": 146771886043
     },
     {
       "id": "LB-09",
@@ -1139,7 +1165,8 @@
       "target_step": 120,
       "status": "running",
       "started_at": "2026-12-07T16:40:47Z",
-      "active_stage": 120
+      "active_stage": 120,
+      "active_job_id": 146792153521
     },
     {
       "id": "LB-10",
@@ -1192,7 +1219,8 @@
       "target_step": 3000,
       "status": "running",
       "started_at": "2026-12-07T15:21:45Z",
-      "active_stage": 120
+      "active_stage": 120,
+      "active_job_id": 146746728613
     },
     {
       "id": "TOL-01",
@@ -1204,7 +1232,7 @@
       "start_step": 0,
       "last_completed_stage": 0,
       "target_step": 3000,
-      "status": "running",
+      "status": "failed",
       "started_at": "2026-12-07T16:59:03Z",
       "verified_pilot_result": {
         "source_job_id": 146607453023,
@@ -1250,17 +1278,28 @@
         "source_run_id": 47812849405
       },
       "previous_run_ids": [
-        47812849405
+        47812849405,
+        47873109592
       ],
       "pilot_finished_at": "2026-12-07T11:52:47Z",
-      "active_stage": 3000,
       "training_fraction_of_eligible_training_partition": 1,
       "training_types": 593,
       "holdout_types": 138,
       "candidate_ipa_target": 726,
       "seed": 83017,
       "scope": "Self-retrieval; disjoint surface-form holdout; candidate union from both partitions; fresh reproduction gate at step 100.",
-      "active_job_id": 146817610025
+      "active_job_id": 146817610025,
+      "failed_job_id": 146817610025,
+      "failure_observation": {
+        "run_id": 47873109592,
+        "commit": "bd23dfbe862fc93302e376b0564405ee1efb805d",
+        "job_id": 146817610025,
+        "result": "coverage gate passed; training failed before a step checkpoint",
+        "log_error": "RuntimeError: max(): Expected reduction dim to be specified for input.numel() == 0",
+        "source_observation": "Vocabulary writer at reproduction/run_quenya_full_comparison.py line 286 contains a doubled newline escape unlike the working writer at line 197; candidate cause, not yet proven by a passing fix.",
+        "checkpoint_artifact_id": 16084367150,
+        "checkpoint_note": "Only diagnostic artifact; no 3000-step checkpoint."
+      }
     },
     {
       "id": "TOL-02",
@@ -1312,8 +1351,8 @@
       "support_run_ids": [
         47856978052
       ],
-      "last_published_update": 200,
-      "last_published_update_at": "2026-12-07T16:37:25Z",
+      "last_published_update": 256,
+      "last_published_update_at": "2026-12-07T17:12:39Z",
       "first_comparison": {
         "step": 100,
         "audit_c_top10_distributed": 0.020155038759689922,
@@ -1340,7 +1379,13 @@
         }
       ],
       "last_success_at": "2026-12-07T16:52:11Z",
-      "last_success_job_id": 146775803799
+      "last_success_job_id": 146775803799,
+      "latest_partial_artifact": {
+        "id": 16082724529,
+        "name": "gothic6-47851779457-1-s0256-g3",
+        "digest": "sha256:93b61bda26d1695cfef7ec67203a6cd6d1cbcfa83b8933f67e71546dc738f51d",
+        "note": "Partial shard update; block 300 remains active, latest fully completed stage is 200."
+      }
     },
     {
       "id": "TOL-03",
@@ -1352,16 +1397,22 @@
       "start_step": 0,
       "last_completed_stage": 0,
       "target_step": 3000,
-      "status": "running",
+      "status": "failed",
       "started_at": "2026-12-07T16:59:02Z",
-      "active_stage": 3000,
       "training_fraction_of_eligible_training_partition": 1,
       "training_types": 593,
       "holdout_types": 138,
       "candidate_ipa_target": 726,
       "seed": 83017,
       "scope": "Independent reference corpus; no verified paired gold, ranking diagnostics only.",
-      "active_job_id": 146817610291
+      "failed_job_id": 146817610291,
+      "failure_observation": {
+        "run_id": 47873109592,
+        "commit": "bd23dfbe862fc93302e376b0564405ee1efb805d",
+        "job_id": 146817610291,
+        "result": "failed before training; install reference phonetic runtime",
+        "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
+      }
     },
     {
       "id": "TOL-04",
@@ -1373,16 +1424,22 @@
       "start_step": 0,
       "last_completed_stage": 0,
       "target_step": 3000,
-      "status": "running",
+      "status": "failed",
       "started_at": "2026-12-07T16:59:03Z",
-      "active_stage": 3000,
       "training_fraction_of_eligible_training_partition": 1,
       "training_types": 593,
       "holdout_types": 138,
       "candidate_ipa_target": 726,
       "seed": 83017,
       "scope": "Independent reference corpus; no verified paired gold, ranking diagnostics only.",
-      "active_job_id": 146817609658
+      "failed_job_id": 146817609658,
+      "failure_observation": {
+        "run_id": 47873109592,
+        "commit": "bd23dfbe862fc93302e376b0564405ee1efb805d",
+        "job_id": 146817609658,
+        "result": "failed before training; install reference phonetic runtime",
+        "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
+      }
     },
     {
       "id": "TOL-05",
@@ -1394,16 +1451,22 @@
       "start_step": 0,
       "last_completed_stage": 0,
       "target_step": 3000,
-      "status": "running",
+      "status": "failed",
       "started_at": "2026-12-07T16:59:02Z",
-      "active_stage": 3000,
       "training_fraction_of_eligible_training_partition": 1,
       "training_types": 593,
       "holdout_types": 138,
       "candidate_ipa_target": 726,
       "seed": 83017,
       "scope": "Independent reference corpus; no verified paired gold, ranking diagnostics only.",
-      "active_job_id": 146817610158
+      "failed_job_id": 146817610158,
+      "failure_observation": {
+        "run_id": 47873109592,
+        "commit": "bd23dfbe862fc93302e376b0564405ee1efb805d",
+        "job_id": 146817610158,
+        "result": "failed before training; install reference phonetic runtime",
+        "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
+      }
     },
     {
       "id": "TOL-06",
@@ -1415,16 +1478,22 @@
       "start_step": 0,
       "last_completed_stage": 0,
       "target_step": 3000,
-      "status": "running",
+      "status": "failed",
       "started_at": "2026-12-07T16:59:02Z",
-      "active_stage": 3000,
       "training_fraction_of_eligible_training_partition": 1,
       "training_types": 593,
       "holdout_types": 138,
       "candidate_ipa_target": 726,
       "seed": 83017,
       "scope": "Independent reference corpus; no verified paired gold, ranking diagnostics only.",
-      "active_job_id": 146817610159
+      "failed_job_id": 146817610159,
+      "failure_observation": {
+        "run_id": 47873109592,
+        "commit": "bd23dfbe862fc93302e376b0564405ee1efb805d",
+        "job_id": 146817610159,
+        "result": "failed before training; install reference phonetic runtime",
+        "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
+      }
     }
   ],
   "do_not_restart": [
@@ -1463,5 +1532,12 @@
     "completed_definition": "Target job passed; verify artifacts and metrics separately before claiming scientific completion.",
     "blocked_definition": "No autonomous bypass of scientific/numeric acceptance gates.",
     "update_rule": "Read current file and live Actions evidence before project work; reconcile by ID; use optimistic concurrency; preserve all entries and stop decisions; record post-action actual run ID and checkpoint. No unpublished plans."
-  }
+  },
+  "operational_alerts": [
+    {
+      "observed_at": "2026-12-07T17:14:53Z",
+      "issue": "28 GitHub Actions jobs were in_progress across the registered running campaigns and ARC-02 cleanup support run, exceeding the authorized global cap of 20; per-host CPU/RAM utilization is not exposed by the queried Actions API.",
+      "action": "No workflow was launched or retried in this cycle; recheck capacity before any new dispatch."
+    }
+  ]
 }
