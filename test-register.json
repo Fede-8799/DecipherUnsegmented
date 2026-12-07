@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; run/job/artifact reconciliation through 2026-12-07T20:47:26Z; most recent evidence event 2026-12-07T20:37:45Z; snapshot is not atomic",
+  "time_basis": "UTC; run/job/artifact reconciliation through 2026-12-07T20:50:09Z; most recent evidence event 2026-12-07T20:48:20Z; snapshot is not atomic",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -63,7 +63,7 @@
         "peak_rss_mib": 3665.2,
         "all_reported_numeric_metrics_finite": true
       },
-      "active_since": "2026-12-07T18:55:49Z",
+      "active_since": "2026-12-07T20:12:52Z",
       "progress_note": "Step3000 completed with persistent checkpoint/evidence; step3200 job146940085614 remains in_progress since20:12:52Z.",
       "latest_evidence_artifact": {
         "id": 16097174790,
@@ -215,7 +215,7 @@
       ],
       "active_stage": 1800,
       "active_job_id": 146953632028,
-      "resume_checkpoint_validation": "Step-1000 restore succeeded; step-1200 job active. No step-1200 artifact yet.",
+      "resume_checkpoint_validation": "Step1600 checkpoint/evidence artifacts uploaded and completed job passed; step1800 job146953632028 is active. No step1800 artifact yet.",
       "active_since": "2026-12-07T20:32:25Z",
       "latest_evidence_artifact": {
         "id": 16102015552,
@@ -577,7 +577,7 @@
       "completed_eval_stage": 1000,
       "eval_job_id": 146766130330,
       "progress_note": "Train1100 success; train1200 queued. Parent run status queued while child jobs remain live.",
-      "run_status_observation": "Parent workflow status queued; job-level API shows train1100 in_progress.",
+      "run_status_observation": "Parent run reports queued; paginated job API shows four in_progress and eight queued child jobs across the 13-arm campaign.",
       "queued_job_id": 146937069699
     },
     {
@@ -627,7 +627,8 @@
         "name": "epo-long-eval-word-0-1000",
         "digest": "sha256:81fe461fb455695fa76e6a93e38f1052153c40657ea9e4e708e73aaf7719837d",
         "expired": false
-      }
+      },
+      "run_status_observation": "Parent run reports queued; paginated job API shows four in_progress and eight queued child jobs across the 13-arm campaign."
     },
     {
       "id": "ESP-03",
@@ -2322,9 +2323,9 @@
       "run_id": 47883177145,
       "job_selector": "experiment (lat)",
       "start_step": 0,
-      "last_completed_stage": 0,
+      "last_completed_stage": 3000,
       "target_step": 3000,
-      "status": "running",
+      "status": "completed",
       "started_at": "2026-12-07T17:48:30Z",
       "training_fraction_of_eligible_training_partition": 1,
       "training_types": 593,
@@ -2348,9 +2349,33 @@
       "retry_started_at": "2026-12-07T17:48:30Z",
       "repair_commit": "3a1faa8b84f6a306cd29a1f0517e01a1c26a6335",
       "repair_validation": "New run; end-to-end scientific gates pending",
-      "active_job_id": 146853101960,
-      "active_stage": 3000,
-      "progress_note": "Quenya full comparison run47883177145 continues; this arm remains in_progress with no completed stage/checkpoint yet."
+      "active_job_id": null,
+      "active_stage": null,
+      "progress_note": "Job completed at step3000 and checkpoint artifact published. CROSS_REFERENCE_GOLD_UNAVAILABLE; lexical checkpoint hit-count map empty, so this is ranking-only and not a scored paired-gold result.",
+      "last_success_job_id": 146853101960,
+      "last_success_at": "2026-12-07T19:56:20Z",
+      "checkpoint_artifact": {
+        "id": 16097307654,
+        "name": "quenya-full-3000-lat",
+        "digest": "sha256:e7a3d6e3b5325aaefc5407ad8f3b3c0c0d62086e9b1a782b430174bd8aab0681",
+        "expired": false
+      },
+      "latest_verified_metrics": {
+        "step": 3000,
+        "source_job_id": 146853101960,
+        "scope": "Quenya/Latin ranking-only comparison; cross-reference gold unavailable, so no paired accuracy claim",
+        "train_types": 250,
+        "holdout_types": 138,
+        "mean_valid_candidates_train": 540.472,
+        "mean_valid_candidates_holdout": 548.8405797101449,
+        "mean_top1_top2_margin_train": 1.2143612718582153,
+        "mean_top1_top2_margin_holdout": 1.1980452831240669,
+        "total_loss": -2.6573009490966797,
+        "grad_norm": 1.205792784690857,
+        "posterior_spans": 0.934212327003479,
+        "avg_log_probs": 0.27643048763275146,
+        "all_reported_numeric_metrics_finite": true
+      }
     },
     {
       "id": "TOL-05",
@@ -2360,9 +2385,9 @@
       "run_id": 47883177145,
       "job_selector": "experiment (grc)",
       "start_step": 0,
-      "last_completed_stage": 0,
+      "last_completed_stage": 3000,
       "target_step": 3000,
-      "status": "running",
+      "status": "completed",
       "started_at": "2026-12-07T17:48:30Z",
       "training_fraction_of_eligible_training_partition": 1,
       "training_types": 593,
@@ -2386,9 +2411,33 @@
       "retry_started_at": "2026-12-07T17:48:30Z",
       "repair_commit": "3a1faa8b84f6a306cd29a1f0517e01a1c26a6335",
       "repair_validation": "New run; end-to-end scientific gates pending",
-      "active_job_id": 146853101501,
-      "active_stage": 3000,
-      "progress_note": "Quenya full comparison run47883177145 continues; this arm remains in_progress with no completed stage/checkpoint yet."
+      "active_job_id": null,
+      "active_stage": null,
+      "progress_note": "Job completed at step3000 and checkpoint artifact published. CROSS_REFERENCE_GOLD_UNAVAILABLE; lexical checkpoint hit-count map empty, so this is ranking-only and not a scored paired-gold result.",
+      "last_success_job_id": 146853101501,
+      "last_success_at": "2026-12-07T20:47:41Z",
+      "checkpoint_artifact": {
+        "id": 16101149443,
+        "name": "quenya-full-3000-grc",
+        "digest": "sha256:43a11abf0710f72d8b0aaa18be59a3cf0ffc484a02baa52b8772014f7c1894f1",
+        "expired": false
+      },
+      "latest_verified_metrics": {
+        "step": 3000,
+        "source_job_id": 146853101501,
+        "scope": "Quenya/Ancient Greek ranking-only comparison; cross-reference gold unavailable, so no paired accuracy claim",
+        "train_types": 250,
+        "holdout_types": 138,
+        "mean_valid_candidates_train": 477.892,
+        "mean_valid_candidates_holdout": 486.9855072463768,
+        "mean_top1_top2_margin_train": 1.1577609529495239,
+        "mean_top1_top2_margin_holdout": 0.9966903734898221,
+        "total_loss": -2.6920723915100098,
+        "grad_norm": 1.491668701171875,
+        "posterior_spans": 0.9106364846229553,
+        "avg_log_probs": 0.28628796339035034,
+        "all_reported_numeric_metrics_finite": true
+      }
     },
     {
       "id": "TOL-06",
@@ -2511,6 +2560,16 @@
       "observed_at": "2026-12-07T20:47:26Z",
       "issue": "ARC-02 run47851779457 reached block700; the same-sample distributed Audit-C Top10 result is below serial, sampled numeric deltas exceed tolerance and RNG differs.",
       "action": "Recorded checkpoint and negative comparison without changing gates or asserting equivalence. Six block800 rank jobs remain active."
+    },
+    {
+      "observed_at": "2026-12-07T20:50:09Z",
+      "issue": "Latest job-level recount: 25 in_progress and 13 queued jobs in DecipherUnsegmented, above the global 20-runner cap. Four in-progress and eight queued child jobs belong to parent run47647600891 even though its run-level status is queued. NeuroDecipher-1 has no active or queued workflow.",
+      "action": "No workflow launched, canceled, or retried. Do not dispatch while the active job count is above20; child job state is authoritative for capacity, parent queued state is dependency-related."
+    },
+    {
+      "observed_at": "2026-12-07T20:50:09Z",
+      "issue": "TOL-04 Quenya/Latin and TOL-05 Quenya/Ancient Greek reached 3000 and published checkpoints, but both log CROSS_REFERENCE_GOLD_UNAVAILABLE and empty lexical hit-count maps.",
+      "action": "Marked the training stage complete while labeling results ranking-only; do not treat these as scored language accuracy."
     }
   ]
 }
