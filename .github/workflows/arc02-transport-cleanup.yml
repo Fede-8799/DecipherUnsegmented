@@ -1,0 +1,190 @@
+name: ARC-02 progressive transport cleanup
+on:
+  push:
+    branches: ['ops/arc02-artifact-cleanup-20261207']
+    paths: ['.github/workflows/arc02-transport-cleanup.yml']
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: arc02-transport-cleanup-47851779457
+  cancel-in-progress: false
+jobs:
+  cleanup_1:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.final_status.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean only proven-consumed ARC-02 packets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEANUP_MINUTES: '315'
+        run: python -u reproduction/arc02_transport_cleanup.py
+      - id: final_status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api repos/Fede-8799/DecipherUnsegmented/actions/runs/47851779457 --jq .status)
+          if [ "$status" = completed ]; then echo "done=true" >> "$GITHUB_OUTPUT"; else echo "done=false" >> "$GITHUB_OUTPUT"; fi
+  cleanup_2:
+    needs: cleanup_1
+    if: ${{ !cancelled() && needs.cleanup_1.outputs.done != 'true' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.final_status.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean only proven-consumed ARC-02 packets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEANUP_MINUTES: '315'
+        run: python -u reproduction/arc02_transport_cleanup.py
+      - id: final_status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api repos/Fede-8799/DecipherUnsegmented/actions/runs/47851779457 --jq .status)
+          if [ "$status" = completed ]; then echo "done=true" >> "$GITHUB_OUTPUT"; else echo "done=false" >> "$GITHUB_OUTPUT"; fi
+  cleanup_3:
+    needs: cleanup_2
+    if: ${{ !cancelled() && needs.cleanup_2.outputs.done != 'true' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.final_status.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean only proven-consumed ARC-02 packets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEANUP_MINUTES: '315'
+        run: python -u reproduction/arc02_transport_cleanup.py
+      - id: final_status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api repos/Fede-8799/DecipherUnsegmented/actions/runs/47851779457 --jq .status)
+          if [ "$status" = completed ]; then echo "done=true" >> "$GITHUB_OUTPUT"; else echo "done=false" >> "$GITHUB_OUTPUT"; fi
+  cleanup_4:
+    needs: cleanup_3
+    if: ${{ !cancelled() && needs.cleanup_3.outputs.done != 'true' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.final_status.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean only proven-consumed ARC-02 packets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEANUP_MINUTES: '315'
+        run: python -u reproduction/arc02_transport_cleanup.py
+      - id: final_status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api repos/Fede-8799/DecipherUnsegmented/actions/runs/47851779457 --jq .status)
+          if [ "$status" = completed ]; then echo "done=true" >> "$GITHUB_OUTPUT"; else echo "done=false" >> "$GITHUB_OUTPUT"; fi
+  cleanup_5:
+    needs: cleanup_4
+    if: ${{ !cancelled() && needs.cleanup_4.outputs.done != 'true' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.final_status.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean only proven-consumed ARC-02 packets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEANUP_MINUTES: '315'
+        run: python -u reproduction/arc02_transport_cleanup.py
+      - id: final_status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api repos/Fede-8799/DecipherUnsegmented/actions/runs/47851779457 --jq .status)
+          if [ "$status" = completed ]; then echo "done=true" >> "$GITHUB_OUTPUT"; else echo "done=false" >> "$GITHUB_OUTPUT"; fi
+  cleanup_6:
+    needs: cleanup_5
+    if: ${{ !cancelled() && needs.cleanup_5.outputs.done != 'true' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.final_status.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean only proven-consumed ARC-02 packets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEANUP_MINUTES: '315'
+        run: python -u reproduction/arc02_transport_cleanup.py
+      - id: final_status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api repos/Fede-8799/DecipherUnsegmented/actions/runs/47851779457 --jq .status)
+          if [ "$status" = completed ]; then echo "done=true" >> "$GITHUB_OUTPUT"; else echo "done=false" >> "$GITHUB_OUTPUT"; fi
+  cleanup_7:
+    needs: cleanup_6
+    if: ${{ !cancelled() && needs.cleanup_6.outputs.done != 'true' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.final_status.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean only proven-consumed ARC-02 packets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEANUP_MINUTES: '315'
+        run: python -u reproduction/arc02_transport_cleanup.py
+      - id: final_status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api repos/Fede-8799/DecipherUnsegmented/actions/runs/47851779457 --jq .status)
+          if [ "$status" = completed ]; then echo "done=true" >> "$GITHUB_OUTPUT"; else echo "done=false" >> "$GITHUB_OUTPUT"; fi
+  cleanup_8:
+    needs: cleanup_7
+    if: ${{ !cancelled() && needs.cleanup_7.outputs.done != 'true' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.final_status.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean only proven-consumed ARC-02 packets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEANUP_MINUTES: '315'
+        run: python -u reproduction/arc02_transport_cleanup.py
+      - id: final_status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api repos/Fede-8799/DecipherUnsegmented/actions/runs/47851779457 --jq .status)
+          if [ "$status" = completed ]; then echo "done=true" >> "$GITHUB_OUTPUT"; else echo "done=false" >> "$GITHUB_OUTPUT"; fi
+  cleanup_9:
+    needs: cleanup_8
+    if: ${{ !cancelled() && needs.cleanup_8.outputs.done != 'true' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.final_status.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean only proven-consumed ARC-02 packets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEANUP_MINUTES: '315'
+        run: python -u reproduction/arc02_transport_cleanup.py
+      - id: final_status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api repos/Fede-8799/DecipherUnsegmented/actions/runs/47851779457 --jq .status)
+          if [ "$status" = completed ]; then echo "done=true" >> "$GITHUB_OUTPUT"; else echo "done=false" >> "$GITHUB_OUTPUT"; fi
