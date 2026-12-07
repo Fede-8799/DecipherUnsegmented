@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; latest observed event 2026-12-07T16:44:58Z; job snapshot, not an atomic view",
+  "time_basis": "UTC; latest observed event 2026-12-07T16:52:14Z; job snapshot, not an atomic view",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -1247,11 +1247,11 @@
       "run_id": 47851779457,
       "job_selector": "block_",
       "start_step": 0,
-      "last_completed_stage": 100,
+      "last_completed_stage": 200,
       "target_step": 4200,
       "status": "running",
       "started_at": "2026-12-07T15:15:22Z",
-      "active_stage": 200,
+      "active_stage": 300,
       "previous_run_ids": [
         47850921152
       ],
@@ -1285,7 +1285,8 @@
           "name": "gothic6-checkpoint-serial-100"
         }
       ],
-      "active_phase": "Block 200: distributed update published, serial comparison in progress."
+      "last_success_at": "2026-12-07T16:52:11Z",
+      "last_success_job_id": 146775803799
     }
   ],
   "do_not_restart": [
