@@ -197,7 +197,15 @@
       "started_at": "2026-12-06T12:48:49Z",
       "active_stage": 1100,
       "last_success_job_id": 146626580211,
-      "last_success_at": "2026-12-07T15:48:27Z"
+      "last_success_at": "2026-12-07T15:48:27Z",
+      "checkpoint_artifact": {
+        "id": 16076948470,
+        "name": "epo-long-state-base-0-1000",
+        "digest": "sha256:1bd6bf2bae8e42e0530f4d2e18bafa95506c2bbcc3bc12022bee44ca8c987ba5",
+        "expired": false,
+        "source_run_id": 47647600891,
+        "validation": "Artifact metadata verified; contents must be validated before resume."
+      }
     },
     {
       "id": "ESP-02",
@@ -213,7 +221,15 @@
       "started_at": "2026-12-06T12:29:23Z",
       "active_stage": 1100,
       "last_success_job_id": 146682029946,
-      "last_success_at": "2026-12-07T15:56:45Z"
+      "last_success_at": "2026-12-07T15:56:45Z",
+      "checkpoint_artifact": {
+        "id": 16076633369,
+        "name": "epo-long-state-word-0-1000",
+        "digest": "sha256:90807e4d12ecbdbb4d43c41aed1c19798f2b905456018fcbebc2bee462d87999",
+        "expired": false,
+        "source_run_id": 47647600891,
+        "validation": "Artifact metadata verified; contents must be validated before resume."
+      }
     },
     {
       "id": "ESP-03",
@@ -229,7 +245,15 @@
       "started_at": "2026-12-06T13:05:37Z",
       "active_stage": 1300,
       "last_success_job_id": 146695263403,
-      "last_success_at": "2026-12-07T16:01:22Z"
+      "last_success_at": "2026-12-07T16:01:22Z",
+      "checkpoint_artifact": {
+        "id": 16078126808,
+        "name": "epo-long-state-etym-ita-1200",
+        "digest": "sha256:29806eaca5244aa4b046d9fc8db5f645769dec2a88efedd2b14ddcf9c45de6ff",
+        "expired": false,
+        "source_run_id": 47647600891,
+        "validation": "Artifact metadata verified; contents must be validated before resume."
+      }
     },
     {
       "id": "ESP-04",
@@ -245,7 +269,15 @@
       "started_at": "2026-12-06T12:09:16Z",
       "active_stage": 1300,
       "last_success_job_id": 146640402949,
-      "last_success_at": "2026-12-07T15:41:55Z"
+      "last_success_at": "2026-12-07T15:41:55Z",
+      "checkpoint_artifact": {
+        "id": 16077325176,
+        "name": "epo-long-state-etym-fra-1200",
+        "digest": "sha256:c65ef5da6f80524ca649efc598dc16b59cbf2b109ef2597e9eda409823e2faed",
+        "expired": false,
+        "source_run_id": 47647600891,
+        "validation": "Artifact metadata verified; contents must be validated before resume."
+      }
     },
     {
       "id": "ESP-05",
@@ -261,7 +293,15 @@
       "started_at": "2026-12-06T12:09:16Z",
       "active_stage": 1200,
       "last_success_job_id": 146631608203,
-      "last_success_at": "2026-12-07T16:44:58Z"
+      "last_success_at": "2026-12-07T16:44:58Z",
+      "checkpoint_artifact": {
+        "id": 16081822799,
+        "name": "epo-long-state-etym-rom-1100",
+        "digest": "sha256:2faf3f7f8fe01f55c263476eec6593f5685a8165ecb8471c37bbb49b903b2a6a",
+        "expired": false,
+        "source_run_id": 47647600891,
+        "validation": "Artifact metadata verified; contents must be validated before resume."
+      }
     },
     {
       "id": "ESP-06",
@@ -277,7 +317,15 @@
       "started_at": "2026-12-06T12:09:16Z",
       "active_stage": 1200,
       "last_success_job_id": 146642116828,
-      "last_success_at": "2026-12-07T16:36:28Z"
+      "last_success_at": "2026-12-07T16:36:28Z",
+      "checkpoint_artifact": {
+        "id": 16081167200,
+        "name": "epo-long-state-etym-fin-1100",
+        "digest": "sha256:742fe9c994e2edecdc7005c213584b53fb9ab2a5ae4304e8d0d195f92568a4d6",
+        "expired": false,
+        "source_run_id": 47647600891,
+        "validation": "Artifact metadata verified; contents must be validated before resume."
+      }
     },
     {
       "id": "ESP-07",
@@ -293,7 +341,15 @@
       "started_at": "2026-12-06T12:29:41Z",
       "active_stage": 1200,
       "last_success_job_id": 146658498831,
-      "last_success_at": "2026-12-07T16:29:59Z"
+      "last_success_at": "2026-12-07T16:29:59Z",
+      "checkpoint_artifact": {
+        "id": 16080918016,
+        "name": "epo-long-state-etym-lat-1100",
+        "digest": "sha256:a06be007ad82e9eb67bcd70e2b16273507c1f2d409cff53c176cab97d36460c8",
+        "expired": false,
+        "source_run_id": 47647600891,
+        "validation": "Artifact metadata verified; contents must be validated before resume."
+      }
     },
     {
       "id": "ESP-08",
@@ -309,7 +365,15 @@
       "started_at": "2026-12-06T12:09:17Z",
       "active_stage": 1000,
       "last_success_job_id": 146609766832,
-      "last_success_at": "2026-12-07T14:02:31Z"
+      "last_success_at": "2026-12-07T14:02:31Z",
+      "checkpoint_artifact": {
+        "id": 16067643039,
+        "name": "epo-long-state-etym-deu-900",
+        "digest": "sha256:2e2ae0efbd24d5d427cf33e377c1a87b3ea9c68c6829117174c7da8f60a3d7ab",
+        "expired": false,
+        "source_run_id": 47647600891,
+        "validation": "Artifact metadata verified; contents must be validated before resume."
+      }
     },
     {
       "id": "ESP-09",
@@ -325,7 +389,15 @@
       "started_at": "2026-12-06T12:09:17Z",
       "active_stage": 1100,
       "last_success_job_id": 146639771275,
-      "last_success_at": "2026-12-07T16:41:37Z"
+      "last_success_at": "2026-12-07T16:41:37Z",
+      "checkpoint_artifact": {
+        "id": 16082392824,
+        "name": "epo-long-state-etym-rus-1000",
+        "digest": "sha256:53d18ea2342076884e8217e6245f90a419dff4c3fdd95d1335431cae259eca52",
+        "expired": false,
+        "source_run_id": 47647600891,
+        "validation": "Artifact metadata verified; contents must be validated before resume."
+      }
     },
     {
       "id": "ESP-10",
@@ -341,7 +413,15 @@
       "started_at": "2026-12-06T12:09:17Z",
       "active_stage": 1200,
       "last_success_job_id": 146628457341,
-      "last_success_at": "2026-12-07T14:54:08Z"
+      "last_success_at": "2026-12-07T14:54:08Z",
+      "checkpoint_artifact": {
+        "id": 16072347763,
+        "name": "epo-long-state-etym-tur-1100",
+        "digest": "sha256:16ba0a9ceb1fb7c66a8875241bd6b2d514dc4d3df8e222fc8d8a305034285611",
+        "expired": false,
+        "source_run_id": 47647600891,
+        "validation": "Artifact metadata verified; contents must be validated before resume."
+      }
     },
     {
       "id": "ESP-11",
