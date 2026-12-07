@@ -84,7 +84,7 @@
       "started_at": "2026-12-07T12:11:33Z",
       "active_stage": 600,
       "active_job_id": 146854182430,
-      "last_success_job_id": 146854182430,
+      "last_success_job_id": 146769979384,
       "latest_verified_metrics": {
         "step": 200,
         "source_job_id": 146644567288,
@@ -94,7 +94,8 @@
       },
       "active_since": "2026-12-07T16:40:44Z",
       "queued_job_id": null,
-      "progress_note": "Step 600 job is in_progress."
+      "progress_note": "Step 400 completed; step600 job146854182430 is now in_progress.",
+      "last_success_at": "2026-12-07T17:50:05Z"
     },
     {
       "id": "GOT-03",
@@ -1347,7 +1348,7 @@
       "continuation_commit": "4870214314fba8b313299bd2e27a80def1b5d58a",
       "active_job_id": 146912912691,
       "active_since": "2026-12-07T19:25:03Z",
-      "progress_note": "Step240 job active for about two hours; live log unavailable and no newer verified checkpoint than120. Stall suspected but not confirmed.",
+      "progress_note": "Step240 FULL_EVAL/FULL_STAGE_COMPLETE passed and checkpoint artifact verified; step360 job146912912691 active since19:25:03Z. Live log unavailable for current step.",
       "last_success_job_id": 146809868229,
       "last_success_at": "2026-12-07T19:24:55Z",
       "latest_verified_metrics": {
@@ -1878,7 +1879,8 @@
         "dev_diagnostic_top10": 15,
         "loss": 9.96266,
         "grad_norm": 2.13286
-      }
+      },
+      "progress_note": "Step120 checkpoint/metrics verified; step240 job146860469592 remains in_progress since17:59:11Z. Live log unavailable and no step240 checkpoint verified."
     },
     {
       "id": "TOL-01",
@@ -1950,7 +1952,7 @@
       "retry_started_at": "2026-12-07T17:48:30Z",
       "active_job_id": null,
       "active_stage": null,
-      "progress_note": "Quenya self-retrieval full run active; no completed step/checkpoint observed in this run.",
+      "progress_note": "Quenya qya arm reached step3000, passed coverage gate, and uploaded verified artifact; other four language arms in the same workflow remain active.",
       "last_success_job_id": 146853102127,
       "completed_at": "2026-12-07T19:32:50Z"
     },
