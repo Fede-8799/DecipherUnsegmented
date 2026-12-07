@@ -64,13 +64,16 @@
         "all_reported_numeric_metrics_finite": true
       },
       "active_since": "2026-12-07T20:12:52Z",
-      "progress_note": "Step3000 completed with persistent checkpoint/evidence; step3200 job146940085614 remains in_progress since20:12:52Z.",
+      "progress_note": "Step3000 completed with persistent checkpoint/evidence; step3200 job146940085614 remains in_progress since20:12:52Z. User requested stop; do not restart or resume. Cancellation not executed: connector does not expose cancellation; current workflow status in_progress.",
       "latest_evidence_artifact": {
         "id": 16097174790,
         "name": "original-boundary-evidence-3000",
         "digest": "sha256:123f92f75848fb592ce716c9b0d0f81fb1bf09abb15ecbb32bd05392602ec735",
         "expired": false
-      }
+      },
+      "stop_requested": true,
+      "stop_reason": "Explicit user instruction: stop original word boundaries experiment (GOT-01).",
+      "retry_authorized": false
     },
     {
       "id": "GOT-02",
@@ -2495,6 +2498,12 @@
       "repository": "Fede-8799/DecipherUnsegmented",
       "run_id": 47494512417,
       "reason": "stopped",
+      "preserve_artifacts": true
+    },
+    {
+      "repository": "Fede-8799/DecipherUnsegmented",
+      "run_id": 47825994873,
+      "reason": "Explicit user stop request; cancellation pending if still active; do not resume, restart or replace GOT-01.",
       "preserve_artifacts": true
     }
   ],
