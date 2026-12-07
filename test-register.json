@@ -691,7 +691,9 @@
       "previous_run_ids": [
         47647600891
       ],
-      "failure_diagnosis": "Job ended with exit 143 / runner shutdown signal; whether cancellation was manual or runner-side remains unverified. No post-step checkpoint. Do not restart until provenance is clarified."
+      "failure_diagnosis": "Job ended with exit 143 / runner shutdown signal; whether cancellation was manual or runner-side remains unverified. No post-step checkpoint. Do not restart until provenance is clarified.",
+      "retry_authorized": true,
+      "retry_basis": "Explicit retry after runner shutdown; no durable post-step checkpoint."
     },
     {
       "id": "ESP-13",
@@ -709,7 +711,9 @@
       "previous_run_ids": [
         47647600891
       ],
-      "failure_diagnosis": "Job ended with exit 143 / runner shutdown signal; whether cancellation was manual or runner-side remains unverified. No post-step checkpoint. Do not restart until provenance is clarified."
+      "failure_diagnosis": "Job ended with exit 143 / runner shutdown signal; whether cancellation was manual or runner-side remains unverified. No post-step checkpoint. Do not restart until provenance is clarified.",
+      "retry_authorized": true,
+      "retry_basis": "Explicit retry after runner shutdown; no durable post-step checkpoint."
     },
     {
       "id": "LB-01",
@@ -1517,7 +1521,9 @@
       "repair_commit": "a809560485e3880a3d8e64f2f4bfcadb49494391",
       "repair_validation": "python3 -m py_compile passed; isolated writer assertion passed. End-to-end revalidation not yet run.",
       "repair_commit_recorded_at": "2026-12-07T17:16:00Z",
-      "failure_summary": "RuntimeError: max(): reduction on empty tensor"
+      "failure_summary": "RuntimeError: max(): reduction on empty tensor",
+      "retry_authorized": true,
+      "retry_basis": "Explicit retry after correcting preparation errors."
     },
     {
       "id": "TOL-02",
@@ -1531,7 +1537,9 @@
       "target_step": 100,
       "status": "failed",
       "started_at": "2026-12-07T11:43:11Z",
-      "failed_job_id": 146607452647
+      "failed_job_id": 146607452647,
+      "retry_authorized": true,
+      "retry_basis": "Explicit retry; preserve full reachability gate."
     },
     {
       "id": "ARC-01",
@@ -1639,7 +1647,9 @@
         "result": "failed before training; install reference phonetic runtime",
         "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
       },
-      "failure_summary": "Independent reference phonetic runtime installation failed"
+      "failure_summary": "Independent reference phonetic runtime installation failed",
+      "retry_authorized": true,
+      "retry_basis": "Explicit retry after correcting preparation errors."
     },
     {
       "id": "TOL-04",
@@ -1667,7 +1677,9 @@
         "result": "failed before training; install reference phonetic runtime",
         "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
       },
-      "failure_summary": "Independent reference phonetic runtime installation failed"
+      "failure_summary": "Independent reference phonetic runtime installation failed",
+      "retry_authorized": true,
+      "retry_basis": "Explicit retry after correcting preparation errors."
     },
     {
       "id": "TOL-05",
@@ -1695,7 +1707,9 @@
         "result": "failed before training; install reference phonetic runtime",
         "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
       },
-      "failure_summary": "Independent reference phonetic runtime installation failed"
+      "failure_summary": "Independent reference phonetic runtime installation failed",
+      "retry_authorized": true,
+      "retry_basis": "Explicit retry after correcting preparation errors."
     },
     {
       "id": "TOL-06",
@@ -1723,7 +1737,9 @@
         "result": "failed before training; install reference phonetic runtime",
         "log_error": "shell syntax error near unexpected token '--voices'; case statement has no esac before espeak-ng --voices"
       },
-      "failure_summary": "Independent reference phonetic runtime installation failed"
+      "failure_summary": "Independent reference phonetic runtime installation failed",
+      "retry_authorized": true,
+      "retry_basis": "Explicit retry after correcting preparation errors."
     }
   ],
   "do_not_restart": [
