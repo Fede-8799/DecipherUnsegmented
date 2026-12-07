@@ -8,6 +8,9 @@ on:
       previous:
         type: number
         required: true
+      resume_historical:
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -39,6 +42,13 @@ jobs:
           PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl" 2>&1 | tee evidence/install.log
           source "$RUNNER_TEMP/tacl/activate-tacl.sh"
           python reproduction/validate_tacl.py "$RUNNER_TEMP/tacl" "$PWD/evidence/validation/suite"
+      - name: Restore frozen Wulfila input
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin ef4801c16a86d9c6917c7586312cc1cd76995352
+          mkdir -p reproduction/sources
+          git show ef4801c16a86d9c6917c7586312cc1cd76995352:reproduction/sources/wulfila-original.zip > reproduction/sources/wulfila-original.zip
+          echo "1f6498c8f4e31d984543d4e48e9a448f77f531c823cf98aa6618708428074f73  reproduction/sources/wulfila-original.zip" | sha256sum -c -
       - name: Verify identical corpus
         run: |
           set -euo pipefail
@@ -79,6 +89,8 @@ jobs:
       - uses: actions/download-artifact@v4
         if: inputs.target >= 0
         with:
+          github-token: ${{ github.token }}
+          run-id: '47408391662'
           name: original-native-reference-status
           path: reference
       - uses: actions/download-artifact@v4
@@ -87,10 +99,27 @@ jobs:
           name: original-boundary-initial
           path: initial
       - uses: actions/download-artifact@v4
-        if: inputs.previous > 0
+        if: inputs.previous > 0 && !inputs.resume_historical
         with:
           name: original-boundary-state-${{ inputs.previous }}
           path: ${{ runner.temp }}/fresh-store
+      - name: Restore authenticated historical 1800-step checkpoint
+        if: inputs.resume_historical
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$PREVIOUS" = 1800
+          test "$TARGET" = 2000
+          endpoint="repos/$GITHUB_REPOSITORY/actions/artifacts/15920910673"
+          digest=e09b7e2ce7091a24c5000b93ffdf170341137af25777e19c02cb2241c6a12ae9
+          gh api "$endpoint" | jq -e --arg d "sha256:$digest" '.workflow_run.id == 47408391662 and .workflow_run.head_sha == "5a26f0e8d654abc481905ae26f20ec639957a492" and .digest == $d and .expired == false'
+          gh api "$endpoint/zip" > "$RUNNER_TEMP/resume.zip"
+          printf '%s  %s\n' "$digest" "$RUNNER_TEMP/resume.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/fresh-store"
+          unzip -q "$RUNNER_TEMP/resume.zip" -d "$RUNNER_TEMP/fresh-store"
+          (cd "$RUNNER_TEMP/fresh-store" && sha256sum -c SHA256SUMS)
+          jq -e '.completed_steps == 1800' "$RUNNER_TEMP/fresh-store/pilot-status.json"
       - name: Frozen baseline and boundary gate, or serial training block
         run: |
           set -euo pipefail

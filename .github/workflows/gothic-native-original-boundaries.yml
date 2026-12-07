@@ -1,4 +1,4 @@
-name: Gothic Nativo original word boundaries - frozen then fresh 4000
+name: Gothic Nativo original word boundaries - resume 1800 to 4000
 on:
   push:
     branches: [reproduction/gothic-native-original-boundaries]
@@ -10,77 +10,12 @@ concurrency:
   group: gothic-native-original-boundaries
   cancel-in-progress: false
 jobs:
-  frozen:
-    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
-    with:
-      target: -1
-      previous: 0
-  smoke:
-    needs: frozen
-    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
-    with:
-      target: 0
-      previous: 0
-  step_200:
-    needs: smoke
-    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
-    with:
-      target: 200
-      previous: 0
-  step_400:
-    needs: step_200
-    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
-    with:
-      target: 400
-      previous: 200
-  step_600:
-    needs: step_400
-    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
-    with:
-      target: 600
-      previous: 400
-  step_800:
-    needs: step_600
-    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
-    with:
-      target: 800
-      previous: 600
-  step_1000:
-    needs: step_800
-    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
-    with:
-      target: 1000
-      previous: 800
-  step_1200:
-    needs: step_1000
-    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
-    with:
-      target: 1200
-      previous: 1000
-  step_1400:
-    needs: step_1200
-    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
-    with:
-      target: 1400
-      previous: 1200
-  step_1600:
-    needs: step_1400
-    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
-    with:
-      target: 1600
-      previous: 1400
-  step_1800:
-    needs: step_1600
-    uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
-    with:
-      target: 1800
-      previous: 1600
   step_2000:
-    needs: step_1800
     uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
     with:
       target: 2000
       previous: 1800
+      resume_historical: true
   step_2200:
     needs: step_2000
     uses: ./.github/workflows/gothic-native-original-boundaries-stage.yml
