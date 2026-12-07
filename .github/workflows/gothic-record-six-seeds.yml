@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/gothic-record-six-seeds.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: gothic-record-six-seeds
   cancel-in-progress: false
@@ -13,23 +14,30 @@ jobs:
     name: ${{ matrix.profile }}-${{ matrix.seed }}
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 6
       matrix:
         include:
           - seed: 83018
             profile: baseline
+            resume_800: true
           - seed: 83019
             profile: baseline
+            resume_800: true
           - seed: 83020
             profile: baseline
+            resume_800: false
           - seed: 83021
             profile: baseline
+            resume_800: false
           - seed: 83022
             profile: plus
+            resume_800: false
           - seed: 83023
             profile: minus
+            resume_800: false
     uses: ./.github/workflows/gothic-record-replica-chain.yml
     with:
       arm: ${{ matrix.profile }}-${{ matrix.seed }}
       profile: ${{ matrix.profile }}
       seed: ${{ matrix.seed }}
+      resume_800: ${{ matrix.resume_800 }}

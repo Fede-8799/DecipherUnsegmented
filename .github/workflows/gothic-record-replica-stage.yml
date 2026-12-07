@@ -17,8 +17,13 @@ on:
       previous:
         required: true
         type: number
+      restore_historical:
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
+  actions: read
 jobs:
   stage:
     name: ${{ inputs.arm }} / ${{ inputs.target }}
@@ -74,10 +79,30 @@ jobs:
           PY
           test "$(nproc)" -ge 4
       - uses: actions/download-artifact@v4
-        if: inputs.previous > 0
+        if: inputs.previous > 0 && !inputs.restore_historical
         with:
           name: gothic-replica-${{ inputs.arm }}-${{ inputs.previous }}
           path: ${{ runner.temp }}/fresh-store
+      - name: Restore verified historical step 800
+        if: inputs.restore_historical
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$PREVIOUS" = 800
+          case "$SEED" in
+            83018) id=15951906970; digest=827014edc8b75eb95c5170a09c62de3b8438fa322c6340d3396b01743904dbae ;;
+            83019) id=15951384272; digest=16132bf412dc1d9200d5cd06cb49f4f863b839e71228df061186ad6219b7e16b ;;
+            *) exit 1 ;;
+          esac
+          endpoint="https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" "$endpoint/zip" > "$RUNNER_TEMP/historical.zip"
+          echo "$digest  $RUNNER_TEMP/historical.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/fresh-store"
+          unzip -q "$RUNNER_TEMP/historical.zip" -d "$RUNNER_TEMP/fresh-store"
+          (cd "$RUNNER_TEMP/fresh-store" && sha256sum -c SHA256SUMS)
+          jq -e --argjson seed "$SEED" '.completed_steps == 800 and .fresh_replication.seed == $seed and .fresh_replication.profile == "baseline"' "$RUNNER_TEMP/fresh-store/pilot-status.json"
+          echo HISTORICAL_STEP_800_GATE_PASS
       - name: Run gated 200-step stage
         run: |
           set -euo pipefail

@@ -11,10 +11,15 @@ on:
       seed:
         required: true
         type: number
+      resume_800:
+        required: true
+        type: boolean
 permissions:
   contents: read
+  actions: read
 jobs:
   step_200:
+    if: ${{ !inputs.resume_800 }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -23,6 +28,7 @@ jobs:
       previous: 0
       target: 200
   step_400:
+    if: ${{ !inputs.resume_800 }}
     needs: step_200
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
@@ -32,6 +38,7 @@ jobs:
       previous: 200
       target: 400
   step_600:
+    if: ${{ !inputs.resume_800 }}
     needs: step_400
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
@@ -41,6 +48,7 @@ jobs:
       previous: 400
       target: 600
   step_800:
+    if: ${{ !inputs.resume_800 }}
     needs: step_600
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
@@ -51,6 +59,7 @@ jobs:
       target: 800
   step_1000:
     needs: step_800
+    if: ${{ always() && !cancelled() && (needs.step_800.result == 'success' || (inputs.resume_800 && needs.step_800.result == 'skipped')) }}
     uses: ./.github/workflows/gothic-record-replica-stage.yml
     with:
       arm: ${{ inputs.arm }}
@@ -58,6 +67,7 @@ jobs:
       seed: ${{ inputs.seed }}
       previous: 800
       target: 1000
+      restore_historical: ${{ inputs.resume_800 }}
   step_1200:
     needs: step_1000
     uses: ./.github/workflows/gothic-record-replica-stage.yml
