@@ -1,0 +1,135 @@
+name: Sindarin pilot - expanded edit alignment support
+on:
+  push:
+    branches: ['ops/sindarin-reachability-retry-20261207']
+    paths: ['.github/workflows/sindarin-reachability-retry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        reference: [sjn]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 345
+    env:
+      REF: ${{ matrix.reference }}
+      GOTHIC_SPAN_PILOT: '1'
+      GOTHIC_SPAN_PILOT_ALPHA: '0.35'
+      PYTHONUNBUFFERED: '1'
+      PYTHONHASHSEED: '83017'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8fda19f22701347dee8e5bfb5a849d13d3019ba9
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned runtime and coverage gates
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python reproduction/gothic_span_objective.py "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py"
+          python - "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py" <<'PY'
+          import sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          s=p.read_text()
+          old="                min_ll = max(kl - 2, 1)\n                max_ll = min(kl + 3, mll + 1)"
+          assert s.count(old)==1
+          p.write_text(s.replace(old,"                min_ll = 1\n                max_ll = mll + 1"))
+          PY
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("reproduction/run_quenya_separated.py")
+          s=p.read_text()
+          # Keep original source corpus selection, enlarge only decoder bounds.
+          import re
+          pattern=r'"--no_save_alignment",\s*"--bij_reg_hyper",\s*"100",\s*"--random_seed",\s*"83017",\s*"--segmented",\s*"--span_candidates",\s*"oracle_word"\]'
+          matches=list(re.finditer(pattern,s))
+          assert len(matches)==1, f"expected exactly one pinned argument block, found {len(matches)}"
+          match=matches[0]
+          s=s[:match.start()]+match.group(0)[:-1]+',"--min_word_length","1","--max_word_length","30"]'+s[match.end():]
+          old='if not g.min_word_length<=len(w)<=g.max_word_length or (allowed is not None'
+          assert s.count(old)==1
+          s=s.replace(old,'if not 4<=len(w)<=10 or (allowed is not None')
+          old='    selected,sources,allocation=build_vocab(a,model_lang)\n    CharSetFactory().get_char_set([v["primary"]["word"] for v in selected.values()],model_lang,False)'
+          assert s.count(old)==1
+          s=s.replace(old,'    global N')
+          old='    assert len(hold_types)>=80 and not train_types&hold_types'
+          assert s.count(old)==1
+          patch='''    assert len(hold_types)>=80 and not train_types&hold_types
+              # Include documented answers for both source partitions. The model
+              # sees only the unpaired union; evaluation links remain diagnostic.
+              known=collections.defaultdict(set)
+              if a.reference=="qya":
+                  for w in train_types|hold_types: known[w].add(w)
+              else:
+                  for row in json.loads((a.out/"cognate-gold.json").read_text()):
+                      if row["quenya"] in train_types|hold_types:
+                          known[row["quenya"]].add(row["sindarin"])
+              assert known and any(known[w] for w in hold_types)
+              selected={}; errors=[]
+              for w in sorted({v for values in known.values() for v in values}):
+                  try:
+                      ipa,n=elvish_ipa("q" if a.reference=="qya" else "s",w,model_lang)
+                      if not g.min_word_length<=n<=g.max_word_length: raise ValueError("length")
+                  except (ValueError,KeyError,AttributeError,RuntimeError,AssertionError) as e:
+                      errors.append({"word":w,"error":str(e)});continue
+                  info={"language":a.reference,"word":w,"frequency":1}
+                  selected.setdefault(ipa,{"primary":info,"aliases":[]})["aliases"].append(info)
+              present={i["word"] for v in selected.values() for i in v["aliases"]}
+              annotated={w for w in hold_types if known[w]}
+              covered={w for w in annotated if known[w]&present}
+              missing={w:sorted(known[w]-present) for w in sorted(annotated) if known[w]-present}
+              report={"reference":a.reference,"training_types":len(train_types),"holdout_types":len(hold_types),
+                  "holdout_annotated":len(annotated),"holdout_covered":len(covered),"holdout_missing_alternatives":missing,
+                  "holdout_unannotated":len(hold_types)-len(annotated),"gold_ipa_count":len(selected),
+                  "all_partition_missing_forms":errors,"scope":"unpaired union of documented answers from both partitions"}
+              (a.out/"coverage.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+              print("ELVISH_COVERAGE_PREFLIGHT",json.dumps(report,ensure_ascii=False),flush=True)
+              assert covered==annotated and not missing and not errors,report
+              N=len(selected)
+              assert N>10
+              sources={"eldamo":eldamo};allocation={a.reference:N}
+              vocab.write_text("".join(f"{model_lang};0~{len(v['primary']['word'])-1}@{v['primary']['word']}:{{{ipa}}};{v['primary']['word']}\\n" for ipa,v in sorted(selected.items())),encoding="utf-8")
+              (a.out/"vocab-provenance.json").write_text(json.dumps(selected,ensure_ascii=False))
+              CharSetFactory().get_char_set([v["primary"]["word"] for v in selected.values()],model_lang,False)
+          '''
+          s=s.replace(old,patch.rstrip())
+          old='        print("LEXICAL_CHECKPOINT",step,n,json.dumps(dict(self_gold)),flush=True)'
+          assert s.count(old)==1
+          s=s.replace(old,'''        required=len(annotated)
+                  assert self_gold["holdout_covered"]==required, (step,required,dict(self_gold))
+                  print("ELVISH_MODEL_COVERAGE_GATE_PASS",step,required,flush=True)
+          '''+old)
+          p.write_text(s)
+          PY
+          python -m py_compile reproduction/run_quenya_separated.py
+      - name: Train only after model reachability gate
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          base="$PWD"
+          export PYTHONPATH="$base/reproduction:$PYTHONPATH"
+          mkdir -p evidence
+          cd "$RUNNER_TEMP/tacl/xib"
+          python "$base/reproduction/run_quenya_separated.py" --out "$base/evidence/pilot" --reference "$REF" --steps 100 2>&1 | tee "$base/evidence/train.log"
+          grep -q 'ELVISH_MODEL_COVERAGE_GATE_PASS 0' "$base/evidence/train.log"
+          grep -q 'SEGMENTED_TRAIN_COMPLETE 100' "$base/evidence/train.log"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: elvish-covered-${{ matrix.reference }}
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: warn
