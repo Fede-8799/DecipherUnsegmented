@@ -1242,6 +1242,13 @@
         "scope": "Quenya self-retrieval, disjoint surface forms, known word boundaries, unpaired candidate union from both partitions; roots may overlap; no independent distractor vocabulary; not cross-language decipherment",
         "artifact_id": 16057586759,
         "stage_complete_log_verified": true
+      },
+      "checkpoint_artifact": {
+        "id": 16057586759,
+        "digest": "sha256:71482df18d67517e76e0245309bad72ee4e868927b2657122b797b37f36278ac",
+        "name": "elvish-covered-qya",
+        "expired": false,
+        "source_run_id": 47812849405
       }
     },
     {
