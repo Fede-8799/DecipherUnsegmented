@@ -2,7 +2,7 @@
   "schema_version": 1,
   "scope": "Existing public GitHub Actions campaigns only. No unpublished research plans.",
   "snapshot_date": "2026-12-07",
-  "time_basis": "UTC; latest observed event 2026-12-07T16:23:59Z; job snapshot, not an atomic view",
+  "time_basis": "UTC; latest observed event 2026-12-07T16:37:25Z; job snapshot, not an atomic view",
   "progress_basis": "Last successful training-stage job or previously authenticated resume point; validate checkpoint and required metrics before resuming or declaring verified scientific completion. Zero may mean no completed stage, not no live updates.",
   "tests": [
     {
@@ -207,11 +207,13 @@
       "run_id": 47647600891,
       "job_selector": "campaign (etym-fin,",
       "start_step": 0,
-      "last_completed_stage": 1000,
+      "last_completed_stage": 1100,
       "target_step": 3000,
-      "status": "running",
+      "status": "queued",
       "started_at": "2026-12-06T12:09:16Z",
-      "active_stage": 1100
+      "active_stage": 1200,
+      "last_success_job_id": 146642116828,
+      "last_success_at": "2026-12-07T16:36:28Z"
     },
     {
       "id": "ESP-07",
@@ -221,11 +223,13 @@
       "run_id": 47647600891,
       "job_selector": "campaign (etym-lat,",
       "start_step": 0,
-      "last_completed_stage": 1000,
+      "last_completed_stage": 1100,
       "target_step": 3000,
-      "status": "running",
+      "status": "queued",
       "started_at": "2026-12-06T12:29:41Z",
-      "active_stage": 1100
+      "active_stage": 1200,
+      "last_success_job_id": 146658498831,
+      "last_success_at": "2026-12-07T16:29:59Z"
     },
     {
       "id": "ESP-08",
@@ -559,6 +563,33 @@
       ],
       "support_run_ids": [
         47856978052
+      ],
+      "last_published_update": 200,
+      "last_published_update_at": "2026-12-07T16:37:25Z",
+      "first_comparison": {
+        "step": 100,
+        "audit_c_top10_distributed": 0.020155038759689922,
+        "audit_c_top10_serial": 0.021705426356589147,
+        "denominator": 645,
+        "scope": "training sample diagnostic",
+        "numeric_updates_observed": 100,
+        "gradient_elements_outside_tolerance_total": 339408,
+        "weight_elements_outside_tolerance_total": 343836,
+        "source_job_id": 146742073382
+      },
+      "checkpoint_artifacts": [
+        {
+          "id": 16077932633,
+          "name": "gothic6-diagnostics-100"
+        },
+        {
+          "id": 16077721311,
+          "name": "gothic6-checkpoint-distributed-100"
+        },
+        {
+          "id": 16077673049,
+          "name": "gothic6-checkpoint-serial-100"
+        }
       ]
     }
   ],
