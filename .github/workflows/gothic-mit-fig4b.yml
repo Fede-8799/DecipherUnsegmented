@@ -369,12 +369,12 @@ jobs:
               mapping={"tx":"tʃ","tz":"ts̻","ts":"ts̺","tt":"c","dd":"ɟ","ñ":"ɲ","ll":"ʎ","rr":"r","r":"ɾ","x":"ʃ","z":"s̻","s":"s̺","j":"j","g":"ɡ"}
               return re.sub("|".join(sorted(mapping,key=len,reverse=True)),lambda m:mapping[m[0]],w)
           def latin(w):
-              return latin_transcriber.transcribe(w)
+              return latin_transcriber.transcribe(w).replace(chr(39),"")
           latin_mode="Epitran" if raw.get("lat") else "CLTK Classical Latin alternative (Epitran lat-Latn unavailable)"
           latin_transcriber=None
           if not raw.get("lat"):
               from cltk.phonology.latin.transcription import Transcriber
-              latin_transcriber=Transcriber("Allen","Classical")
+              latin_transcriber=Transcriber(dialect="Classical",reconstruction="Allen")
               for sample in ("mercatur","amicus","dominus"):
                   v=latin(sample)
                   assert isinstance(v,str) and v.strip("[]/ "), (sample,v)
