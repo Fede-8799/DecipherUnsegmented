@@ -136,8 +136,9 @@ jobs:
           curl -fLsS --retry 3 'https://kaikki.org/dictionary/Old%20English/kaikki.org-dictionary-OldEnglish.jsonl' -o "$root/ang.jsonl"
           curl -fLsS --retry 3 'https://kaikki.org/dictionary/Proto-West%20Germanic/kaikki.org-dictionary-ProtoWestGermanic.jsonl' -o "$root/pwg.jsonl"
           curl -fLsS --retry 3 'https://kaikki.org/dictionary/Gothic/kaikki.org-dictionary-Gothic.jsonl' -o "$root/got.jsonl"
+          curl -fLsS --retry 3 'https://kaikki.org/dictionary/Old%20Norse/kaikki.org-dictionary-OldNorse.jsonl' -o "$root/non.jsonl"
           curl -fLsS --retry 3 'https://www.sussex.ac.uk/webteam/gateway/file.php?name=lxwp23-08-edb.pdf&site=1' -o "$root/trask.pdf"
-          sha256sum "$root"/{ang.jsonl,pwg.jsonl,got.jsonl,trask.pdf} > evidence/extra-source-hashes.txt
+          sha256sum "$root"/{ang.jsonl,pwg.jsonl,got.jsonl,non.jsonl,trask.pdf} > evidence/extra-source-hashes.txt
           python -m pip install PyMuPDF==1.25.5 epitran==1.26.0 panphon==0.22.2 setuptools==80.9.0 uv==0.13.9
           python -m pip check
           python - <<'SMOKE'
@@ -151,6 +152,9 @@ jobs:
           SMOKE
           uv python install 3.8.20
           PYTHON38="$(uv python find 3.8.20)" bash reproduction/install_tacl.sh "$root/tacl"
+          "$root/tacl/venv/bin/python" -m pip install greek-accentuation==1.2.0
+          "$root/tacl/venv/bin/python" -c 'import greek_accentuation; print("LEGACY_ACCENTUATION_GATE_PASS")'
+          "$root/tacl/venv/bin/python" -m pip freeze --all > evidence/legacy-installed.txt
           python -m pip download --no-deps cltk==1.0.4 -d "$root/cltk-stem"
           python - <<'PY'
           import os, json, csv, re, runpy, unicodedata, zipfile, sys, types
@@ -211,6 +215,31 @@ jobs:
               if len(s)>=4:evidence[s].update(gs)
           for s,gs in evidence.items():pools["ang"][s]=max(pools["ang"][s],sum(freq[g] for g in gs))
           (out/"ang-cognate-evidence.json").write_text(json.dumps({s:sorted(gs) for s,gs in evidence.items()},ensure_ascii=False))
+          # Supplement Norse only through explicitly documented cognates to attested Gothic.
+          # No lexical similarity, random fillers or accuracy-based candidate selection.
+          ne=defaultdict(set)
+          def cognates(e,code):
+              return {norm(t.get("args",{}).get("2","")) for t in e.get("etymology_templates",[]) if t.get("name") in {"cog","cognate"} and t.get("args",{}).get("1")==code}-{""}
+          for e in entries(root/"non.jsonl"):
+              if e.get("lang_code")!="non":continue
+              gs={got(w) for w in cognates(e,"got")}&freq.keys()
+              if gs:ne[norm(e.get("word"))].update(gs)
+          for e in entries(root/"got.jsonl"):
+              g=got(e.get("word"))
+              if g not in freq:continue
+              for w in cognates(e,"non"):ne[w].add(g)
+          norse_evidence=defaultdict(set)
+          for w,gs in ne.items():
+              w=unicodedata.normalize("NFC",w)
+              if not re.fullmatch(r"[a-záéíóúýæöøǫœðþǿ]+",w):continue
+              try:s=fs["get_on_stem"](w).split("@",1)[1].split(":",1)[0]
+              except Exception:continue
+              if len(s)>=4:norse_evidence[s].update(gs)
+          original_norse=set(pools["non"])
+          for s,gs in norse_evidence.items():
+              pools["non"][s]=max(pools["non"][s],sum(freq[g] for g in gs))
+          (out/"non-cognate-evidence.json").write_text(json.dumps({s:sorted(gs) for s,gs in norse_evidence.items()},ensure_ascii=False))
+          print("NORSE_SUPPLEMENT",json.dumps(dict(explicit_cognate_forms=len(ne),new_stems=len(set(pools["non"])-original_norse),total=len(pools["non"]))),flush=True)
           # Load the published CLTK Schinke implementation and its stop list from the wheel.
           wheel=next((root/"cltk-stem").glob("*.whl"))
           with zipfile.ZipFile(wheel) as z:
@@ -317,6 +346,7 @@ jobs:
           import inspect
           print("CLTK_NORSE_API",[(n,str(inspect.signature(getattr(tr,n)))) for n in ("text_to_phonetic_representation","transcribe","main") if callable(getattr(tr,n,None))],flush=True)
           def norse(w):
+              w=unicodedata.normalize("NFC",w)
               for name in ("text_to_phonetic_representation","transcribe","main"):
                   fn=getattr(tr,name,None)
                   if not callable(fn):continue
@@ -339,28 +369,42 @@ jobs:
               mapping={"tx":"tʃ","tz":"ts̻","ts":"ts̺","tt":"c","dd":"ɟ","ñ":"ɲ","ll":"ʎ","rr":"r","r":"ɾ","x":"ʃ","z":"s̻","s":"s̺","j":"j","g":"ɡ"}
               return re.sub("|".join(sorted(mapping,key=len,reverse=True)),lambda m:mapping[m[0]],w)
           def latin(w):
+              return latin_transcriber.transcribe(w)
+          latin_mode="Epitran" if raw.get("lat") else "CLTK Classical Latin alternative (Epitran lat-Latn unavailable)"
+          latin_transcriber=None
+          if not raw.get("lat"):
               from cltk.phonology.latin.transcription import Transcriber
-              return Transcriber("Allen","Classical").transcribe(w)
+              latin_transcriber=Transcriber("Allen","Classical")
+              for sample in ("mercatur","amicus","dominus"):
+                  v=latin(sample)
+                  assert isinstance(v,str) and v.strip("[]/ "), (sample,v)
+                  print("LATIN_CLTK_SMOKE",sample,v,flush=True)
+          print("LATIN_METHOD",latin_mode,flush=True)
           report={}
           for code,pool in pools.items():
-              errors=Counter();ipa={}
-              method={"pgm":"prior reconstructed rule-based Ringe proxy","non":"CLTK","ang":"CLTK","eus":"broad rule-based modern Basque; all primary Trask headwords"}.get(code,"Epitran")
+              errors=Counter();ipa={};rejected=[];above10=0
+              method={"pgm":"prior reconstructed rule-based Ringe proxy","non":"CLTK","ang":"CLTK","eus":"broad rule-based modern Basque; all primary Trask headwords"}.get(code,latin_mode if code=="lat" else "Epitran")
               for w,n in sorted(pool.items(),key=lambda x:(-x[1],x[0])):
                   try:
                       if code=="pgm":p=strip_diacritics(w).translate(PG_IPA)
                       elif code=="non":p=norse(w)
                       elif code=="ang":p=oe(w)
                       elif code=="eus":p=basque(w)
+                      elif code=="lat" and not raw.get("lat"):p=latin(w)
                       elif code in raw:p=raw[code][w]
-                      elif code=="lat":
-                          p=latin(w);method="CLTK Classical Latin alternative to unavailable Epitran"
                       else:raise ValueError("missing converter")
                       p=str(p).strip("[]/ ").replace("g","ɡ").replace(":","ː").replace("ˈ","").replace("ˌ","").replace(".","").replace("lˠ","l")
                       if not p or " " in p:raise ValueError("empty or multiword IPA")
                       canonical,size=check_ipa(code,p)
-                      if not canonical or not 4<=size<=10:raise ValueError("IPA invalid or outside 4–10 unit window")
+                      if not canonical or size<4:raise ValueError("IPA invalid or shorter than four units")
+                      if size>10:above10+=1
                       ipa.setdefault(canonical,(w,n,size))
-                  except Exception as e:errors[type(e).__name__+": "+str(e)[:120]]+=1
+                  except Exception as e:
+                      reason=type(e).__name__+": "+str(e)[:120]
+                      errors[reason]+=1
+                      rejected.append((w,n,reason))
+              with (out/"ipa"/(code+"-rejected.tsv")).open("w") as f:
+                  wr=csv.writer(f,delimiter="\t");wr.writerow(["stem","frequency_or_evidence","reason"]);wr.writerows(rejected)
               # Retain entire validated pool; candidate target is a separate deterministic selection.
               selected=list(ipa.items())[:targets[code]]
               if code=="eus":
@@ -369,10 +413,14 @@ jobs:
                   wr=csv.writer(f,delimiter="\t");wr.writerow(["ipa","stem","frequency_or_evidence","ipa_length"]);wr.writerows((k,*v) for k,v in ipa.items())
               file=out/"ipa"/(code+"-selected.stems")
               file.write_text("".join(stem(code,v[0],v[0],0,k)+"\n" for k,v in selected),encoding="utf8")
-              report[code]=dict(orthographic_pool=len(pool),valid_unique_ipa=len(ipa),selected=len(selected),target=targets[code],method=method,errors=dict(errors.most_common(8)),sha256=hashlib.sha256(file.read_bytes()).hexdigest(),status="target_met" if len(selected)==targets[code] else "shortfall")
+              report[code]=dict(orthographic_pool=len(pool),valid_unique_ipa=len(ipa),valid_unique_ipa_4_to_10=sum(4<=v[2]<=10 for v in ipa.values()),accepted_forms_above_10=above10,selected_above_10=sum(v[2]>10 for k,v in selected),selected=len(selected),target=targets[code],method=method,errors=dict(errors.most_common(8)),sha256=hashlib.sha256(file.read_bytes()).hexdigest(),status="target_met" if len(selected)==targets[code] else "shortfall")
           (out/"ipa-validation.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
           print("FIG4B_IPA_GATE",json.dumps(report,ensure_ascii=False),flush=True)
+          frozen=dict(protocol="Independent reconstruction; minimum four IPA units; no maximum vocabulary length; model span settings unchanged",reference="Luo et al. 2021 Appendix A.2/A.3",exact_original_lists=False,latin_method=latin_mode,training_started=False,all_targets_met=all(v["status"]=="target_met" for v in report.values()),lexica=report)
+          (out/"frozen-lexica-manifest.json").write_text(json.dumps(frozen,ensure_ascii=False,indent=2))
+          print("ALL_LEXICON_TARGETS_MET",frozen["all_targets_met"],flush=True)
           print("TRAINING_NOT_STARTED; exact original lists unavailable; inspect all shortfalls and method deviations")
+          assert frozen["all_targets_met"], "Vocabulary dimension gate failed; see uploaded evidence"
           PY
       - uses: actions/upload-artifact@v4
         if: always()
