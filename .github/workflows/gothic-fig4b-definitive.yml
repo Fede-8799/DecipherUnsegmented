@@ -13,41 +13,35 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        with:
-          path: campaign
-      - uses: actions/checkout@v4
-        with:
-          ref: aa5db31d719797aeca9c40462c922829168b6294
-          path: runtime
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install pinned original decoder
-        run: |
-          set -euo pipefail
-          python -m pip install uv==0.13.9
-          uv python install 3.8.20
-          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
-          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
-          python -m py_compile campaign/reproduction/run_gothic_fig4b_definitive.py
       - uses: actions/download-artifact@v4
         with:
-          name: gothic-mit-fig4b-data-reconstruction
-          run-id: 48032297519
+          name: fig4b-frozen-inputs
+          run-id: 48034316434
           github-token: ${{ github.token }}
-          path: source-data
-      - name: Freeze all eight decoder-compatible vocabularies and identical Gothic corpus
+          path: inputs
+      - name: Verify and reuse the immutable validated corpus and lexica
         run: |
-          set -euo pipefail
-          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
-          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
-          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
-          python campaign/reproduction/run_gothic_fig4b_definitive.py --mode prepare --source source-data --out inputs
+          python - <<'PY'
+          import json,hashlib,pathlib,csv
+          p=pathlib.Path("inputs")
+          m=json.loads((p/"manifest.json").read_text())
+          sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
+          assert m["source_run"]==48032297519 and m["source_artifact"]==16153619825
+          assert m["source_input"]=="text" and not m["segmented"] and not m["known_gold"]
+          assert sha(p/"corpus.tsv")==m["corpus_sha256"]
+          with (p/"corpus.tsv").open() as f:
+              rows=list(csv.DictReader(f,delimiter="\t"))
+          assert len(rows)==3879 and sum(len(r["lost_token"].split(";")[1]) for r in rows)==245798
+          targets=dict(pgm=613,non=529,ang=627,lat=600,spa=600,hun=600,tur=600,eus=600)
+          for code,n in targets.items():
+              f=p/(code+".stems")
+              assert sha(f)==m["lexica"][code]["sha256"]
+              assert len(f.read_text().splitlines())==n==m["lexica"][code]["size"]
+          print("FIG4B_REUSED_FROZEN_INPUT_GATE_PASS",sha(p/"manifest.json"),flush=True)
+          PY
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: fig4b-frozen-inputs
           path: inputs/
