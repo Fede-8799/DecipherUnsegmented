@@ -9,14 +9,14 @@ permissions:
   actions: read
 concurrency:
   group: gothic-fig4b-original-config-replicas
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   replicate:
     runs-on: ubuntu-22.04
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 30
       matrix:
         reference: [pgm, non, ang, eus, tur]
         seed: [83017, 83018, 83019, 83020, 83021]
