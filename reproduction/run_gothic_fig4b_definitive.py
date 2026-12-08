@@ -112,6 +112,16 @@ def prepare(source,out):
     print("FIG4B_FROZEN_INPUT_GATE",json.dumps(report,ensure_ascii=False),flush=True)
 
 def train_or_eval(a):
+    # dev_misc records the current git HEAD during initiate(). The workflow
+    # uses sibling checkouts, so its initial cwd is not a git worktree.
+    import subprocess
+    a.inputs=a.inputs.resolve()
+    a.out=a.out.resolve()
+    if a.resume is not None:a.resume=a.resume.resolve()
+    os.chdir(Path(__file__).resolve().parents[1])
+    commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    print("FIG4B_GIT_CONTEXT_GATE",os.getcwd(),commit,flush=True)
+    assert len(commit)==40
     a.out.mkdir(parents=True,exist_ok=True)
     manifest=json.loads((a.inputs/"manifest.json").read_text())
     vocab=a.inputs/(a.reference+".stems")
