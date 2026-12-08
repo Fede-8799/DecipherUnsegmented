@@ -1,0 +1,267 @@
+name: Gothic Figure 4b original configs and 50 independent replicas
+on:
+  push:
+    branches: [research/gothic-fig4b-original-config-replicas-20261208]
+    paths: [.github/workflows/gothic-fig4b-original-config-replicas.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gothic-fig4b-original-config-replicas
+  cancel-in-progress: false
+jobs:
+  replicate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        reference: [pgm, non, ang, eus, tur]
+        seed: [83017, 83018, 83019, 83020, 83021]
+        cost: [0, 10]
+    env:
+      REF: ${{ matrix.reference }}
+      SEED: ${{ matrix.seed }}
+      COST: ${{ matrix.cost }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned original decoder
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/run_gothic_fig4b_original_config_replicas.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          run-id: 48035069605
+          github-token: ${{ github.token }}
+          path: inputs
+      - name: Verify frozen inputs and apply validated threshold compatibility fix
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          # Upstream threshold branch treats LogTensor as an ordinary tensor.
+          # Use the stored log probabilities and preserve the log-domain type.
+          q=Path(os.environ['RUNNER_TEMP'])/'tacl/xib/xib/model/extract_model.py'
+          source=q.read_text()
+          old="avg = p_x_yz.gather('vocab', best_vocab) / len_range.align_as(best_vocab)"
+          new="avg = p_x_yz.storage.gather('vocab', best_vocab) / len_range.align_as(best_vocab)"
+          old_mask="log_probs = torch.where(avg > self.cut_off, log_probs, torch.zeros_like(log_probs).fill_(-9999.9))"
+          new_mask="log_probs = LogTensor(torch.where(avg > self.cut_off, log_probs.storage, torch.full_like(log_probs.storage, -9999.9)), log_probs.sign)"
+          assert source.count(old)==1 and source.count(old_mask)==1
+          q.write_text(source.replace(old,new).replace(old_mask,new_mask))
+          import hashlib,json
+          manifest=Path("inputs/manifest.json")
+          assert hashlib.sha256(manifest.read_bytes()).hexdigest()=="806b861bf0d10da1fcd576b084b1d665e87780e063235005528faac0db37e8e6"
+          PY
+          python -m py_compile "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py" campaign/reproduction/run_gothic_fig4b_original_config_replicas.py
+      - name: Disposable native-config preflight
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python campaign/reproduction/run_gothic_fig4b_original_config_replicas.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode preflight --out preflight 2>&1 | tee preflight.log
+          grep -q "FIG4B_SMOKE_GATE_PASS $REF" preflight.log
+      - name: Train 0 to 500
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python campaign/reproduction/run_gothic_fig4b_original_config_replicas.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode train --out stage-500 --start 0 --stop 500 2>&1 | tee train-500.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 500" train-500.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: state-${{ matrix.reference }}-${{ matrix.seed }}-${{ matrix.cost }}-500
+          path: |
+            stage-500/checkpoint.pt
+            stage-500/status.json
+            train-500.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Train 500 to 1000
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python campaign/reproduction/run_gothic_fig4b_original_config_replicas.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode train --out stage-1000 --start 500 --stop 1000 --resume stage-500/checkpoint.pt 2>&1 | tee train-1000.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 1000" train-1000.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: state-${{ matrix.reference }}-${{ matrix.seed }}-${{ matrix.cost }}-1000
+          path: |
+            stage-1000/checkpoint.pt
+            stage-1000/status.json
+            train-1000.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Train 1000 to 1500
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python campaign/reproduction/run_gothic_fig4b_original_config_replicas.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode train --out stage-1500 --start 1000 --stop 1500 --resume stage-1000/checkpoint.pt 2>&1 | tee train-1500.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 1500" train-1500.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: state-${{ matrix.reference }}-${{ matrix.seed }}-${{ matrix.cost }}-1500
+          path: |
+            stage-1500/checkpoint.pt
+            stage-1500/status.json
+            train-1500.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Train 1500 to 2000
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python campaign/reproduction/run_gothic_fig4b_original_config_replicas.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode train --out stage-2000 --start 1500 --stop 2000 --resume stage-1500/checkpoint.pt 2>&1 | tee train-2000.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 2000" train-2000.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: state-${{ matrix.reference }}-${{ matrix.seed }}-${{ matrix.cost }}-2000
+          path: |
+            stage-2000/checkpoint.pt
+            stage-2000/status.json
+            train-2000.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Train 2000 to 2500
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python campaign/reproduction/run_gothic_fig4b_original_config_replicas.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode train --out stage-2500 --start 2000 --stop 2500 --resume stage-2000/checkpoint.pt 2>&1 | tee train-2500.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 2500" train-2500.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: state-${{ matrix.reference }}-${{ matrix.seed }}-${{ matrix.cost }}-2500
+          path: |
+            stage-2500/checkpoint.pt
+            stage-2500/status.json
+            train-2500.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Train 2500 to 3000
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python campaign/reproduction/run_gothic_fig4b_original_config_replicas.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode train --out stage-3000 --start 2500 --stop 3000 --resume stage-2500/checkpoint.pt 2>&1 | tee train-3000.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 3000" train-3000.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: state-${{ matrix.reference }}-${{ matrix.seed }}-${{ matrix.cost }}-3000
+          path: |
+            stage-3000/checkpoint.pt
+            stage-3000/status.json
+            train-3000.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Evaluate both original shards at step 3000
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          for shard in 0 1; do
+            python campaign/reproduction/run_gothic_fig4b_original_config_replicas.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode eval --out "eval-$shard" --start 3000 --resume stage-3000/checkpoint.pt --shard "$shard" --shards 2 2>&1 | tee "eval-$shard.log"
+            grep -q "FIG4B_EVAL_COMPLETE $REF $shard" "eval-$shard.log"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: curve-${{ matrix.reference }}-${{ matrix.seed }}-${{ matrix.cost }}
+          path: |
+            eval-*/curve.json
+            eval-*/decoded-spans.jsonl
+            eval-*.log
+            preflight.log
+          if-no-files-found: warn
+          retention-days: 30
+  aggregate:
+    needs: replicate
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: curve-*
+          path: curves
+      - name: Aggregate paired replicas without selecting favorable languages
+        run: |
+          python -m pip install matplotlib
+          python - <<'PY'
+          import csv,json,pathlib,statistics,itertools
+          import matplotlib.pyplot as plt
+          refs=("pgm","non","ang","eus","tur")
+          ts=(1.,.9,.8,.7,.6,.5,.4,.3)
+          root=pathlib.Path("curves")
+          out=pathlib.Path("results");out.mkdir()
+          rows=[];missing=[]
+          for ref,seed,cost in itertools.product(refs,range(83017,83022),(0,10)):
+              p=root/f"curve-{ref}-{seed}-{cost}"
+              paths=[p/f"eval-{i}"/"curve.json" for i in (0,1)]
+              if not all(x.exists() for x in paths):
+                  missing.append([ref,seed,cost]);continue
+              a=[json.loads(x.read_text()) for x in paths]
+              assert all(x["reference"]==ref and x["seed"]==seed and x["initial_cost"]==cost and x["step"]==3000 for x in a)
+              den=sum(x["characters"] for x in a)
+              assert den==245798 and sum(x["chunks"] for x in a)==3879
+              assert a[0]["manifest_sha"]==a[1]["manifest_sha"]=="806b861bf0d10da1fcd576b084b1d665e87780e063235005528faac0db37e8e6"
+              for t in ts:
+                  n=sum(x["covered"][str(t)] for x in a)
+                  assert 0<=n<=den
+                  rows.append((ref,seed,cost,t,n,den,n/den))
+          with (out/"all_replicas.csv").open("w") as f:
+              w=csv.writer(f);w.writerow(["language","seed","initial_cost","threshold","covered","total","coverage"]);w.writerows(rows)
+          summaries=[]
+          for ref,cost,t in itertools.product(refs,(0,10),ts):
+              vals=[x[-1] for x in rows if x[0]==ref and x[2]==cost and x[3]==t]
+              if vals:summaries.append((ref,cost,t,len(vals),statistics.mean(vals),statistics.median(vals),statistics.stdev(vals) if len(vals)>1 else None,max(vals),min(vals)))
+          with (out/"summary.csv").open("w") as f:
+              w=csv.writer(f);w.writerow(["language","initial_cost","threshold","n","mean","median","sample_sd","maximum","minimum"]);w.writerows(summaries)
+          for cost in (0,10):
+              plt.figure()
+              for ref in refs:
+                  r=[x for x in summaries if x[0]==ref and x[1]==cost]
+                  if r:plt.plot([x[2] for x in r],[x[4] for x in r],label=ref)
+              plt.xlim(1,.3);plt.ylim(bottom=0);plt.xlabel("Threshold");plt.ylabel("Mean character coverage");plt.legend()
+              plt.savefig(out/f"mean-cost-{cost}.png",dpi=180,bbox_inches="tight");plt.close()
+          (out/"completion.json").write_text(json.dumps({"complete":50-len(missing),"missing":missing},indent=2))
+          print("REPLICA_COMPLETION",50-len(missing),"/50")
+          assert not missing, missing
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-original-config-replica-results
+          path: results/
+          if-no-files-found: error
+          retention-days: 30
