@@ -1,0 +1,238 @@
+name: Latin Naibbe known-answer control (no Voynich)
+on:
+  push:
+    branches: [research/latin-naibbe-control-20261208]
+    paths: [.github/workflows/latin-naibbe-control.yml]
+  workflow_dispatch:
+    inputs:
+      run_pilot:
+        description: Run actual 100-step pilot after passing smoke gates
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: latin-naibbe-control
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned decoder runtime
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/prepare_latin_naibbe_control.py
+      - name: Retrieve original published cipher and independent Latin data
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          fetch() {
+            git init -q "$1"
+            git -C "$1" fetch --quiet --depth 1 "$2" "$3"
+            git -C "$1" checkout --quiet --detach FETCH_HEAD
+            test "$(git -C "$1" rev-parse HEAD)" = "$3"
+          }
+          fetch naibbe https://github.com/greshko/naibbe-cipher.git 5145f526b52741a6dca14201147f687e62c7162e
+          fetch latin https://github.com/UniversalDependencies/UD_Latin-Perseus.git 1e7ccf28653543f8569c041fbdd9e70f9ab9e352
+          python -m pip install greek-accentuation==1.2.0
+          export CLTK_DATA_DIR="$HOME/cltk_data"
+          models="$CLTK_DATA_DIR/latin/model/latin_models_cltk"
+          mkdir -p "$(dirname "$models")"
+          fetch "$models" https://github.com/cltk/lat_models_cltk.git ea86177de11b7d9ea63a5a26028c9d86a8c944a2
+          test -s "$models/taggers/macrons/macrons.py"
+          python campaign/reproduction/prepare_latin_naibbe_control.py --mode prepare --naibbe naibbe --train latin/la_perseus-ud-train.conllu --test latin/la_perseus-ud-test.conllu --out evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: naibbe-blind-inputs
+          path: evidence/inputs/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: naibbe-isolated-gold
+          path: evidence/gold/
+          if-no-files-found: error
+          retention-days: 30
+  preflight:
+    needs: prepare
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        arm: [simple-native, naibbe-native, naibbe-extended]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned decoder runtime
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/prepare_latin_naibbe_control.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: naibbe-blind-inputs
+          path: inputs
+      - name: Disposable native forward and one weight update
+        env:
+          ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          mkdir -p evidence
+          python campaign/reproduction/prepare_latin_naibbe_control.py --mode smoke --inputs inputs --arm "$ARM" --steps 1 --out evidence 2>&1 | tee evidence/smoke.log
+          grep -q "NAIBBE_SMOKE_GATE_PASS $ARM 1" evidence/smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: naibbe-preflight-${{ matrix.arm }}
+          path: |
+            evidence/smoke.log
+            evidence/status.json
+          if-no-files-found: warn
+  pilot:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_pilot
+    needs: preflight
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        arm: [simple-native, naibbe-native, naibbe-extended]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned decoder runtime
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/prepare_latin_naibbe_control.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: naibbe-blind-inputs
+          path: inputs
+      - name: Train blind model for 100 updates
+        env:
+          ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          mkdir -p evidence
+          python campaign/reproduction/prepare_latin_naibbe_control.py --mode train --inputs inputs --arm "$ARM" --steps 100 --out evidence 2>&1 | tee evidence/train.log
+          grep -q "NAIBBE_TRAIN_COMPLETE $ARM 100" evidence/train.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: naibbe-pilot-${{ matrix.arm }}
+          path: |
+            evidence/checkpoint.pt
+            evidence/status.json
+            evidence/train.log
+          if-no-files-found: error
+          retention-days: 30
+  score:
+    needs: pilot
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        arm: [simple-native, naibbe-native, naibbe-extended]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned decoder runtime
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/prepare_latin_naibbe_control.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: naibbe-blind-inputs
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: naibbe-pilot-${{ matrix.arm }}
+          path: previous
+      - uses: actions/download-artifact@v4
+        with:
+          name: naibbe-isolated-gold
+          path: gold
+      - name: Blind heldout spans and known-span top-k diagnostic
+        env:
+          ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          mkdir -p evidence
+          python campaign/reproduction/prepare_latin_naibbe_control.py --mode score --inputs inputs --arm "$ARM" --resume previous/checkpoint.pt --gold gold --out evidence 2>&1 | tee evidence/score.log
+          grep -q NAIBBE_SCORE_COMPLETE evidence/score.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: naibbe-score-${{ matrix.arm }}
+          path: |
+            evidence/heldout-metrics.json
+            evidence/heldout-ranks.jsonl
+            evidence/score.log
+          if-no-files-found: error
+          retention-days: 30
