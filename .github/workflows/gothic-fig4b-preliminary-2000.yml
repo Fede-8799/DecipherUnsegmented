@@ -63,11 +63,25 @@ jobs:
           mkdir -p evidence
           python - <<'PY'
           from pathlib import Path
+          import os
+          # Upstream threshold branch treats LogTensor as an ordinary tensor.
+          # Use the stored log probabilities and preserve the log-domain type.
+          q=Path(os.environ['RUNNER_TEMP'])/'tacl/xib/xib/model/extract_model.py'
+          source=q.read_text()
+          old="avg = p_x_yz.gather('vocab', best_vocab) / len_range.align_as(best_vocab)"
+          new="avg = p_x_yz.storage.gather('vocab', best_vocab) / len_range.align_as(best_vocab)"
+          old_mask="log_probs = torch.where(avg > self.cut_off, log_probs, torch.zeros_like(log_probs).fill_(-9999.9))"
+          new_mask="log_probs = LogTensor(torch.where(avg > self.cut_off, log_probs.storage, torch.full_like(log_probs.storage, -9999.9)), log_probs.sign)"
+          assert source.count(old)==1 and source.count(old_mask)==1
+          q.write_text(source.replace(old,new).replace(old_mask,new_mask))
           p=Path('campaign/reproduction/run_gothic_fig4b_definitive.py')
           t=p.read_text()
           assert t.count('step=3000,shard=a.shard')==1 and t.count('assert a.start==3000')==1
+          assert t.count('model=manager.model;model.eval()')==1
+          t=t.replace('model=manager.model;model.eval()','assert g.inference_mode=="old";model=manager.model;model.eval()')
           p.write_text(t.replace('step=3000,shard=a.shard','step=a.start,shard=a.shard').replace('assert a.start==3000','assert a.start in (2000,3000)'))
           PY
+          python -m py_compile "$RUNNER_TEMP/tacl/xib/xib/model/extract_model.py" campaign/reproduction/run_gothic_fig4b_definitive.py
           python campaign/reproduction/run_gothic_fig4b_definitive.py --mode eval --inputs inputs --out evidence --reference "$REF" --start 2000 --resume previous/checkpoint.pt --shard "$SHARD" --shards 2 2>&1 | tee evidence/eval.log
       - uses: actions/upload-artifact@v4
         if: always()
