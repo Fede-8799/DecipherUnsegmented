@@ -155,6 +155,16 @@ jobs:
           "$root/tacl/venv/bin/python" -m pip install greek-accentuation==1.2.0
           "$root/tacl/venv/bin/python" -c 'import greek_accentuation; print("LEGACY_ACCENTUATION_GATE_PASS")'
           "$root/tacl/venv/bin/python" -m pip freeze --all > evidence/legacy-installed.txt
+          # CLTK 0.1.121 uses the historical latin/model/latin_models_cltk layout.
+          # Even when macronization is disabled, its constructor loads the model.
+          export CLTK_DATA_DIR="$HOME/cltk_data"
+          latin_models="$CLTK_DATA_DIR/latin/model/latin_models_cltk"
+          mkdir -p "$(dirname "$latin_models")"
+          git clone --depth 1 https://github.com/cltk/lat_models_cltk.git "$latin_models"
+          git -C "$latin_models" rev-parse HEAD > evidence/latin-model-revision.txt
+          test -s "$latin_models/taggers/macrons/macrons.py"
+          sha256sum "$latin_models/taggers/macrons/macrons.py" > evidence/latin-macrons-sha256.txt
+          echo LATIN_MODEL_FILES_GATE_PASS
           python -m pip download --no-deps cltk==1.0.4 -d "$root/cltk-stem"
           python - <<'PY'
           import os, json, csv, re, runpy, unicodedata, zipfile, sys, types
@@ -369,16 +379,29 @@ jobs:
               mapping={"tx":"tʃ","tz":"ts̻","ts":"ts̺","tt":"c","dd":"ɟ","ñ":"ɲ","ll":"ʎ","rr":"r","r":"ɾ","x":"ʃ","z":"s̻","s":"s̺","j":"j","g":"ɡ"}
               return re.sub("|".join(sorted(mapping,key=len,reverse=True)),lambda m:mapping[m[0]],w)
           def latin(w):
-              return latin_transcriber.transcribe(w).replace(chr(39),"")
-          latin_mode="Epitran" if raw.get("lat") else "CLTK Classical Latin alternative (Epitran lat-Latn unavailable)"
+              if latin_init_error is not None:
+                  raise RuntimeError(latin_init_error)
+              return latin_transcriber.transcribe(w,**latin_options).replace(chr(39),"")
+          latin_mode="Epitran" if raw.get("lat") else "CLTK Allen Classical, isolated stems, no POS-based inferred macrons (Epitran lat-Latn unavailable)"
           latin_transcriber=None
+          latin_init_error=None
+          latin_options={}
           if not raw.get("lat"):
-              from cltk.phonology.latin.transcription import Transcriber
-              latin_transcriber=Transcriber(dialect="Classical",reconstruction="Allen")
-              for sample in ("mercatur","amicus","dominus"):
-                  v=latin(sample)
-                  assert isinstance(v,str) and v.strip("[]/ "), (sample,v)
-                  print("LATIN_CLTK_SMOKE",sample,v,flush=True)
+              try:
+                  from cltk.phonology.latin.transcription import Transcriber
+                  latin_transcriber=Transcriber(dialect="Classical",reconstruction="Allen")
+                  params=inspect.signature(latin_transcriber.transcribe).parameters
+                  assert "macronize" in params, "Cannot explicitly control macronization"
+                  latin_options={k:False for k in ("macronize","syllabify","accentuate","with_squared_brackets") if k in params}
+                  print("LATIN_CLTK_API",str(inspect.signature(latin_transcriber.transcribe)),latin_options,flush=True)
+                  for sample in ("mercatur","amicus","dominus"):
+                      v=latin(sample)
+                      canonical,size=check_ipa("lat",clean(v))
+                      assert canonical and size>=4, (sample,v)
+                      print("LATIN_CLTK_SMOKE",sample,canonical,size,flush=True)
+              except Exception as exc:
+                  latin_init_error=type(exc).__name__+": "+str(exc)
+                  print("LATIN_PREFLIGHT_FAILED",latin_init_error,flush=True)
           print("LATIN_METHOD",latin_mode,flush=True)
           report={}
           for code,pool in pools.items():
