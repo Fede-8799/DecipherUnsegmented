@@ -186,6 +186,8 @@ def prepare(a):
 
 def smoke(a):
     a.inputs=a.inputs.resolve();a.out=a.out.resolve()
+    if a.gold:a.gold=a.gold.resolve()
+    if a.resume:a.resume=a.resume.resolve()
     os.chdir(Path(__file__).resolve().parents[1])
     a.out.mkdir(parents=True,exist_ok=True)
     m=json.loads((a.inputs/"manifest.json").read_text())
@@ -205,7 +207,64 @@ def smoke(a):
     sampler=ResumableSampler(loader);sampler.validate()
     assert len(manager.model.vocab)==600
     assert len(loader.dataset)==m["stats"]["train"]["chunk_count"]
+    def score():
+        # Evaluation only; never called during training. Native decoder sees the
+        # heldout ciphertext, while external scoring uses the separate truth.
+        truth=collections.defaultdict(list)
+        for line in (a.gold/"holdout-gold.jsonl").read_text(encoding="utf-8").splitlines():
+            row=json.loads(line);truth[row["row"]].append(row)
+        held=a.inputs/("holdout-"+field+".tsv")
+        assert sha(held)==m["input_hashes"][held.name]
+        data=AlignedDataset(AlignedCorpus.from_tsv("enc","lat",held))
+        assert len(data)==m["stats"]["holdout"]["chunk_count"]
+        known=set(loader.dataset.corpus.char_sets["enc"].id2unit)
+        vix={str(v):i for i,v in enumerate(manager.evaluator.vocab)}
+        counts=collections.Counter()
+        manager.model.eval()
+        with torch.no_grad(), (a.out/"heldout-ranks.jsonl").open("w",encoding="utf-8") as f:
+            for i in range(len(data)):
+                rows=truth[i]
+                eligible=[row for row in rows if row["ipa"] in vix and row[field] is not None and 4<=row[field][1]-row[field][0]<=limit]
+                counts["eligible"]+=len(eligible)
+                if not eligible:continue
+                item=data[i]
+                form=item.sentence.words[0].lost_token.form
+                if not set(form)<=known:
+                    counts["unseen_character_exclusions"]+=len(eligible);continue
+                batch=collate_aligned_dataset_items([item]).cuda()
+                ret=manager.model(batch)
+                raw=ret.extracted.matches.raw_ll.rename(None).cpu()
+                records=manager.evaluator._get_annotations_for_batch(ret,batch)
+                spans={(seg.start,seg.end+1) for pred in records[0].pred.segments for seg in pred.single_segments}
+                for row in eligible:
+                    start,end=row[field];values=raw[0,start,end-start-4,:]
+                    assert torch.isfinite(values).all() and (values>-9999).all()
+                    rank=torch.argsort(values,descending=True,stable=True).tolist().index(vix[row["ipa"]])+1
+                    blind=(start,end) in spans
+                    counts["scored"]+=1
+                    counts["decoded_exact_spans"]+=blind
+                    for k in (1,5,10):
+                        counts["oracle_top"+str(k)]+=rank<=k
+                        counts["blind_top"+str(k)]+=blind and rank<=k
+                    f.write(json.dumps(dict(row=i,form=row["form"],span=[start,end],rank=rank,decoded_exact_span=blind),ensure_ascii=False)+"\n")
+                if i%50==0:print("NAIBBE_SCORE_PROGRESS",a.arm,i,dict(counts),flush=True)
+        assert counts["eligible"]==m["stats"]["holdout"]["arms"][a.arm]["eligible"]
+        assert counts["scored"]+counts["unseen_character_exclusions"]==counts["eligible"]
+        assert counts["scored"]>0
+        result=dict(arm=a.arm,counts=dict(counts),all_plaintext_words=m["stats"]["holdout"]["source_words"],
+                    rates={k:counts[k]/counts["scored"] for k in ("decoded_exact_spans","oracle_top1","oracle_top5","oracle_top10","blind_top1","blind_top5","blind_top10")},
+                    end_to_end_top10=counts["blind_top10"]/m["stats"]["holdout"]["source_words"],
+                    random_oracle_top10=10/600,reference="phonetic form matches; homophones are aliases; exact ciphertext span required for blind scores")
+        dump(a.out/"heldout-metrics.json",result)
+        print("NAIBBE_SCORE_COMPLETE",json.dumps(result),flush=True)
     def run(dl_reg):
+        if a.mode=="score":
+            assert a.resume and a.gold
+            state=torch.load(a.resume,map_location="cpu")
+            assert state["arm"]==a.arm and state["source_sha"]==sha(corpus) and state["vocab_sha"]==sha(vocab)
+            trainer.model.load_state_dict(state["model"],strict=True)
+            for k,v in state["schedule"].items():setattr(trainer,k,v)
+            score();return
         torch.empty((),dtype=torch.int64).random_()
         manager.model.eval()
         with torch.no_grad():
@@ -218,14 +277,19 @@ def smoke(a):
             assert all(math.isfinite(x) for x in v.values())
             print("NAIBBE_PROGRESS",a.arm,trainer.global_step,json.dumps(v),flush=True)
         dump(a.out/"status.json",dict(arm=a.arm,steps=trainer.global_step,metrics=v,source_sha=sha(corpus),vocab_sha=sha(vocab),gold_loaded=False))
-        print("NAIBBE_SMOKE_GATE_PASS",a.arm,trainer.global_step,flush=True)
+        if a.mode=="train":
+            schedule=("bij_reg","ent_reg","global_baseline","temperature","pr_hyper","context_weight","er","ins_del_cost")
+            torch.save(dict(arm=a.arm,step=trainer.global_step,source_sha=sha(corpus),vocab_sha=sha(vocab),
+                            model=trainer.model.state_dict(),schedule={k:getattr(trainer,k) for k in schedule}),a.out/"checkpoint.pt")
+            print("NAIBBE_TRAIN_COMPLETE",a.arm,trainer.global_step,flush=True)
+        else:print("NAIBBE_SMOKE_GATE_PASS",a.arm,trainer.global_step,flush=True)
     with patch.object(trainer,"train",run),patch.object(loader,"get_next_batch",sampler.next_batch):manager.run()
     trainer.metric_writer.close()
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("--mode",choices=["prepare","smoke"],required=True)
-    for arg in ("naibbe","train","test","inputs","out"):p.add_argument("--"+arg,type=Path)
+    p.add_argument("--mode",choices=["prepare","smoke","train","score"],required=True)
+    for arg in ("naibbe","train","test","inputs","out","gold","resume"):p.add_argument("--"+arg,type=Path)
     p.add_argument("--arm",choices=ARMS)
     p.add_argument("--steps",type=int,default=1)
     a=p.parse_args()
