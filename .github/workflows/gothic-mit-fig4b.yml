@@ -238,6 +238,37 @@ jobs:
               g=got(e.get("word"))
               if g not in freq:continue
               for w in cognates(e,"non"):ne[w].add(g)
+          # Independently documented common Proto-Germanic ancestors.
+          # Only explicit inheritance links (not loans, mentions, or string similarity).
+          def inherited(e,language,ancestor):
+              return {norm(t.get("args",{}).get("3","")) for t in e.get("etymology_templates",[]) if t.get("name") in {"inh","inherited"} and t.get("args",{}).get("1")==language and t.get("args",{}).get("2")==ancestor}-{""}
+          pg_gothic=defaultdict(set)
+          pg_norse=defaultdict(set)
+          for e in entries(root/"pgm.jsonl"):
+              if e.get("lang_code")!="gem-pro":continue
+              p=norm(e.get("word"))
+              if not p:continue
+              pg_gothic[p].update({got(w) for w in desc(e,"got")}&freq.keys())
+              pg_norse[p].update(desc(e,"non"))
+          for e in entries(root/"got.jsonl"):
+              g=got(e.get("word"))
+              if g not in freq:continue
+              for p in inherited(e,"got","gem-pro"):pg_gothic[p].add(g)
+          for e in entries(root/"non.jsonl"):
+              if e.get("lang_code")!="non":continue
+              w=norm(e.get("word"))
+              if not w:continue
+              for p in inherited(e,"non","gem-pro"):pg_norse[p].add(w)
+          shared_evidence=defaultdict(dict)
+          for p in sorted(pg_gothic.keys()&pg_norse.keys()):
+              gs=pg_gothic[p]
+              if not gs:continue
+              for w in sorted(pg_norse[p]):
+                  if not w:continue
+                  shared_evidence[w][p]=sorted(gs)
+                  ne[w].update(gs)
+          (out/"non-shared-proto-germanic-evidence.json").write_text(json.dumps(shared_evidence,ensure_ascii=False,sort_keys=True))
+          print("NORSE_SHARED_ANCESTOR",json.dumps(dict(ancestor_links=sum(len(v) for v in shared_evidence.values()),documented_forms=len(shared_evidence))),flush=True)
           norse_evidence=defaultdict(set)
           for w,gs in ne.items():
               w=unicodedata.normalize("NFC",w)
@@ -249,7 +280,7 @@ jobs:
           for s,gs in norse_evidence.items():
               pools["non"][s]=max(pools["non"][s],sum(freq[g] for g in gs))
           (out/"non-cognate-evidence.json").write_text(json.dumps({s:sorted(gs) for s,gs in norse_evidence.items()},ensure_ascii=False))
-          print("NORSE_SUPPLEMENT",json.dumps(dict(explicit_cognate_forms=len(ne),new_stems=len(set(pools["non"])-original_norse),total=len(pools["non"]))),flush=True)
+          print("NORSE_SUPPLEMENT",json.dumps(dict(documented_cognate_forms=len(ne),new_stems=len(set(pools["non"])-original_norse),total=len(pools["non"]))),flush=True)
           # Load the published CLTK Schinke implementation and its stop list from the wheel.
           wheel=next((root/"cltk-stem").glob("*.whl"))
           with zipfile.ZipFile(wheel) as z:
