@@ -13,7 +13,7 @@ from dev_misc.trainlib.logger import create_logger
 from xib.cfg import reg
 from xib.model.log_tensor import LogTensor
 from xib.training.manager import ExtractManager
-from xib.aligned_corpus.corpus import Stem
+from xib.aligned_corpus.corpus import Stem, Word
 from xib.aligned_corpus.char_set import CharSetFactory
 from xib.aligned_corpus.transcriber import RuleBasedTranscriber
 from rebuild_gothic_independent import check_ipa, stem, word, COLUMNS
@@ -42,14 +42,26 @@ def prepare(source,out):
     chunks=raw.read_text(encoding="utf-8").splitlines()
     assert len(chunks)==3879 and sum(map(len,chunks))==245798
     assert digest(raw)=="775a31911e58a0704dddeb348d019585a1b706809baa1a77051a82cebfeef8cb"
-    transcriber=RuleBasedTranscriber("got")
+    # The model consumes text, not the source IPA. The native TSV parser still
+    # requires a syntactically valid IPA field. Supply deterministic broad
+    # grapheme metadata, not contextual phonology over artificial word junctions.
+    # Do not drop, split, or alter a single source grapheme.
+    glyphs={"a":"a","b":"b","d":"d","e":"e","f":"f","g":"ɡ","h":"h","i":"i",
+            "j":"j","k":"k","l":"l","m":"m","n":"n","o":"o","p":"p","q":"kʷ",
+            "r":"r","s":"s","t":"t","u":"u","w":"w","x":"ks","y":"y","z":"z",
+            "þ":"θ","ƕ":"hʷ"}
+    alphabet=set("".join(chunks))
+    assert alphabet<=set(glyphs), sorted(alphabet-set(glyphs))
+    for char in sorted(alphabet):
+        canonical,n=check_ipa("got",glyphs[char])
+        assert canonical and n>0,(char,glyphs[char])
     @lru_cache(maxsize=None)
     def to_ipa(form):
-        raw,=transcriber._transcribe(form)
-        canonical,n=check_ipa("got",raw.replace("q","kʷ"))
+        raw="".join(glyphs[c] for c in form)
+        canonical,n=check_ipa("got",raw)
         assert canonical and n>0,(form,raw)
         return canonical
-    # Source is orthography, as in the paper. IPA field is parser metadata only.
+    # Source is orthography. IPA field is parser metadata only, never a model input.
     # One row per original unsegmented chunk, no known gold labels or word-boundary hints.
     corpus=out/"corpus.tsv"
     with corpus.open("w",encoding="utf-8",newline="") as f:
@@ -57,7 +69,13 @@ def prepare(source,out):
         w.writerow(COLUMNS)
         for i,chunk in enumerate(chunks):
             assert 4<=len(chunk)<=100 and chunk.isalpha(), (i,chunk)
-            w.writerow((i,0,word("got",chunk,to_ipa(chunk)),"","","","",""))
+            serialized=word("got",chunk,to_ipa(chunk))
+            assert Word.from_saved_string(serialized).form==chunk
+            w.writerow((i,0,serialized,"","","","",""))
+    with corpus.open(encoding="utf-8") as f:
+        roundtrip=[Word.from_saved_string(row["lost_token"]).form for row in csv.DictReader(f,delimiter="\t")]
+    assert roundtrip==chunks
+    print("FIG4B_SOURCE_ROUNDTRIP_PASS",len(roundtrip),sum(map(len,roundtrip)),flush=True)
     report={}
     for lang,target in TARGETS.items():
         original=source/"ipa"/(lang+"-selected.stems")
@@ -90,7 +108,7 @@ def prepare(source,out):
         vocab=out/(lang+".stems")
         vocab.write_text("\n".join(selected.values())+"\n",encoding="utf-8")
         report[lang]=dict(size=target,retained=retained,replaced=target-retained,sha256=digest(vocab),source_sha256=digest(original),ipa_inventory=sorted({str(unit) for x in selected for unit in next(iter(Stem.from_saved_string(selected[x]).ipa)).units}))
-    write(out/"manifest.json",dict(kind="independent reconstruction",source_run=SOURCE_RUN,source_artifact=SOURCE_ARTIFACT,source_sha256=digest(raw),corpus_sha256=digest(corpus),chunks=len(chunks),characters=sum(map(len,chunks)),lexica=report,source_input="text",segmented=False,known_gold=False,seed=83017,steps=3000,initial_insertion_cost=0.0,final_insertion_cost=3.5,span_length=[4,10],native_vocab_filter=[4,10]))
+    write(out/"manifest.json",dict(kind="independent reconstruction",source_run=SOURCE_RUN,source_artifact=SOURCE_ARTIFACT,source_sha256=digest(raw),corpus_sha256=digest(corpus),chunks=len(chunks),characters=sum(map(len,chunks)),lexica=report,source_input="text",source_ipa_metadata="deterministic broad grapheme rendering only; unused by text-mode model; not a linguistic transcription",segmented=False,known_gold=False,seed=83017,steps=3000,initial_insertion_cost=0.0,final_insertion_cost=3.5,span_length=[4,10],native_vocab_filter=[4,10]))
     print("FIG4B_FROZEN_INPUT_GATE",json.dumps(report,ensure_ascii=False),flush=True)
 
 def train_or_eval(a):
@@ -184,8 +202,13 @@ def train_or_eval(a):
             trainer.model.eval()
             with torch.no_grad():
                 ret=trainer.model(sampler.next_batch())
-                assert torch.isfinite(ret.extracted.matches.raw_ll.rename(None)).all()
-            print("FIG4B_SMOKE_GATE_PASS",a.reference,flush=True)
+                scores=ret.extracted.matches.raw_ll.rename(None)
+                assert torch.isfinite(scores).all() and (scores>-9999).any()
+            # Disposable smoke update; production starts fresh at step zero.
+            m=trainer.train_one_step(loader);trainer.update(trainer.main_tname)
+            values={k:float(getattr(m,k).mean) for k in ("total_loss","grad_norm","posterior_spans","avg_log_probs","bij_reg")}
+            assert trainer.global_step==1 and all(math.isfinite(v) for v in values.values()),values
+            print("FIG4B_SMOKE_GATE_PASS",a.reference,json.dumps(values),flush=True)
             return
         if a.mode=="eval":
             assert a.start==3000
