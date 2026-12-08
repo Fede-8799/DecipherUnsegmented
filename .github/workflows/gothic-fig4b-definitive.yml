@@ -1,0 +1,540 @@
+name: Gothic MIT Figure 4b definitive independent comparison
+on:
+  push:
+    branches: [research/gothic-mit-fig4b-20261207]
+    paths: [.github/workflows/gothic-fig4b-definitive.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gothic-fig4b-definitive
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned original decoder
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/run_gothic_fig4b_definitive.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: gothic-mit-fig4b-data-reconstruction
+          run-id: 48032297519
+          github-token: ${{ github.token }}
+          path: source-data
+      - name: Freeze all eight decoder-compatible vocabularies and identical Gothic corpus
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python campaign/reproduction/run_gothic_fig4b_definitive.py --mode prepare --source source-data --out inputs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          path: inputs/
+          if-no-files-found: error
+          retention-days: 30
+  preflight:
+    needs: prepare
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        reference: [pgm, non, ang, lat, spa, hun, tur, eus]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned original decoder
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/run_gothic_fig4b_definitive.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          path: inputs
+      - name: Native decoder smoke test (no updates)
+        env:
+          REF: ${{ matrix.reference }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          python campaign/reproduction/run_gothic_fig4b_definitive.py --mode preflight --inputs inputs --out evidence --reference "$REF" 2>&1 | tee preflight.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fig4b-preflight-${{ matrix.reference }}
+          path: preflight.log
+          if-no-files-found: warn
+  step_500:
+    needs: preflight
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        reference: [pgm, non, ang, lat, spa, hun, tur, eus]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned original decoder
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/run_gothic_fig4b_definitive.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          path: inputs
+      - name: Train native decoder from 0 to 500
+        env:
+          REF: ${{ matrix.reference }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          mkdir -p evidence
+          python campaign/reproduction/run_gothic_fig4b_definitive.py --mode train --inputs inputs --out evidence --reference "$REF" --start 0 --stop 500 2>&1 | tee evidence/train.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 500" evidence/train.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fig4b-state-${{ matrix.reference }}-500
+          path: |
+            evidence/checkpoint.pt
+            evidence/status.json
+            evidence/train.log
+          if-no-files-found: error
+          retention-days: 30
+  step_1000:
+    needs: step_500
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        reference: [pgm, non, ang, lat, spa, hun, tur, eus]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned original decoder
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/run_gothic_fig4b_definitive.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-state-${{ matrix.reference }}-500
+          path: previous
+      - name: Train native decoder from 500 to 1000
+        env:
+          REF: ${{ matrix.reference }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          mkdir -p evidence
+          python campaign/reproduction/run_gothic_fig4b_definitive.py --mode train --inputs inputs --out evidence --reference "$REF" --start 500 --stop 1000 --resume previous/checkpoint.pt 2>&1 | tee evidence/train.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 1000" evidence/train.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fig4b-state-${{ matrix.reference }}-1000
+          path: |
+            evidence/checkpoint.pt
+            evidence/status.json
+            evidence/train.log
+          if-no-files-found: error
+          retention-days: 30
+  step_1500:
+    needs: step_1000
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        reference: [pgm, non, ang, lat, spa, hun, tur, eus]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned original decoder
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/run_gothic_fig4b_definitive.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-state-${{ matrix.reference }}-1000
+          path: previous
+      - name: Train native decoder from 1000 to 1500
+        env:
+          REF: ${{ matrix.reference }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          mkdir -p evidence
+          python campaign/reproduction/run_gothic_fig4b_definitive.py --mode train --inputs inputs --out evidence --reference "$REF" --start 1000 --stop 1500 --resume previous/checkpoint.pt 2>&1 | tee evidence/train.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 1500" evidence/train.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fig4b-state-${{ matrix.reference }}-1500
+          path: |
+            evidence/checkpoint.pt
+            evidence/status.json
+            evidence/train.log
+          if-no-files-found: error
+          retention-days: 30
+  step_2000:
+    needs: step_1500
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        reference: [pgm, non, ang, lat, spa, hun, tur, eus]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned original decoder
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/run_gothic_fig4b_definitive.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-state-${{ matrix.reference }}-1500
+          path: previous
+      - name: Train native decoder from 1500 to 2000
+        env:
+          REF: ${{ matrix.reference }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          mkdir -p evidence
+          python campaign/reproduction/run_gothic_fig4b_definitive.py --mode train --inputs inputs --out evidence --reference "$REF" --start 1500 --stop 2000 --resume previous/checkpoint.pt 2>&1 | tee evidence/train.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 2000" evidence/train.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fig4b-state-${{ matrix.reference }}-2000
+          path: |
+            evidence/checkpoint.pt
+            evidence/status.json
+            evidence/train.log
+          if-no-files-found: error
+          retention-days: 30
+  step_2500:
+    needs: step_2000
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        reference: [pgm, non, ang, lat, spa, hun, tur, eus]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned original decoder
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/run_gothic_fig4b_definitive.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-state-${{ matrix.reference }}-2000
+          path: previous
+      - name: Train native decoder from 2000 to 2500
+        env:
+          REF: ${{ matrix.reference }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          mkdir -p evidence
+          python campaign/reproduction/run_gothic_fig4b_definitive.py --mode train --inputs inputs --out evidence --reference "$REF" --start 2000 --stop 2500 --resume previous/checkpoint.pt 2>&1 | tee evidence/train.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 2500" evidence/train.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fig4b-state-${{ matrix.reference }}-2500
+          path: |
+            evidence/checkpoint.pt
+            evidence/status.json
+            evidence/train.log
+          if-no-files-found: error
+          retention-days: 30
+  step_3000:
+    needs: step_2500
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        reference: [pgm, non, ang, lat, spa, hun, tur, eus]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned original decoder
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/run_gothic_fig4b_definitive.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-state-${{ matrix.reference }}-2500
+          path: previous
+      - name: Train native decoder from 2500 to 3000
+        env:
+          REF: ${{ matrix.reference }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          mkdir -p evidence
+          python campaign/reproduction/run_gothic_fig4b_definitive.py --mode train --inputs inputs --out evidence --reference "$REF" --start 2500 --stop 3000 --resume previous/checkpoint.pt 2>&1 | tee evidence/train.log
+          grep -q "FIG4B_STAGE_COMPLETE $REF 3000" evidence/train.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fig4b-state-${{ matrix.reference }}-3000
+          path: |
+            evidence/checkpoint.pt
+            evidence/status.json
+            evidence/train.log
+          if-no-files-found: error
+          retention-days: 30
+  evaluate:
+    needs: step_3000
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        reference: [pgm, non, ang, lat, spa, hun, tur, eus]
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned original decoder
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python -m py_compile campaign/reproduction/run_gothic_fig4b_definitive.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-state-${{ matrix.reference }}-3000
+          path: previous
+      - name: Native confidence-threshold decoding and character coverage
+        env:
+          REF: ${{ matrix.reference }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          mkdir -p evidence
+          python campaign/reproduction/run_gothic_fig4b_definitive.py --mode eval --inputs inputs --out evidence --reference "$REF" --start 3000 --resume previous/checkpoint.pt --shard "$SHARD" --shards 2 2>&1 | tee evidence/eval.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fig4b-curve-${{ matrix.reference }}-${{ matrix.shard }}
+          path: |
+            evidence/curve.json
+            evidence/decoded-spans.jsonl
+            evidence/eval.log
+          if-no-files-found: error
+          retention-days: 30
+  aggregate:
+    needs: evaluate
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fig4b-curve-*
+          path: curves
+      - name: Aggregate exact denominators and render Figure 4b
+        run: |
+          python -m pip install matplotlib
+          python - <<'PY'
+          import csv,json,pathlib,math
+          import matplotlib.pyplot as plt
+          root=pathlib.Path("curves")
+          out=pathlib.Path("results");out.mkdir()
+          refs=("pgm","non","ang","lat","spa","hun","tur","eus")
+          thresholds=(1.,.9,.8,.7,.6,.5,.4,.3)
+          with (out/"figure4b.csv").open("w") as f:
+              w=csv.writer(f);w.writerow(["language","threshold","covered_characters","total_characters","coverage"])
+              for ref in refs:
+                  a=[json.loads((root/f"fig4b-curve-{ref}-{i}"/"curve.json").read_text()) for i in (0,1)]
+                  assert all(x["reference"]==ref and x["step"]==3000 for x in a)
+                  assert a[0]["manifest_sha"]==a[1]["manifest_sha"]
+                  den=sum(x["characters"] for x in a)
+                  assert den==245798 and sum(x["chunks"] for x in a)==3879
+                  ys=[]
+                  for t in thresholds:
+                      n=sum(x["covered"][str(t)] for x in a)
+                      assert 0<=n<=den
+                      ys.append(n/den);w.writerow([ref,t,n,den,n/den])
+                  plt.plot(thresholds,ys,label=ref)
+          plt.xlim(1,.3);plt.ylim(bottom=0);plt.xlabel("Threshold");plt.ylabel("Character coverage");plt.legend();plt.grid(alpha=.25)
+          plt.title("Gothic closeness — independent reconstruction")
+          plt.savefig(out/"figure4b.png",dpi=180,bbox_inches="tight")
+          print("FIG4B_COMPLETE",flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gothic-fig4b-final
+          path: results/
+          if-no-files-found: error
+          retention-days: 30
