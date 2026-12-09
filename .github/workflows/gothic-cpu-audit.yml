@@ -1,0 +1,150 @@
+name: Gothic CPU and RAM utilization audit
+on:
+  push:
+    branches: [research/gothic-cpu-audit-20261209]
+    paths: [.github/workflows/gothic-cpu-audit.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      REF: pgm
+      SEED: "83017"
+      COST: "0"
+      NULL_BLOCK: "0"
+      PILOT: "1"
+      AUDIT_BATCHES: "8"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned runtime
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          run-id: 48035069605
+          github-token: ${{ github.token }}
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: state-pgm-83017-0-3000
+          run-id: 48091539128
+          github-token: ${{ github.token }}
+          path: checkpoint
+      - uses: actions/download-artifact@v4
+        with:
+          name: curve-pgm-83017-0
+          run-id: 48091539128
+          github-token: ${{ github.token }}
+          path: real-curves
+      - name: Verify and apply identical threshold compatibility patch
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python - <<'PY'
+          from pathlib import Path
+          import os,hashlib
+          q=Path(os.environ['RUNNER_TEMP'])/'tacl/xib/xib/model/extract_model.py'
+          s=q.read_text()
+          old="avg = p_x_yz.gather('vocab', best_vocab) / len_range.align_as(best_vocab)"
+          new="avg = p_x_yz.storage.gather('vocab', best_vocab) / len_range.align_as(best_vocab)"
+          old_mask="log_probs = torch.where(avg > self.cut_off, log_probs, torch.zeros_like(log_probs).fill_(-9999.9))"
+          new_mask="log_probs = LogTensor(torch.where(avg > self.cut_off, log_probs.storage, torch.full_like(log_probs.storage, -9999.9)), log_probs.sign)"
+          assert s.count(old)==s.count(old_mask)==1
+          q.write_text(s.replace(old,new).replace(old_mask,new_mask))
+          assert hashlib.sha256(Path("inputs/manifest.json").read_bytes()).hexdigest()=="806b861bf0d10da1fcd576b084b1d665e87780e063235005528faac0db37e8e6"
+          PY
+          test -f checkpoint/stage-3000/checkpoint.pt
+          test -f checkpoint/stage-3000/status.json
+          echo "CHECKPOINT_LAYOUT_GATE_PASS"
+          ls -lh checkpoint/stage-3000/checkpoint.pt
+          python -m py_compile campaign/reproduction/eval_gothic_cpu_audit.py
+      - name: Benchmark identical frozen workload
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export REAL_CURVES="$GITHUB_WORKSPACE/real-curves"
+          mkdir -p audit
+          { nproc; lscpu; free -m; cat /proc/self/cgroup; cat /sys/fs/cgroup/cpu.max 2>/dev/null || true; cat /sys/fs/cgroup/memory.max 2>/dev/null || true; } > audit/host.txt
+          cat audit/host.txt
+          run_case() {
+            local threads="$1" label="$2"
+            mkdir -p "audit/$label"
+            AUDIT_THREADS="$threads" OMP_NUM_THREADS="$threads" MKL_NUM_THREADS="$threads" OPENBLAS_NUM_THREADS="$threads"               /usr/bin/time -v -o "audit/$label/time.txt"               python campaign/reproduction/eval_gothic_cpu_audit.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode eval --out "audit/$label" --start 3000 --resume checkpoint/stage-3000/checkpoint.pt > "audit/$label/evaluation.log" 2>&1
+            grep 'CPU_AUDIT\|FROZEN_NULL_GATE_PASS' "audit/$label/evaluation.log"
+            grep -q FROZEN_NULL_GATE_PASS "audit/$label/evaluation.log"
+          }
+          for threads in 4 2 1; do
+            echo "AUDIT_CASE_START $threads"
+            run_case "$threads" "threads-$threads"
+          done
+          echo "AUDIT_CASE_START parallel-2x2"
+          start=$(date +%s%N)
+          run_case 2 parallel-a & a=$!
+          run_case 2 parallel-b & b=$!
+          x=0; y=0
+          wait "$a" || x=$?
+          wait "$b" || y=$?
+          finish=$(date +%s%N)
+          echo "$start $finish $x $y" > audit/parallel-timing.txt
+          test "$x" = 0 && test "$y" = 0
+      - name: Compare throughput and numerical results
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          root=pathlib.Path("audit")
+          cases={}
+          for p in root.glob("*/cpu-audit.json"):
+              rows=json.loads(p.read_text())
+              if len(rows)!=2:continue
+              wall=sum(x["wall_seconds"] for x in rows);cpu=sum(x["cpu_seconds"] for x in rows)
+              cases[p.parent.name]=dict(wall_seconds=wall,cpu_seconds=cpu,mean_cores=cpu/wall,
+                  cpu_pct_of_four=100*cpu/(wall*4),peak_rss_mib=max(x["peak_rss_mib"] for x in rows),
+                  chars=sum(x["characters"] for x in rows),rows=rows)
+          baseline=cases.get("threads-4")
+          for name,x in cases.items():
+              x["chars_per_second"]=x["chars"]/x["wall_seconds"]
+              if baseline:
+                  x["relative_single_process_throughput"]=x["chars_per_second"]/(baseline["chars"]/baseline["wall_seconds"])
+                  x["identical_coverage_to_4_threads"]=[r["counts"] for r in x["rows"]]==[r["counts"] for r in baseline["rows"]]
+          summary={"cases":cases}
+          p=root/"parallel-timing.txt"
+          if p.exists() and all(k in cases for k in ("parallel-a","parallel-b")):
+              a,b,x,y=map(int,p.read_text().split());wall=(b-a)/1e9
+              summary["parallel_pair"]={"elapsed_including_startup_seconds":wall,"exit_codes":[x,y],"chars":cases["parallel-a"]["chars"]+cases["parallel-b"]["chars"],"peak_rss_upper_bound_mib":cases["parallel-a"]["peak_rss_mib"]+cases["parallel-b"]["peak_rss_mib"]}
+          (root/"summary.json").write_text(json.dumps(summary,indent=2))
+          print("CPU_AUDIT_SUMMARY",json.dumps({k:{a:b for a,b in v.items() if a!="rows"} for k,v in cases.items()}))
+          assert len(cases)==5, list(cases)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-cpu-audit
+          path: |
+            audit/host.txt
+            audit/summary.json
+            audit/parallel-timing.txt
+            audit/*/cpu-audit.json
+            audit/*/null-results.json
+            audit/*/time.txt
+            audit/*/evaluation.log
+          if-no-files-found: warn
+          retention-days: 30
