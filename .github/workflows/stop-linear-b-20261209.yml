@@ -1,0 +1,32 @@
+name: Stop Linear B 47870930906
+on:
+  push:
+    branches: [ops/stop-linear-b-20261209]
+    paths: [.github/workflows/stop-linear-b-20261209.yml]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Cancel only requested run and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: "47870930906"
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$TARGET"
+          for attempt in $(seq 1 20); do
+            status=$(gh api "$endpoint" --jq .status)
+            echo "Target $TARGET status: $status"
+            if [ "$status" = completed ]; then
+              gh api "$endpoint" --jq '{status,conclusion}'
+              exit 0
+            fi
+            gh api -X POST "$endpoint/cancel" || gh api -X POST "$endpoint/force-cancel" || true
+            sleep 5
+          done
+          exit 1
