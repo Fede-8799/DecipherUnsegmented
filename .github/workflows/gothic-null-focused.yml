@@ -1,0 +1,104 @@
+name: Gothic focused frozen lexical null controls
+on:
+  push:
+    branches: [research/gothic-null-focused-20261209]
+    paths: [.github/workflows/gothic-null-focused.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+# Same repository-wide concurrency group as the superseded 1000-control campaign.
+concurrency:
+  group: gothic-frozen-null-20261209
+  cancel-in-progress: true
+jobs:
+  controls:
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        reference: [ang, eus, tur]
+        block: [0, 1, 2, 3, 4]
+    uses: ./.github/workflows/gothic-frozen-null-worker.yml
+    with:
+      reference: ${{ matrix.reference }}
+      seed: 83017
+      cost: 0
+      block: ${{ matrix.block }}
+      pilot: false
+  aggregate:
+    needs: controls
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frozen-null-pgm-83017-0-*
+          run-id: 48285175683
+          github-token: ${{ github.token }}
+          path: nulls
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frozen-null-non-83017-0-*
+          run-id: 48285175683
+          github-token: ${{ github.token }}
+          path: nulls
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frozen-null-*
+          path: nulls
+      - name: Validate and summarize 100 paired controls
+        run: |
+          python - <<'PY'
+          import csv,json,itertools,statistics as st
+          from pathlib import Path
+          refs=("pgm","non","ang","eus","tur")
+          ts=(1.,.9,.8,.7,.6,.5,.4,.3)
+          den=245798
+          out=Path("results");out.mkdir()
+          rows=[];missing=[]
+          for ref,block in itertools.product(refs,range(5)):
+              p=Path("nulls")/f"frozen-null-{ref}-83017-0-{block}"/"output"/"null-results.json"
+              if not p.exists():
+                  missing.append([ref,block]);continue
+              a=json.loads(p.read_text())
+              assert (a["reference"],a["seed"],a["initial_cost"],a["block"],a["step"])==(ref,83017,0,block,3000)
+              assert a["weights_unchanged"] and not a["pilot"]
+              if block==0:assert a["real_replayed"]
+              assert [x["index"] for x in a["controls"]]==list(range(block*4,block*4+4))
+              for x in a["controls"]:
+                  assert x["exact_length_unigram_bigram"] and x["characters"]==den and x["chunks"]==3879
+                  for t in ts:
+                      real=a["real_covered"][str(t)]/den
+                      null=x["covered"][str(t)]/den
+                      rows.append((ref,x["index"],t,real,null,real-null,x["novel_fraction"],x["digest"]))
+          with (out/"paired.csv").open("w") as f:
+              w=csv.writer(f);w.writerow(["language","null_index","threshold","real","null","delta","novel_fraction","null_digest"]);w.writerows(rows)
+          (out/"completion.json").write_text(json.dumps({"expected_blocks":25,"missing_blocks":missing,"completed_controls":len(rows)//len(ts),"seed":83017,"initial_cost":0,"source_run":48285175683},indent=2))
+          assert not missing,missing
+          assert len(rows)==800
+          summary=[]
+          for ref,t in itertools.product(refs,ts):
+              a=[r for r in rows if (r[0],r[2])==(ref,t)]
+              assert len(a)==20 and len({r[3] for r in a})==1 and len({r[7] for r in a})==20
+              real=a[0][3];nulls=[r[4] for r in a]
+              summary.append((ref,t,real,st.mean(nulls),real-st.mean(nulls),st.stdev(nulls),(1+sum(n>=real for n in nulls))/21,st.mean(r[6] for r in a)))
+          with (out/"summary.csv").open("w") as f:
+              w=csv.writer(f);w.writerow(["language","threshold","real","null_mean","delta","null_sd","conditional_null_tail","novel_fraction"]);w.writerows(summary)
+          with (out/"group-separation.csv").open("w") as f:
+              w=csv.writer(f);w.writerow(["threshold","germanic_real","unrelated_real","raw_gap","germanic_delta","unrelated_delta","corrected_gap","gap_change"])
+              for t in ts:
+                  g=[r for r in summary if r[0] in ("pgm","non","ang") and r[1]==t]
+                  u=[r for r in summary if r[0] in ("eus","tur") and r[1]==t]
+                  gr,ur=st.mean(r[2] for r in g),st.mean(r[2] for r in u)
+                  gd,ud=st.mean(r[4] for r in g),st.mean(r[4] for r in u)
+                  w.writerow([t,gr,ur,gr-ur,gd,ud,gd-ud,(gd-ud)-(gr-ur)])
+          print("FOCUSED_NULL_COMPLETE",len(rows)//len(ts))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gothic-focused-null-results
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
