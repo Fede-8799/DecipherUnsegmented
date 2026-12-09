@@ -1,0 +1,94 @@
+name: Frozen Gothic null evaluation worker
+on:
+  workflow_call:
+    inputs:
+      reference: {required: true, type: string}
+      seed: {required: true, type: number}
+      cost: {required: true, type: number}
+      block: {required: true, type: number}
+      pilot: {required: true, type: boolean}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    env:
+      REF: ${{ inputs.reference }}
+      SEED: ${{ inputs.seed }}
+      COST: ${{ inputs.cost }}
+      NULL_BLOCK: ${{ inputs.block }}
+      PILOT: ${{ inputs.pilot && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: aa5db31d719797aeca9c40462c922829168b6294
+          path: runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned runtime
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.13.9
+          uv python install 3.8.20
+          PYTHON38="$(uv python find 3.8.20)" bash runtime/reproduction/install_tacl.sh "$RUNNER_TEMP/tacl"
+      - uses: actions/download-artifact@v4
+        with:
+          name: fig4b-frozen-inputs
+          run-id: 48035069605
+          github-token: ${{ github.token }}
+          path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: state-${{ inputs.reference }}-${{ inputs.seed }}-${{ inputs.cost }}-3000
+          run-id: 48091539128
+          github-token: ${{ github.token }}
+          path: checkpoint
+      - uses: actions/download-artifact@v4
+        with:
+          name: curve-${{ inputs.reference }}-${{ inputs.seed }}-${{ inputs.cost }}
+          run-id: 48091539128
+          github-token: ${{ github.token }}
+          path: real-curves
+      - name: Verify and apply identical threshold compatibility patch
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          python - <<'PY'
+          from pathlib import Path
+          import os,hashlib
+          q=Path(os.environ['RUNNER_TEMP'])/'tacl/xib/xib/model/extract_model.py'
+          s=q.read_text()
+          old="avg = p_x_yz.gather('vocab', best_vocab) / len_range.align_as(best_vocab)"
+          new="avg = p_x_yz.storage.gather('vocab', best_vocab) / len_range.align_as(best_vocab)"
+          old_mask="log_probs = torch.where(avg > self.cut_off, log_probs, torch.zeros_like(log_probs).fill_(-9999.9))"
+          new_mask="log_probs = LogTensor(torch.where(avg > self.cut_off, log_probs.storage, torch.full_like(log_probs.storage, -9999.9)), log_probs.sign)"
+          assert s.count(old)==s.count(old_mask)==1
+          q.write_text(s.replace(old,new).replace(old_mask,new_mask))
+          assert hashlib.sha256(Path("inputs/manifest.json").read_bytes()).hexdigest()=="806b861bf0d10da1fcd576b084b1d665e87780e063235005528faac0db37e8e6"
+          PY
+          test -f checkpoint/checkpoint.pt
+          python -m py_compile campaign/reproduction/eval_gothic_frozen_null.py
+      - name: Evaluate with immutable weights
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tacl/activate-tacl.sh"
+          export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
+          export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+          export REAL_CURVES="$GITHUB_WORKSPACE/real-curves"
+          python campaign/reproduction/eval_gothic_frozen_null.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode eval --out output --start 3000 --resume checkpoint/checkpoint.pt 2>&1 | tee evaluation.log
+          grep -q "FROZEN_NULL_GATE_PASS" evaluation.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ inputs.pilot && 'pilot-null' || 'frozen-null' }}-${{ inputs.reference }}-${{ inputs.seed }}-${{ inputs.cost }}-${{ inputs.block }}
+          path: |
+            output/null-results.json
+            evaluation.log
+          if-no-files-found: warn
+          retention-days: 30
