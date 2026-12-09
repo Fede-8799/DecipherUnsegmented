@@ -72,7 +72,10 @@ jobs:
           q.write_text(s.replace(old,new).replace(old_mask,new_mask))
           assert hashlib.sha256(Path("inputs/manifest.json").read_bytes()).hexdigest()=="806b861bf0d10da1fcd576b084b1d665e87780e063235005528faac0db37e8e6"
           PY
-          test -f checkpoint/checkpoint.pt
+          test -f checkpoint/stage-3000/checkpoint.pt
+          test -f checkpoint/stage-3000/status.json
+          echo "CHECKPOINT_LAYOUT_GATE_PASS"
+          ls -lh checkpoint/stage-3000/checkpoint.pt
           python -m py_compile campaign/reproduction/eval_gothic_frozen_null.py
       - name: Evaluate with immutable weights
         run: |
@@ -81,7 +84,7 @@ jobs:
           export PYTHONPATH="$GITHUB_WORKSPACE/runtime/reproduction:$PYTHONPATH"
           export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
           export REAL_CURVES="$GITHUB_WORKSPACE/real-curves"
-          python campaign/reproduction/eval_gothic_frozen_null.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode eval --out output --start 3000 --resume checkpoint/checkpoint.pt 2>&1 | tee evaluation.log
+          python campaign/reproduction/eval_gothic_frozen_null.py --inputs inputs --reference "$REF" --seed "$SEED" --initial-cost "$COST" --mode eval --out output --start 3000 --resume checkpoint/stage-3000/checkpoint.pt 2>&1 | tee evaluation.log
           grep -q "FROZEN_NULL_GATE_PASS" evaluation.log
       - uses: actions/upload-artifact@v4
         if: always()
