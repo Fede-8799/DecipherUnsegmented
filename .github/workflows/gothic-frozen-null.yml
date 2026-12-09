@@ -43,7 +43,7 @@ jobs:
       pilot: false
   aggregate:
     needs: controls
-    if: ${{ always() && !cancelled() }}
+    if: ${{ always() && !cancelled() && needs.controls.result != 'skipped' }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/download-artifact@v4
@@ -119,3 +119,5 @@ jobs:
           path: results/
           if-no-files-found: warn
           retention-days: 30
+
+# Retry 2: verified stage-3000 checkpoint archive layout.
